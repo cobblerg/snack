@@ -7,31 +7,32 @@
 <title>AI 문제해결 프로젝트 · AI 매점 꿀조합 팩토리</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Pretendard','Malgun Gothic',system-ui,sans-serif;color:#fff7e8;min-height:100vh;padding:40px 16px 120px;line-height:1.5;word-break:keep-all;overflow-x:hidden;
+body{font-family:'Pretendard','Malgun Gothic',system-ui,sans-serif;color:#fff7e8;min-height:100vh;padding:20px 16px 32px;line-height:1.5;word-break:keep-all;overflow-x:hidden;
 background:radial-gradient(ellipse at 50% 0,#6b3a12 0,#2a1608 55%,#170c05 100%) fixed #170c05}
 main{max-width:1080px;margin:0 auto}
-header{text-align:center;margin-bottom:40px}
+header{text-align:center;margin-bottom:20px}
 header p.topic{font-weight:700;color:#ffc14d;letter-spacing:.08em}
-h1{font-size:clamp(1.7rem,6vw,3.2rem);margin:6px 0 10px;text-shadow:0 0 28px #ffab2e80}
+h1{font-size:clamp(1.5rem,5vw,2.4rem);margin:2px 0 4px;text-shadow:0 0 28px #ffab2e80}
 .hint{color:#ffe2b0}
-.notice{margin-top:8px;font-size:.85rem;color:#c9a98a}
+.notice{margin-top:4px;font-size:.85rem;color:#c9a98a}
 ul{list-style:none}
-.hive{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 30px}
+.hive{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:14px 22px}
 .student{position:relative;margin-top:var(--y);animation:pop .7s cubic-bezier(.2,1.6,.4,1) backwards;animation-delay:calc(var(--i)*60ms)}
 .float{position:relative;width:var(--size);animation:float var(--t) ease-in-out var(--d) infinite alternate}
 .bubble{width:var(--size);height:var(--size);border-radius:50%;border:0;cursor:pointer;font:inherit;color:#3a1d05;display:flex;flex-direction:column;align-items:center;justify-content:center;
 background:radial-gradient(circle at 32% 28%,#fff8 0 8%,transparent 30%),linear-gradient(150deg,hsl(var(--h) 100% 72%),hsl(var(--h) 92% 52%));
 box-shadow:0 10px 28px #0007,inset 0 -8px 16px #0002;transition:transform .25s,box-shadow .25s}
-.bubble b{font-size:1.35rem}
+.bubble b{font-size:1.15rem}
 .bubble small{font-size:.75rem;opacity:.75}
 .bubble:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .student.open{z-index:10}
 .student.open .float{animation-play-state:paused}
 .student.open .bubble{transform:scale(1.12);box-shadow:0 0 0 6px hsl(var(--h) 100% 70% / .35),0 0 44px hsl(var(--h) 100% 60%)}
 .hive:has(.open) .student:not(.open) .bubble{opacity:.4}
-.menu{position:absolute;top:100%;left:50%;width:min(280px,calc(100vw - 32px));padding-top:14px;transform:translateX(calc(-50% + var(--shift,0px)));visibility:hidden;transition:visibility 0s .25s}
+.menu{position:absolute;top:100%;left:50%;width:min(280px,calc(100vw - 32px));padding-top:14px;transform:translateX(calc(-50% + var(--shift,0px)));visibility:hidden}
 .student.up .menu{top:auto;bottom:100%;padding:0 0 14px}
-.open .menu{visibility:visible;transition:none}
+.student:not(.open) .menu{top:0;bottom:auto}
+.open .menu{visibility:visible}
 .menu li{opacity:0;transform:translateY(-12px) scale(.9);transition:opacity .18s,transform .25s cubic-bezier(.2,1.6,.4,1)}
 .open .menu li{opacity:1;transform:none}
 .open .menu li:nth-child(2){transition-delay:.06s}
@@ -44,7 +45,7 @@ box-shadow:0 10px 28px #0007,inset 0 -8px 16px #0002;transition:transform .25s,b
 .menu a span{display:block;font-size:.8rem;color:#6b5a49}
 @keyframes float{from{transform:translateY(-8px)}to{transform:translateY(10px)}}
 @keyframes pop{from{opacity:0;transform:scale(.3)}}
-@media (max-width:520px){.hive{gap:12px}.float,.bubble{width:100px;height:auto}.bubble{height:100px}.bubble b{font-size:1.1rem}.student{margin-top:calc(var(--y)/2)}}
+@media (max-width:520px){.hive{gap:12px}.float,.bubble{width:88px;height:auto}.bubble{height:88px}.bubble b{font-size:1rem}.student{margin-top:calc(var(--y)/2)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -53,78 +54,78 @@ box-shadow:0 10px 28px #0007,inset 0 -8px 16px #0002;transition:transform .25s,b
 <header>
 <p class="topic">AI 문제해결 프로젝트</p>
 <h1>🍯 AI 매점 꿀조합 팩토리</h1>
-<p>학생 15명 · 작품 25개 (개발 중이라 계속 추가됩니다)</p>
+<p>학생 15명 · 작품 25개</p>
 <p class="hint">이름 방울에 마우스를 올리거나 눌러서 작품을 골라 보세요.</p>
 <p class="notice">작품에 로그인 화면이 있어도 실제로 쓰는 비밀번호는 입력하지 마세요.</p>
 </header>
 <ul class="hive">
-<li class="student" style="--h:36;--size:132px;--y:0px;--t:5s;--d:-0s;--i:0">
+<li class="student" style="--h:36;--size:100px;--y:0px;--t:5s;--d:-0s;--i:0">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>김O윤</b><small>작품 1개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s01/ai.html" target="_blank" rel="noopener"><b>기본</b><span>⚡ AI 매점 꿀조합 팩토리 - 호그와트 허니듀크 에디션</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:14;--size:112px;--y:46px;--t:6s;--d:-1.3s;--i:1">
+<li class="student" style="--h:14;--size:90px;--y:18px;--t:6s;--d:-1.3s;--i:1">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>김O준</b><small>작품 3개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s02/app_v2.html" target="_blank" rel="noopener"><b>버전 2</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 <li><a href="works/s02/ai_app.v3.html" target="_blank" rel="noopener"><b>버전 3</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 <li><a href="works/s02/ai_balance.html" target="_blank" rel="noopener"><b>ai_balance</b><span>AI 매점 꿀조합 팩토리 미니 게임</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:48;--size:148px;--y:14px;--t:7s;--d:-2.6s;--i:2">
+<li class="student" style="--h:48;--size:108px;--y:6px;--t:7s;--d:-2.6s;--i:2">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>김O수</b><small>작품 3개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s03/index.html" target="_blank" rel="noopener"><b>첫 화면</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 <li><a href="works/s03/ai_v2.html" target="_blank" rel="noopener"><b>버전 2</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 <li><a href="works/s03/final.html" target="_blank" rel="noopener"><b>최종</b><span>쿠폰이의 매점 분석소</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:340;--size:120px;--y:62px;--t:8s;--d:-3.9000000000000004s;--i:3">
+<li class="student" style="--h:340;--size:94px;--y:24px;--t:8s;--d:-3.9000000000000004s;--i:3">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>김O안</b><small>작품 1개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s04/middle_app.html" target="_blank" rel="noopener"><b>middle_app</b><span>스쿨 메이트</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:24;--size:132px;--y:28px;--t:5s;--d:-5.2s;--i:4">
+<li class="student" style="--h:24;--size:100px;--y:12px;--t:5s;--d:-5.2s;--i:4">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>김O형</b><small>작품 1개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s05/app_final.html" target="_blank" rel="noopener"><b>최종</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:36;--size:112px;--y:0px;--t:6s;--d:-6.5s;--i:5">
+<li class="student" style="--h:36;--size:90px;--y:0px;--t:6s;--d:-6.5s;--i:5">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>김O우</b><small>작품 1개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s06/work1.html" target="_blank" rel="noopener"><b>Dr_Dooms nutrients laboratory</b><span>닥터 둠의 매점 영양 팩토리</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:14;--size:148px;--y:46px;--t:7s;--d:-0.8000000000000007s;--i:6">
+<li class="student" style="--h:14;--size:108px;--y:18px;--t:7s;--d:-0.8000000000000007s;--i:6">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>남O진</b><small>작품 2개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s07/app_final.html" target="_blank" rel="noopener"><b>최종</b><span>오늘도 건강한 선택!</span></a></li>
 <li><a href="works/s07/soccer_final_game.html" target="_blank" rel="noopener"><b>최종 · soccer game</b><span>풋볼 스카우트 - AI 축구 꿀조합</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:48;--size:120px;--y:14px;--t:8s;--d:-2.0999999999999996s;--i:7">
+<li class="student" style="--h:48;--size:94px;--y:6px;--t:8s;--d:-2.0999999999999996s;--i:7">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>문O민</b><small>작품 2개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s08/app_final.html" target="_blank" rel="noopener"><b>최종</b><span>편식이 - 매점 꿀조합</span></a></li>
 <li><a href="works/s08/game_final.html" target="_blank" rel="noopener"><b>최종 · game</b><span>편의점 꿀조합 수박게임</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:340;--size:132px;--y:62px;--t:5s;--d:-3.4000000000000004s;--i:8">
+<li class="student" style="--h:340;--size:100px;--y:24px;--t:5s;--d:-3.4000000000000004s;--i:8">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>박O범</b><small>작품 1개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s09/ai_v2.html" target="_blank" rel="noopener"><b>버전 2</b><span>편식이 - AI 매점 꿀조합 팩토리 v2</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:24;--size:112px;--y:28px;--t:6s;--d:-4.700000000000001s;--i:9">
+<li class="student" style="--h:24;--size:90px;--y:12px;--t:6s;--d:-4.700000000000001s;--i:9">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>선O원</b><small>작품 1개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s10/ai_v2.html" target="_blank" rel="noopener"><b>버전 2</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:36;--size:148px;--y:0px;--t:7s;--d:-6s;--i:10">
+<li class="student" style="--h:36;--size:108px;--y:0px;--t:7s;--d:-6s;--i:10">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>송O우</b><small>작품 1개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s11/app_final.html" target="_blank" rel="noopener"><b>최종</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:14;--size:120px;--y:46px;--t:8s;--d:-0.3000000000000007s;--i:11">
+<li class="student" style="--h:14;--size:94px;--y:18px;--t:8s;--d:-0.3000000000000007s;--i:11">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>엄O현</b><small>작품 1개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s12/ai.html" target="_blank" rel="noopener"><b>기본</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:48;--size:132px;--y:14px;--t:5s;--d:-1.6000000000000014s;--i:12">
+<li class="student" style="--h:48;--size:100px;--y:6px;--t:5s;--d:-1.6000000000000014s;--i:12">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>조O욱</b><small>작품 4개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s13/app_v1.html" target="_blank" rel="noopener"><b>버전 1</b><span>AI 매점 꿀조합 팩토리</span></a></li>
@@ -132,12 +133,12 @@ box-shadow:0 10px 28px #0007,inset 0 -8px 16px #0002;transition:transform .25s,b
 <li><a href="works/s13/app_v3.html" target="_blank" rel="noopener"><b>버전 3</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 <li><a href="works/s13/app_v4.html" target="_blank" rel="noopener"><b>버전 4</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:340;--size:112px;--y:62px;--t:6s;--d:-2.900000000000002s;--i:13">
+<li class="student" style="--h:340;--size:90px;--y:24px;--t:6s;--d:-2.900000000000002s;--i:13">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>지O현</b><small>작품 1개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s14/app_V6.html" target="_blank" rel="noopener"><b>버전 6</b><span>AI 매점 꿀조합 팩토리</span></a></li>
 </ul></div></div></li>
-<li class="student" style="--h:24;--size:148px;--y:28px;--t:7s;--d:-4.199999999999999s;--i:14">
+<li class="student" style="--h:24;--size:108px;--y:12px;--t:7s;--d:-4.199999999999999s;--i:14">
 <div class="float"><button type="button" class="bubble" aria-expanded="false"><b>함O규</b><small>작품 2개</small></button>
 <div class="menu"><ul>
 <li><a href="works/s15/app_final.html" target="_blank" rel="noopener"><b>최종</b><span>AI 매점 꿀조합 팩토리</span></a></li>
