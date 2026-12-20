@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 매점 꿀조합 팩토리</title>
+    <style>
+        :root {
+            --bg-color: #FFF5F7;
+            --card-bg: #FFFFFF;
+            --primary: #FFB5C2;
+            --primary-hover: #FFA2B3;
+            --text-main: #4A4A4A;
+            --text-sub: #888888;
+            --border-radius: 20px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Malgun Gothic', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .mobile-container {
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 25px rgba(255, 181, 194, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+        }
+
+        /* 1. 헤더 영역 */
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        header h1 {
+            font-size: 22px;
+            color: #FF6B8B;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 13px;
+            color: var(--text-sub);
+        }
+
+        /* 2. 입력 영역 */
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 14px 16px;
+            border: 2px solid #FFE3E7;
+            border-radius: 12px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+            background-color: #FFFDFD;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            padding: 14px 20px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .tag-hint {
+            font-size: 11px;
+            color: var(--text-sub);
+            text-align: center;
+        }
+
+        /* 3. 결과 영역 (영양 등급) */
+        .result-section {
+            background-color: #F8F9FA;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 16px;
+            border: 2px dashed #E9ECEF;
+            display: none;
+            transition: background-color 0.3s ease;
+        }
+
+        .result-title {
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+        }
+
+        .grade-badge {
+            font-size: 28px;
+            font-weight: bold;
+            color: #4A4A4A;
+            margin-bottom: 6px;
+        }
+
+        .grade-desc {
+            font-size: 13px;
+            color: var(--text-main);
+        }
+
+        /* 4. 추천 영역 (꿀조합 문구) */
+        .recommend-section {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFF3CD 100%);
+            border-radius: 16px;
+            padding: 20px;
+            border: 2px solid #FFEBAA;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .recommend-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #D48806;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .recommend-content {
+            font-size: 14px;
+            color: #594200;
+            line-height: 1.6;
+            white-space: pre-line;
+        }
+
+        /* 여러 개 분석 결과 리스트 스타일 */
+        .item-analysis-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .item-badge-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        /* 의학적 판단 아님 안내 문구 스타일 */
+        .medical-notice {
+            font-size: 11px;
+            color: var(--text-sub);
+            text-align: center;
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="mobile-container">
+        <!-- 1. 맨 위: 앱 이름과 한 줄 설명 -->
+        <header>
+            <h1>✨ AI 매점 꿀조합 팩토리</h1>
+            <p>매점 간식을 입력하면 AI가 영양 분석과 꿀조합을 알려줄게요!</p>
+        </header>
+
+        <!-- 2. 입력: 간식 이름 입력칸, [분석] 버튼 -->
+        <div class="input-section">
+            <div class="input-group">
+                <input type="text" id="snackInput" placeholder="예: 포카칩, 코카콜라 또는 아이스크림, 젤리">
+                <button type="button" id="analyzeBtn" onclick="runAnalysis()">분석</button>
+            </div>
+            <div class="tag-hint">💡 쉼표(,)나 띄어쓰기로 여러 개를 입력하거나, '아이스크림', '젤리'처럼 키워드만 입력해도 돼요!</div>
+        </div>
+
+        <!-- 3. 결과: 영양 등급 영역 -->
+        <div class="result-section" id="resultSection">
+            <div class="result-title">영양 균형 분석 결과</div>
+            <div id="multiResultContainer" class="item-analysis-list"></div>
+            <div class="grade-badge" id="gradeBadge" style="display:none;">높음</div>
+            <div class="grade-desc" id="gradeDesc">훌륭한 영양 균형을 가지고 있어요!</div>
+        </div>
+
+        <!-- 4. 추천: 꿀조합 및 대체 간식 영역 -->
+        <div class="recommend-section" id="recommendSection">
+            <div class="recommend-title" id="recommendTitle">🔥 AI 추천 꿀조합 레시피</div>
+            <div class="recommend-content" id="recommendContent">
+                여기에 AI가 추천하는 맞춤형 정보가 나타납니다.
+            </div>
+        </div>
+
+        <!-- 의학적 판단 아님 안내 문구 -->
+        <div class="medical-notice">
+            학습용 참고 정보이며 의학적 판단이 아닙니다.
+        </div>
+    </div>
+
+    <script>
+        // 전체 간식 데이터베이스
+        const snackDatabase = [
+            { name: '새우깡 90g', level: '낮음', category: '과자 스낵' },
+            { name: '포카칩오리지널 66g', level: '중간', category: '과자 감자칩' },
+            { name: '감자깡 75g', level: '중간', category: '과자 스낵' },
+            { name: '양파링 오리지널 80g', level: '중간', category: '과자 스낵' },
+            { name: '꼬깔콘고소한맛 67g', level: '중간', category: '과자 스낵' },
+            { name: '오징어땅콩고추장마요맛 92g', level: '낮음', category: '과자 땅콩' },
+            { name: '홈런볼 커스타드 41g', level: '중간', category: '과자 초코' },
+            { name: '칸쵸 54g', level: '중간', category: '과자 초코' },
+            { name: '빼빼로 54g', level: '중간', category: '과자 초코' },
+            { name: '초코송이 36g', level: '중간', category: '과자 초코' },
+            { name: '고래밥볶음양념맛 46g', level: '높음', category: '과자 스낵' },
+            { name: '꿀꽈배기 90g', level: '낮음', category: '과자 스낵' },
+            { name: '바나나킥 75g', level: '낮음', category: '과자 스낵' },
+            { name: '인디안밥 83g', level: '높음', category: '과자 스낵' },
+            { name: '조청유과 96g', level: '낮음', category: '과자 과자' },
+            { name: '참크래커 56g', level: '높음', category: '과자 크래커' },
+            { name: '쿠크다스화이트토르테 72g', level: '낮음', category: '과자 쿠키' },
+            { name: '초코파이 40g', level: '중간', category: '빵 파이' },
+            { name: '몽쉘 딸기 32g', level: '중간', category: '빵 파이' },
+            { name: '허니버터칩 60g', level: '높음', category: '과자 감자칩' },
+            { name: '수미칩오리지널 85g', level: '높음', category: '과자 감자칩' },
+            { name: '도리토스나쵸치즈맛 84g', level: '높음', category: '과자 나쵸' },
+            { name: '치토스매콤달콤한맛 64g', level: '높음', category: '과자 스낵' },
+            { name: '케이준눈을감자 56g', level: '높음', category: '과자 감자칩' },
+            { name: '프링글스오리지날 53g', level: '높음', category: '과자 감자칩' },
+            { name: '카라멜콘땅콩 24g', level: '중간', category: '과자 스낵' },
+            { name: '죠리퐁 74g', level: '낮음', category: '과자 시리얼' },
+            { name: '마이쮸사과 44g', level: '낮음', category: '젤리 캔디' },
+            { name: '왕꿈틀이 67g', level: '낮음', category: '젤리' },
+            { name: '새콤달콤포도 29g', level: '낮음', category: '젤리 캔디' },
+            { name: '목캔디 허브민트 38g', level: '낮음', category: '캔디' },
+            { name: '자유시간아몬드 36g', level: '중간', category: '초코 바' },
+            { name: '자유시간 36g', level: '중간', category: '초코 바' },
+            { name: '프레첼솔티카라멜맛 80g', level: '낮음', category: '과자 프레첼' },
+            { name: '쌀과자 90g', level: '낮음', category: '과자 쌀과자' },
+            { name: '맛동산 프레첼맛 90g', level: '중간', category: '과자 스낵' },
+            { name: '코카콜라 300ml', level: '낮음', category: '음료 탄산' },
+            { name: '코카-콜라 제로제로 350ml', level: '높음', category: '음료 탄산 제로' },
+            { name: '펩시 245ml', level: '낮음', category: '음료 탄산' },
+            { name: '칠성사이다 355ml', level: '낮음', category: '음료 탄산' },
+            { name: '칠성사이다제로 250ml', level: '높음', category: '음료 탄산 제로' },
+            { name: '스프라이트 250ml', level: '낮음', category: '음료 탄산' },
+            { name: '환타오렌지향 355ml', level: '낮음', category: '음료 탄산' },
+            { name: '밀키스 250ml', level: '낮음', category: '음료 탄산' },
+            { name: '포카리스웨트 이온워터 500ml', level: '중간', category: '음료 이온' },
+            { name: '게토레이오렌지향 600ml', level: '낮음', category: '음료 이온' },
+            { name: '파워에이드퍼플스톰 600ml', level: '중간', category: '음료 이온' },
+            { name: '토레타! 500ml', level: '중간', category: '음료 이온' },
+            { name: '데미소다자몽 250ml', level: '낮음', category: '음료 탄산' },
+            { name: '델몬트오렌지 400ml', level: '낮음', category: '음료 주스' },
+            { name: '미닛메이드쿠우오렌지 300ml', level: '중간', category: '음료 주스' },
+            { name: '쌕쌕오렌지 238ml', level: '중간', category: '음료 주스' },
+            { name: '포도봉봉 340ml', level: '낮음', category: '음료 주스' },
+            { name: '아침햇살 180ml', level: '중간', category: '음료 곡물' },
+            { name: '비락식혜 238ml', level: '중간', category: '음료 전통' },
+            { name: '비타500골드 100ml', level: '중간', category: '음료 비타민' },
+            { name: '레쓰비마일드 200ml', level: '중간', category: '음료 커피' },
+            { name: '조지아맥스커피 240ml', level: '중간', category: '음료 커피' },
+            { name: '칸타타아메리카노 275ml', level: '중간', category: '음료 커피' },
+            { name: '가벼운매력옥수수수염차 500ml', level: '높음', category: '음료 차' },
+            { name: '트레비레몬 500ml', level: '높음', category: '음료 탄산수' },
+            { name: '씨그램플레인 350ml', level: '높음', category: '음료 탄산수' },
+            { name: '베지밀고칼슘두유 190ml', level: '중간', category: '음료 두유' },
+            { name: '남양진콩두유 190ml', level: '중간', category: '음료 두유' },
+            { name: '아몬드브리즈 오리지널 190ml', level: '중간', category: '음료 두유' },
+            { name: '핫식스 250ml', level: '낮음', category: '음료 에너지' },
+            { name: '몬스터 에너지 355ml', level: '낮음', category: '음료 에너지' },
+            { name: '쿨피스복숭아 350ml', level: '낮음', category: '음료 유산균' },
+            { name: '립톤아이스티복숭아 500ml', level: '낮음', category: '음료 차' },
+            { name: '빅단팥빵 100g', level: '낮음', category: '빵' },
+            { name: '정통크림빵 75g', level: '중간', category: '빵' },
+            { name: '완듀소보로 100g', level: '중간', category: '빵' },
+            { name: '화끈소시지빵 120g', level: '중간', category: '빵 조리빵' },
+            { name: '하이하이소시지피자빵 105g', level: '중간', category: '빵 조리빵' },
+            { name: '초코구움도넛 40g', level: '중간', category: '빵 도넛' },
+            { name: '버터구움도넛 40g', level: '중간', category: '빵 도넛' },
+            { name: '플레인머핀 75g', level: '낮음', category: '빵 머핀' },
+            { name: '초코머핀 75g', level: '중간', category: '빵 머핀' },
+            { name: '빵부장 소금빵 55g', level: '중간', category: '빵 소금빵' },
+            { name: '보름달 88g', level: '낮음', category: '빵' },
+            { name: '마들렌 15g', level: '높음', category: '빵 디저트' },
+            { name: '핫마요 소시지빵 100g', level: '높음', category: '빵 조리빵' },
+            { name: '신라면 120g', level: '높음', category: '라면' },
+            { name: '신라면컵 65g', level: '높음', category: '라면' },
+            { name: '진라면(순한맛) 120g', level: '높음', category: '라면' },
+            { name: '진라면Cup순한맛 65g', level: '높음', category: '라면' },
+            { name: '육개장 86g', level: '높음', category: '라면' },
+            { name: '불닭볶음면 140g', level: '중간', category: '라면' },
+            { name: '컵불닭볶음면 70g', level: '중간', category: '라면' },
+            { name: '안성탕면 125g', level: '높음', category: '라면' },
+            { name: '컵누들 우동맛 38.1g', level: '높음', category: '라면' },
+            { name: '왕뚜껑컵 65g', level: '높음', category: '라면' },
+            { name: '튀김우동컵 62g', level: '높음', category: '라면' },
+            { name: '갈비삼각 101g', level: '높음', category: '간편식 삼각김밥' },
+            { name: '콘치즈삼각 101g', level: '높음', category: '간편식 삼각김밥' },
+            { name: '게딱지삼각 101g', level: '높음', category: '간편식 삼각김밥' },
+            { name: '참치김밥 252g', level: '중간', category: '간편식 김밥' },
+            { name: '근본김밥 220g', level: '높음', category: '간편식 김밥' },
+            { name: '햄치즈샌드위치 189g', level: '높음', category: '간편식 샌드위치' },
+            { name: '클럽9샌드위치 175g', level: '높음', category: '간편식 샌드위치' },
+            { name: '오징어버거 209g', level: '중간', category: '간편식 버거' },
+            { name: '더블버거 277g', level: '중간', category: '간편식 버거' },
+            { name: '미트칠리핫도그 181g', level: '중간', category: '간편식 핫도그' },
+            { name: '딥치즈핫도그 175g', level: '중간', category: '간편식 핫도그' },
+            { name: '더블샌드위치 205g', level: '중간', category: '간편식 샌드위치' },
+            { name: '바나나맛우유 200ml', level: '중간', category: '유제품 우유' },
+            { name: '연세 바나나맛우유 190ml', level: '중간', category: '유제품 우유' },
+            { name: '초코우유 190ml', level: '중간', category: '유제품 우유' },
+            { name: '딸기우유 200ml', level: '중간', category: '유제품 우유' },
+            { name: '연세우유 190ml', level: '중간', category: '유제품 우유' },
+            { name: '요플레 플레인 85g', level: '높음', category: '유제품 요거트' },
+            { name: '불가리스 사과 150ml', level: '중간', category: '유제품 요거트' },
+            { name: '헬리코박터 프로젝트 윌(Will) 오리지날 150ml', level: '중간', category: '유제품 요구르트' },
+            { name: '비요뜨크런치볼 143g', level: '중간', category: '유제품 요거트' },
+            { name: '비요뜨후르트링 136g', level: '중간', category: '유제품 요거트' },
+            { name: '액티비아 컵 사과 150g', level: '중간', category: '유제품 요거트' },
+            { name: '딸기요거트 80g', level: '중간', category: '유제품 요거트' },
+            { name: '하루견과 베리스윗 25g', level: '높음', category: '견과류' },
+            { name: '하루한줌 980 견과믹스 25g', level: '높음', category: '견과류' },
+            { name: '카라멜솔티드아몬드 20g', level: '중간', category: '견과류 아몬드' },
+            { name: '체다치즈맛아몬드 20g', level: '높음', category: '견과류 아몬드' },
+            { name: '허니버터아몬드 18g', level: '중간', category: '견과류 아몬드' },
+            { name: '한줌견과 원데이 프리미엄 20g', level: '높음', category: '견과류' },
+            { name: '화이트 치즈 아몬드 20g', level: '중간', category: '견과류 아몬드' },
+            { name: '사과칩 15g', level: '중간', category: '과일 건조' },
+            { name: '동결건조딸기 18g', level: '중간', category: '과일 건조' },
+            { name: '군고구마 말랭이 50g', level: '중간', category: '과일 건조' },
+            { name: '감말랭이 50g', level: '높음', category: '과일 건조' },
+            { name: '츄앤리얼군밤 80g', level: '높음', category: '견과류 밤' },
+            { name: '건망고 35g', level: '낮음', category: '과일 건조 망고' },
+            { name: '더연바나나칩 25g', level: '낮음', category: '과자 바나나칩' },
+            // 아이스크림 및 추가 항목 가상 매칭용 등록
+            { name: '월드콘 (아이스크림)', level: '낮음', category: '아이스크림' },
+            { name: '스크류바 (아이스크림)', level: '낮음', category: '아이스크림' },
+            { name: '하하젤리 (젤리)', level: '낮음', category: '젤리' }
+        ];
+
+        function runAnalysis() {
+            const snackInput = document.getElementById('snackInput');
+            const resultSection = document.getElementById('resultSection');
+            const recommendSection = document.getElementById('recommendSection');
+            const gradeBadge = document.getElementById('gradeBadge');
+            const gradeDesc = document.getElementById('gradeDesc');
+            const recommendTitle = document.getElementById('recommendTitle');
+            const recommendContent = document.getElementById('recommendContent');
+
+            const rawValue = snackInput.value.trim();
+            
+            if (!rawValue) {
+                alert('간식 이름을 입력해주세요!');
+                snackInput.focus();
+                return;
+            }
+
+            // 쉼표(,)나 공백을 기준으로 키워드들을 분리
+            const queryTokens = rawValue.split(/[\s,]+/).filter(token => token.length > 0);
+            
+            let matchedItems = [];
+
+            queryTokens.forEach(token => {
+                // 토큰을 포함하는 항목 찾기 (이름 또는 카테고리)
+                let foundList = snackDatabase.filter(item => 
+                    item.name.includes(token) || 
+                    item.category.includes(token) || 
+                    token.includes(item.name.replace(/\s/g, ''))
+                );
+
+                if (foundList.length > 0) {
+                    // 키워드 검색 시 여러 개가 걸리면 대표적으로 최대 2개까지 가져오기
+                    foundList.slice(0, 2).forEach(found => {
+                        if (!matchedItems.some(m => m.name === found.name)) {
+                            matchedItems.push(found);
+                        }
+                    });
+                } else {
+                    // 데이터베이스에 정확히 없더라도 키워드 그 자체를 유사 상품으로 임시 생성해 주기
+                    if (token === '아이스크림') {
+                        matchedItems.push({ name: '시원한 막대 아이스크림', level: '낮음', category: '아이스크림' });
+                    } else if (token === '젤리') {
+                        matchedItems.push({ name: '말랑말랑 과일 젤리', level: '낮음', category: '젤리' });
+                    }
+                }
+            });
+
+            if (matchedItems.length === 0) {
+                alert('목록에 없는 간식이거나 판단을 할 수 없어 추천을 제공하지 않습니다.');
+                resultSection.style.display = 'none';
+                recommendSection.style.display = 'none';
+                return;
+            }
+
+            resultSection.style.display = 'block';
+            recommendSection.style.display = 'block';
+
+            const multiContainer = document.getElementById('multiResultContainer');
+            multiContainer.innerHTML = '';
+
+            let highCount = 0;
+            let midCount = 0;
+            let lowCount = 0;
+
+            matchedItems.forEach(item => {
+                let colorTag = '#117A65';
+                let bgTag = '#E8F8F5';
+                let icon = '🌱';
+                if (item.level === '중간') {
+                    colorTag = '#7D3C98';
+                    bgTag = '#F4ECF7';
+                    icon = '🍇';
+                    midCount++;
+                } else if (item.level === '낮음') {
+                    colorTag = '#C0392B';
+                    bgTag = '#FDEDEC';
+                    icon = '🌸';
+                    lowCount++;
+                } else {
+                    highCount++;
+                }
+
+                const row = document.createElement('div');
+                row.className = 'item-badge-row';
+                row.innerHTML = `<span><strong>${item.name}</strong></span> <span style="color: ${colorTag}; font-weight: bold;">${item.level} ${icon}</span>`;
+                multiContainer.appendChild(row);
+            });
+
+            gradeBadge.style.display = 'none';
+            
+            // 전체 배경 및 상세 개별 추천 메시지 조합
+            let recommendTexts = [];
+
+            if (lowCount > 0) {
+                resultSection.style.backgroundColor = '#FDEDEC';
+                resultSection.style.borderColor = '#F5B7B1';
+                gradeDesc.textContent = '선택하신 조합 중 주의가 필요한 항목이 포함되어 있어요!';
+            } else if (midCount > 0) {
+                resultSection.style.backgroundColor = '#F4ECF7';
+                resultSection.style.borderColor = '#D7BDE2';
+                gradeDesc.textContent = '일반적인 성분을 포함한 조합이에요.';
+            } else {
+                resultSection.style.backgroundColor = '#E8F8F5';
+                resultSection.style.borderColor = '#A3E4D7';
+                gradeDesc.textContent = '와우! 영양 균형과 성분이 아주 훌륭한 조합이에요.';
+            }
+
+            // 개별 음식 레벨별 맞춤 문구 생성
+            matchedItems.forEach(item => {
+                if (item.level === '낮음') {
+                    recommendTexts.push(`⚠️ [${item.name}]은(는) 당류나 나트륨 비중이 높은 편이므로 가끔씩 먹는 것이 좋겠네요!\n   👉 대체 간식 추천: 그릭 요거트와 블루베리 또는 삶은 계란`);
+                } else if (item.level === '중간') {
+                    recommendTexts.push(`💡 [${item.name}]은(는) 무난하지만, 당류나 칼로리를 더 낮추고 싶다면 [무가당 두유]나 [구운 감자칩] 같은 대안을 고려해 보세요.`);
+                } else {
+                    recommendTexts.push(`✨ [${item.name}]은(는) 신선함과 영양 균형이 훌륭해요! 시원한 물이나 차와 함께 가볍게 즐겨보세요.`);
+                }
+            });
+
+            recommendTitle.textContent = '🔥 AI 맞춤형 분석 및 추천 가이드';
+            recommendContent.textContent = recommendTexts.join('\n\n');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const snackInput = document.getElementById('snackInput');
+            if (snackInput) {
+                snackInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        runAnalysis();
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AI 매점 꿀조합 팩토리</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter 및 한글 가독성을 위한 기본 폰트 설정 -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Apple SD Gothic Neo', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #ffffff;
+    }
+    .grade-high { color: #2e7d32; }
+    .grade-mid { color: #0288d1; }
+    .grade-low { color: #d32f2f; }
+
+    /* 캐릭터 부드러운 둥둥 떠다니는 애니메이션 */
+    @keyframes floatBot {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .bot-float {
+      animation: floatBot 3s ease-in-out infinite;
+    }
+    /* 말풍선 꼬리 */
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      left: -6px;
+      top: 23px;
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-right: 8px solid #f0f9ff;
+    }
+  </style>
+</head>
+    <header class="text-center mb-4">
+      <h1 class="text-2xl font-extrabold text-[#111111] tracking-tight mb-1.5">
+        AI 매점 꿀조합 팩토리
+      </h1>
+      <p class="text-sm text-[#666666]">
+        AI 로봇이 간식 영양을 분석하고 더 건강한 대체를 추천해요!
+      </p>
+    </header>
+
+    <!-- 1-2. AI 로봇 캐릭터 & 말풍선 영역 -->
+    <section class="flex items-start gap-3 mb-5">
+      <!-- 캐릭터 이미지 + 파스텔 글로우 + fallback SVG -->
+      <div class="bot-float shrink-0 w-24 h-24 rounded-full bg-gradient-to-br from-[#e0f2fe] to-[#dcfce7] p-1.5 shadow-[0_6px_20px_rgba(41,182,246,0.25)] border border-[#bae6fd] flex items-center justify-center overflow-hidden">
+        <img
+          id="botImage"
+          src="Gemini_Generated_Image_45221617ff46ca80.png"
+          alt="AI 매점 로봇"
+          class="w-full h-full object-contain rounded-full"
+          onerror="this.style.display='none'; document.getElementById('botFallbackSvg').classList.remove('hidden');"
+        />
+        <!-- 로컬 이미지가 없을 때 표시되는 귀여운 로봇 SVG -->
+        <svg id="botFallbackSvg" class="hidden w-16 h-16" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="52" r="32" fill="#e0f2fe" stroke="#29b6f6" stroke-width="4"/>
+          <rect x="44" y="14" width="12" height="8" rx="4" fill="#fb923c"/>
+          <circle cx="50" cy="11" r="4" fill="#fb923c"/>
+          <rect x="13" y="44" width="7" height="16" rx="3.5" fill="#fb923c"/>
+          <rect x="80" y="44" width="7" height="16" rx="3.5" fill="#fb923c"/>
+          <rect x="28" y="34" width="44" height="32" rx="14" fill="#ffffff" stroke="#0288d1" stroke-width="2.5"/>
+          <circle cx="40" cy="48" r="5" fill="#0f172a"/>
+          <circle cx="41.5" cy="46.5" r="1.8" fill="#ffffff"/>
+          <circle cx="60" cy="48" r="5" fill="#0f172a"/>
+          <circle cx="61.5" cy="46.5" r="1.8" fill="#ffffff"/>
+          <ellipse cx="34" cy="55" rx="4" ry="2.2" fill="#fda4af"/>
+          <ellipse cx="66" cy="55" rx="4" ry="2.2" fill="#fda4af"/>
+          <path d="M44 55C46 59 54 59 56 55" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="50" cy="88" r="9" fill="#fb923c" stroke="#ffffff" stroke-width="2"/>
+          <text x="50" y="92" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">A</text>
+        </svg>
+      </div>
+
+      <!-- 친근한 말풍선 -->
+      <div class="speech-bubble relative flex-1 bg-[#f0f9ff] border border-[#bae6fd] rounded-2xl p-3.5 shadow-sm">
+        <div class="text-[11px] font-bold text-[#0288d1] mb-1">AI 영양 봇</div>
+        <p id="botSpeech" class="text-[13px] text-[#1e293b] leading-relaxed break-keep">
+          안녕! 오늘 매점에서 먹을 간식을 아래에 입력해 줘. 내가 영양 성분이랑 더 건강한 대체 간식을 알려줄게! 😊
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. 입력: 간식 이름 입력칸, [분석] 버튼 -->
+    <section class="flex gap-2 mb-5">
+      <input
+        type="text"
+        id="snackInput"
+        autocomplete="off"
+        class="flex-1 h-12 px-3.5 text-[15px] border-[1.5px] border-[#dddddd] rounded-xl outline-none transition-colors focus:border-[#29b6f6]"
+        placeholder="예: 새우깡, 코카콜라, 갈비삼각"
+      >
+      <button
+        id="analyzeBtn"
+        class="w-[78px] h-12 bg-[#29b6f6] hover:bg-[#0288d1] active:scale-[0.97] text-white text-[15px] font-bold rounded-xl transition-all cursor-pointer"
+      >
+        분석
+      </button>
+    </section>
+
+    <!-- 3. 결과: 간식 이름과 영양 등급을 크게 보여 주는 영역 -->
+    <section class="bg-[#f0f9ff] border border-[#cceeff] rounded-[18px] px-5 py-6 text-center mb-4">
+      <div class="text-[13px] font-bold text-[#777777] mb-1.5">영양 등급</div>
+      <div id="snackNameDisplay" class="text-[20px] font-extrabold text-[#111111] mb-1 min-h-[26px] break-keep"></div>
+      <div id="gradeBadge" class="text-[28px] font-black leading-tight text-[#cccccc] mb-2 break-keep">-</div>
+      <p id="resultComment" class="text-[13.5px] text-[#444444] leading-relaxed break-keep">
+        간식 이름을 입력하고 [분석]을 눌러주세요.
+      </p>
+    </section>
+
+    <!-- 4. 추천: 대체 가능한 더 건강한 간식 추천 영역 -->
+    <section class="bg-[#f1f8f4] border border-[#c8e6c9] rounded-[18px] px-4 py-5">
+      <div class="text-[13px] font-bold text-[#2e7d32] text-center mb-2.5">💡 대체 가능한 건강 간식 추천</div>
+      <div id="altContainer" class="space-y-2.5 text-center">
+        <p class="text-[13.5px] text-[#4b5563] break-keep">
+          간식을 분석하면 같은 종류에서 당류·나트륨·포화지방이 더 낮은 간식을 1~2개 추천해 드려요!
+        </p>
+      </div>
+    </section>
+
+    <!-- 4-2. 하루 총 섭취량 계산기 영역 (메모리에서만 임시 계산, 저장 안 함) -->
+    <section class="bg-[#f0f9ff] border border-[#bae6fd] rounded-[18px] px-4 py-5 mt-4">
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="text-[13px] font-bold text-[#0288d1]">📊 오늘 먹을 음식 총합 계산기</div>
+        <button
+          type="button"
+          id="clearDailyBtn"
+          class="text-[11px] font-semibold text-[#64748b] hover:text-[#d32f2f] cursor-pointer"
+        >
+          전체 비우기
+        </button>
+      </div>
+
+      <!-- 음식 추가 입력칸 -->
+      <div class="flex gap-1.5 mb-3">
+        <input
+          type="text"
+          id="dailyInput"
+          autocomplete="off"
+          class="flex-1 h-10 px-3 text-[13.5px] bg-white border border-[#bae6fd] rounded-xl outline-none focus:border-[#0288d1]"
+          placeholder="오늘 먹을 음식 입력 (예: 새우깡)"
+        >
+        <button
+          type="button"
+          id="addDailyBtn"
+          class="px-3.5 h-10 bg-[#0288d1] hover:bg-[#0277bd] text-white text-[13px] font-bold rounded-xl transition-colors cursor-pointer shrink-0"
+        >
+          추가
+        </button>
+      </div>
+
+      <!-- 하루 총합 요약 카드 -->
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <div class="bg-white border border-[#e0f2fe] rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-[#64748b] font-semibold">총 칼로리</div>
+          <div class="text-[16px] font-extrabold text-[#0f172a]"><span id="totalKcal">0</span> <span class="text-[11px] font-bold text-[#64748b]">kcal</span></div>
+        </div>
+        <div class="bg-white border border-[#e0f2fe] rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-[#64748b] font-semibold">총 탄수화물</div>
+          <div class="text-[16px] font-extrabold text-[#0f172a]"><span id="totalCarb">0</span> <span class="text-[11px] font-bold text-[#64748b]">g</span></div>
+        </div>
+        <div class="bg-white border border-[#e0f2fe] rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-[#64748b] font-semibold">총 나트륨</div>
+          <div class="text-[16px] font-extrabold text-[#0f172a]"><span id="totalSodium">0</span> <span class="text-[11px] font-bold text-[#64748b]">mg</span></div>
+        </div>
+        <div class="bg-white border border-[#e0f2fe] rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-[#64748b] font-semibold">총 포화지방</div>
+          <div class="text-[16px] font-extrabold text-[#0f172a]"><span id="totalSatFat">0</span> <span class="text-[11px] font-bold text-[#64748b]">g</span></div>
+        </div>
+      </div>
+
+      <!-- 추가된 음식 목록 -->
+      <ul id="dailyList" class="space-y-1.5 max-h-40 overflow-y-auto">
+        <li class="text-center text-[12px] text-[#64748b] py-1">아직 추가된 음식이 없어요.</li>
+      </ul>
+      <p id="dailyMsg" class="text-[11px] text-[#64748b] text-center mt-2">
+        ※ 입력한 목록은 기기에 저장되지 않으며, 새로고침하면 사라집니다.
+      </p>
+    </section>
+
+    <!-- 5. 빠른 테스트용 태그 칩 -->
+    <div class="flex flex-wrap justify-center gap-1.5 mt-5">
+      <button type="button" onclick="quickFill('새우깡')" class="text-xs text-[#555555] bg-[#f2f7f5] hover:bg-[#e1f5fe] px-3 py-1.5 rounded-full transition-colors cursor-pointer">#새우깡</button>
+      <button type="button" onclick="quickFill('포카칩오리지널')" class="text-xs text-[#555555] bg-[#f2f7f5] hover:bg-[#e1f5fe] px-3 py-1.5 rounded-full transition-colors cursor-pointer">#포카칩</button>
+      <button type="button" onclick="quickFill('코카콜라')" class="text-xs text-[#555555] bg-[#f2f7f5] hover:bg-[#e1f5fe] px-3 py-1.5 rounded-full transition-colors cursor-pointer">#코카콜라</button>
+      <button type="button" onclick="quickFill('신라면컵')" class="text-xs text-[#555555] bg-[#f2f7f5] hover:bg-[#e1f5fe] px-3 py-1.5 rounded-full transition-colors cursor-pointer">#신라면컵</button>
+      <button type="button" onclick="quickFill('바나나맛우유')" class="text-xs text-[#555555] bg-[#f2f7f5] hover:bg-[#e1f5fe] px-3 py-1.5 rounded-full transition-colors cursor-pointer">#바나나맛우유</button>
+    </div>
+  </div>
+
+  <script>
+    // 전체 CSV 데이터
+    const csvData = `name,category,kcal,protein_g,fat_g,carb_g,sugar_g,sodium_mg,sat_fat_g,grade
+새우깡 90g,과자,465.0,6.0,25.0,54.0,5.0,610.0,8.0,low
+포카칩오리지널 66g,과자,368.0,4.4,24.2,33.0,0.9,253.0,9.0,mid
+감자깡 75g,과자,375.0,5.0,15.0,55.0,4.0,475.0,4.5,low
+양파링 오리지널 80g,과자,375.0,2.8,16.0,58.0,5.0,550.0,6.0,low
+꼬깔콘고소한맛 67g,과자,369.0,3.1,22.3,38.0,2.2,380.0,8.0,mid
+오징어땅콩고추장마요맛 92g,과자,451.0,9.2,21.5,61.3,18.4,644.0,6.1,low
+홈런볼 커스타드 41g,과자,225.0,3.0,14.0,22.0,14.0,90.0,5.0,mid
+칸쵸 54g,과자,260.0,3.5,11.0,32.0,17.0,155.0,7.0,mid
+빼빼로 54g,과자,270.0,5.0,12.0,35.0,15.0,250.0,7.0,mid
+초코송이 36g,과자,190.0,2.0,10.0,23.0,15.0,80.0,6.0,mid
+고래밥볶음양념맛 46g,과자,206.0,4.0,6.0,34.0,5.0,320.0,3.5,mid
+꿀꽈배기 90g,과자,450.0,2.8,21.0,63.0,21.0,230.0,8.0,low
+바나나킥 75g,과자,315.0,3.0,4.6,66.0,37.0,100.0,1.7,mid
+인디안밥 83g,과자,420.0,5.0,20.0,55.0,3.3,620.0,7.0,low
+조청유과 96g,과자,530.0,2.4,31.0,60.0,24.0,250.0,11.0,low
+참크래커 56g,과자,252.0,5.0,8.0,40.0,1.0,390.0,4.4,mid
+쿠크다스화이트토르테 72g,과자,395.0,4.0,23.0,43.0,28.0,150.0,15.0,low
+초코파이 40g,과자,175.0,2.0,7.0,26.0,15.0,105.0,4.5,mid
+몽쉘 딸기 32g,과자,170.0,2.2,11.0,16.0,9.0,65.0,6.0,mid
+허니버터칩 60g,과자,325.0,3.0,19.0,35.0,3.0,230.0,7.0,mid
+수미칩오리지널 85g,과자,439.0,5.7,22.7,53.8,6.0,368.0,7.7,mid
+도리토스나쵸치즈맛 84g,과자,406.0,6.2,20.7,44.8,3.9,504.0,6.4,low
+치토스매콤달콤한맛 64g,과자,340.0,3.7,19.0,39.0,2.0,530.0,8.0,low
+케이준눈을감자 56g,과자,291.0,3.7,14.9,35.5,1.9,410.0,7.8,low
+프링글스오리지날 53g,과자,277.0,2.7,14.8,33.3,0.0,249.0,6.5,mid
+카라멜콘땅콩 24g,과자,127.0,1.0,7.0,15.0,7.0,40.0,2.0,high
+죠리퐁 74g,과자,330.0,3.0,10.0,57.0,23.0,120.0,4.4,low
+마이쮸사과 44g,과자,182.0,0.7,3.9,36.0,24.8,10.0,3.9,low
+왕꿈틀이 67g,과자,212.0,4.0,0.0,49.0,12.0,20.0,0.0,high
+새콤달콤포도 29g,과자,127.0,0.0,2.9,25.4,16.3,0.0,2.9,high
+목캔디 허브민트 38g,과자,150.0,0.0,0.0,38.0,28.0,0.0,0.0,mid
+자유시간아몬드 36g,과자,185.0,3.0,9.0,23.0,17.0,65.0,3.5,mid
+자유시간 36g,과자,172.0,3.0,8.0,22.0,19.0,55.0,4.0,mid
+프레첼솔티카라멜맛 80g,과자,333.0,3.0,18.0,37.0,21.0,340.0,6.0,low
+쌀과자 90g,과자,360.0,6.0,0.0,78.0,27.0,30.0,0.0,mid
+맛동산 프레첼맛 90g,과자,440.0,7.0,21.0,56.0,17.0,490.0,4.8,low
+코카콜라 300ml,음료,129.0,0.0,0.0,32.0,32.0,9.0,0.0,mid
+코카-콜라 제로제로 350ml,음료,0.0,0.0,0.0,0.0,0.0,21.0,0.0,high
+펩시 245ml,음료,110.0,0.0,0.0,27.0,27.0,5.0,0.0,mid
+칠성사이다 355ml,음료,153.0,0.0,0.0,38.0,37.7,7.0,0.0,mid
+칠성사이다제로 250ml,음료,5.0,0.0,0.0,4.8,0.1,10.0,0.0,high
+스프라이트 250ml,음료,120.0,0.8,0.0,30.0,30.0,25.0,0.0,mid
+환타오렌지향 355ml,음료,192.0,0.0,0.0,48.0,48.0,11.0,0.0,mid
+밀키스 250ml,음료,130.0,1.0,0.0,31.0,31.0,129.0,0.0,mid
+포카리스웨트 이온워터 500ml,음료,55.0,0.0,0.0,13.0,12.0,270.0,0.0,high
+게토레이오렌지향 600ml,음료,144.0,0.0,0.1,36.0,36.0,270.0,0.0,mid
+파워에이드퍼플스톰 600ml,음료,66.0,0.0,0.0,16.0,16.0,318.0,0.0,high
+토레타! 500ml,음료,85.0,0.8,0.0,20.0,20.0,290.0,0.0,mid
+데미소다자몽 250ml,음료,105.0,0.0,0.0,26.0,26.0,0.0,0.0,mid
+델몬트오렌지 400ml,음료,164.0,2.0,0.7,37.0,37.0,16.0,0.0,mid
+미닛메이드쿠우오렌지 300ml,음료,69.0,0.0,0.0,17.0,16.0,45.0,0.0,high
+쌕쌕오렌지 238ml,음료,90.0,0.0,0.0,21.0,15.0,26.0,0.0,high
+포도봉봉 340ml,음료,180.0,0.0,0.0,45.0,44.0,61.0,0.0,mid
+아침햇살 180ml,음료,110.0,0.0,2.3,22.0,13.0,14.0,2.3,high
+비락식혜 238ml,음료,81.0,0.0,0.0,19.0,12.0,10.0,0.0,high
+비타500골드 100ml,음료,50.0,0.0,0.0,12.0,11.0,20.0,0.0,high
+레쓰비마일드 200ml,음료,62.0,1.1,0.0,13.7,13.7,98.0,0.0,high
+조지아맥스커피 240ml,음료,120.0,2.0,1.9,24.0,20.0,96.0,1.3,mid
+칸타타아메리카노 275ml,음료,50.0,0.7,0.0,12.0,10.0,129.0,0.0,high
+가벼운매력옥수수수염차 500ml,음료,0.0,0.0,0.0,0.0,0.0,15.0,0.0,high
+트레비레몬 500ml,음료,0.0,0.0,0.0,0.0,0.0,15.0,0.0,high
+씨그램플레인 350ml,음료,0.0,0.0,0.0,0.0,0.0,11.0,0.0,high
+베지밀고칼슘두유 190ml,음료,125.0,6.0,6.5,11.0,8.0,160.0,1.5,high
+남양진콩두유 190ml,음료,129.0,6.0,7.0,11.0,6.0,190.0,1.7,high
+아몬드브리즈 오리지널 190ml,음료,46.0,1.0,2.3,5.4,5.1,116.0,0.2,high
+핫식스 250ml,음료,115.0,0.0,0.0,29.0,29.0,70.0,0.0,mid
+몬스터 에너지 355ml,음료,181.0,1.0,0.0,44.0,41.0,273.0,0.0,mid
+쿨피스복숭아 350ml,음료,126.0,0.0,0.5,30.0,30.0,140.0,0.4,mid
+립톤아이스티복숭아 500ml,음료,150.0,0.0,0.0,40.0,40.0,25.0,0.0,mid
+빅단팥빵 100g,빵,311.0,7.0,7.0,55.0,29.0,320.0,3.4,low
+정통크림빵 75g,빵,287.0,6.0,11.0,41.0,15.0,210.0,6.0,mid
+완듀소보로 100g,빵,338.0,5.0,14.0,48.0,20.0,340.0,6.0,low
+화끈소시지빵 120g,빵,389.0,8.0,25.0,33.0,12.0,810.0,7.0,low
+하이하이소시지피자빵 105g,빵,312.0,6.0,16.0,36.0,13.0,420.0,4.5,low
+초코구움도넛 40g,빵,165.0,2.0,9.0,19.0,12.0,110.0,2.7,high
+버터구움도넛 40g,빵,164.0,2.0,8.0,21.0,13.0,100.0,3.2,mid
+플레인머핀 75g,빵,310.0,3.0,17.0,36.0,22.0,200.0,1.8,mid
+초코머핀 75g,빵,285.0,4.0,15.0,33.0,17.0,250.0,2.6,high
+빵부장 소금빵 55g,빵,285.0,3.0,15.0,35.0,12.0,300.0,6.0,mid
+보름달 88g,빵,332.0,4.0,16.0,43.0,28.0,140.0,5.0,low
+마들렌 15g,빵,75.0,1.0,4.8,7.0,4.0,15.0,2.7,high
+핫마요 소시지빵 100g,빵,367.0,9.5,25.0,26.0,5.0,660.0,6.8,low
+신라면 120g,간편식,500.0,10.0,16.0,79.0,4.0,1790.0,9.0,low
+신라면컵 65g,간편식,300.0,5.0,10.0,47.0,3.0,1290.0,5.0,low
+진라면(순한맛) 120g,간편식,500.0,12.0,16.0,77.0,4.0,1780.0,8.0,low
+진라면Cup순한맛 65g,간편식,280.0,7.0,9.0,43.0,3.0,1170.0,3.5,low
+육개장 86g,간편식,380.0,7.0,14.0,56.0,3.0,1590.0,7.0,low
+불닭볶음면 140g,간편식,531.0,12.0,16.0,85.0,7.0,1280.0,8.0,low
+컵불닭볶음면 70g,간편식,280.0,6.0,10.0,42.0,6.0,630.0,5.0,low
+안성탕면 125g,간편식,525.0,3.0,17.0,82.0,3.0,1790.0,9.0,low
+컵누들 우동맛 38.1g,간편식,120.0,2.0,0.5,27.0,3.0,890.0,0.0,mid
+왕뚜껑컵 65g,간편식,285.0,5.0,9.0,46.0,3.0,1050.0,4.3,low
+튀김우동컵 62g,간편식,315.0,4.0,15.0,41.0,4.0,1200.0,5.0,low
+갈비삼각 101g,간편식,181.0,6.0,3.3,31.9,2.4,394.0,0.8,high
+콘치즈삼각 101g,간편식,199.0,4.1,7.0,32.3,3.9,765.0,1.3,mid
+게딱지삼각 101g,간편식,169.0,3.9,3.6,30.0,0.7,559.0,0.8,mid
+참치김밥 252g,간편식,486.0,19.4,19.4,58.2,7.9,1129.0,3.7,low
+근본김밥 220g,간편식,383.0,10.4,9.3,64.2,3.5,750.0,1.8,mid
+햄치즈샌드위치 189g,간편식,335.0,16.0,14.0,36.0,5.0,1030.0,4.6,low
+클럽9샌드위치 175g,간편식,401.0,23.0,20.0,32.0,7.0,1220.0,4.5,low
+오징어버거 209g,간편식,548.0,15.8,24.3,65.6,17.0,1252.0,6.1,low
+더블버거 277g,간편식,693.0,31.7,30.1,73.7,19.5,1357.0,7.7,low
+미트칠리핫도그 181g,간편식,395.0,13.0,23.0,34.0,11.0,910.0,9.0,low
+딥치즈핫도그 175g,간편식,425.0,12.0,27.0,33.0,11.0,940.0,11.0,low
+더블샌드위치 205g,간편식,406.0,9.8,18.0,51.0,14.9,691.0,4.7,low
+바나나맛우유 200ml,유제품,160.0,4.0,5.0,25.0,20.0,60.0,3.5,low
+연세 바나나맛우유 190ml,유제품,135.0,4.5,4.5,19.5,18.0,61.0,3.0,mid
+초코우유 190ml,유제품,141.0,4.0,2.5,26.0,25.0,110.0,1.3,mid
+딸기우유 200ml,유제품,177.5,4.0,3.3,19.0,17.0,90.0,2.2,high
+연세우유 190ml,유제품,124.0,5.7,6.7,9.5,9.5,95.0,4.8,mid
+요플레 플레인 85g,유제품,80.0,3.0,2.8,10.6,4.8,60.0,1.7,high
+불가리스 사과 150ml,유제품,135.0,5.0,4.0,21.0,11.0,86.0,2.6,high
+헬리코박터 프로젝트 윌(Will) 오리지날 150ml,유제품,140.0,5.0,4.9,21.0,13.0,90.0,2.7,high
+비요뜨크런치볼 143g,유제품,204.0,7.0,8.0,26.0,19.0,100.0,5.0,mid
+비요뜨후르트링 136g,유제품,160.0,6.0,5.0,23.0,15.0,105.0,3.0,mid
+액티비아 컵 사과 150g,유제품,125.0,5.0,2.1,22.0,17.0,60.0,1.2,high
+딸기요거트 80g,유제품,75.0,2.2,1.7,12.0,11.0,50.0,1.2,high
+하루견과 베리스윗 25g,과일·견과,133.0,5.0,8.2,9.7,4.2,2.0,1.1,high
+하루한줌 980 견과믹스 25g,과일·견과,148.0,4.4,11.0,7.6,4.2,1.0,1.3,high
+카라멜솔티드아몬드 20g,과일·견과,115.0,4.0,8.0,7.0,3.0,110.0,1.2,high
+체다치즈맛아몬드 20g,과일·견과,125.0,5.0,10.0,4.0,1.0,140.0,0.8,high
+허니버터아몬드 18g,과일·견과,90.0,4.0,4.6,9.0,3.0,35.0,1.3,high
+한줌견과 원데이 프리미엄 20g,과일·견과,105.0,3.0,6.0,9.0,4.0,0.0,1.1,high
+화이트 치즈 아몬드 20g,과일·견과,105.0,3.0,5.0,11.0,6.0,35.0,4.9,mid
+사과칩 15g,과일·견과,57.0,0.2,0.1,13.7,10.0,9.0,0.0,high
+동결건조딸기 18g,과일·견과,66.0,0.4,0.0,16.0,13.6,2.0,0.0,high
+군고구마 말랭이 50g,과일·견과,155.0,1.0,0.0,38.0,6.0,129.0,0.0,high
+감말랭이 50g,과일·견과,124.0,2.3,0.2,30.0,3.7,2.0,0.0,high
+츄앤리얼군밤 80g,과일·견과,140.0,3.0,0.7,34.0,7.0,0.0,0.0,high
+건망고 35g,과일·견과,112.0,0.8,0.3,26.5,22.0,44.0,0.2,mid
+더연바나나칩 25g,과일·견과,79.0,1.0,0.1,19.6,13.5,0.0,0.0,high`;
+
+    // 문자열 정규화: 단위(g, ml) 및 숫자+단위, 공백, 특수문자 제거 후 소문자 변환
+    function normalizeText(text) {
+      return text
+        .toLowerCase()
+        .replace(/\d+(\.\d+)?\s*(g|ml|l|kg)/gi, '') // 숫자+단위 제거 (예: 90g, 350ml, 38.1g)
+        .replace(/[^a-z0-9가-힣]/g, ''); // 공백, 하이픈, 괄호 등 특수문자 제거
+    }
+
+    // Levenshtein distance (편집 거리) 계산
+    function getLevenshteinDistance(a, b) {
+      const m = a.length;
+      const n = b.length;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,      // 삭제
+            dp[i][j - 1] + 1,      // 삽입
+            dp[i - 1][j - 1] + cost // 치환
+          );
+        }
+      }
+      return dp[m][n];
+    }
+
+    // 두 문자열의 유사도(0 ~ 1) 계산
+    function getSimilarity(a, b) {
+      const maxLen = Math.max(a.length, b.length);
+      if (maxLen === 0) return 1;
+      return (maxLen - getLevenshteinDistance(a, b)) / maxLen;
+    }
+
+    // CSV 파싱 (kcal 등 전체 영양정보와 정규화된 이름 normName 함께 저장)
+    const snacks = csvData.trim().split('\n').slice(1).map(line => {
+      const [name, category, kcal, protein_g, fat_g, carb_g, sugar_g, sodium_mg, sat_fat_g] = line.split(',');
+      const trimmedName = name.trim();
+      const sSugar = parseFloat(sugar_g);
+      const sSodium = parseFloat(sodium_mg);
+      const sSatFat = parseFloat(sat_fat_g);
+
+      let score = 0;
+      if (sSugar >= 20) score += 1;
+      if (sSodium >= 400) score += 1;
+      if (sSatFat >= 3) score += 1;
+
+      const gradeText = score === 0 ? '건강합니다' : (score === 1 ? '적당합니다' : '건강에 좋지 않습니다');
+      const gradeClass = score === 0 ? 'grade-high' : (score === 1 ? 'grade-mid' : 'grade-low');
+
+      return {
+        name: trimmedName,
+        normName: normalizeText(trimmedName),
+        category: category.trim(),
+        kcal: parseFloat(kcal),
+        carb_g: parseFloat(carb_g),
+        sugar_g: sSugar,
+        sodium_mg: sSodium,
+        sat_fat_g: sSatFat,
+        score,
+        gradeText,
+        gradeClass
+      };
+    });
+
+    // 가장 비슷한 간식 찾기 (1. 정확 일치 -> 2. 포함 관계 -> 3. 편집 거리 유사도)
+    function findBestMatch(rawInput) {
+      const normInput = normalizeText(rawInput);
+      if (!normInput) return null;
+
+      // 1단계: 정규화된 이름이 정확히 일치하는 경우
+      const exactMatch = snacks.find(item => item.normName === normInput);
+      if (exactMatch) {
+        return { item: exactMatch, matchType: 'exact' };
+      }
+
+      // 2단계: 서로 포함 관계인 경우 (가장 길이가 비슷한 항목 우선)
+      const includesMatches = snacks
+        .filter(item => item.normName.includes(normInput) || normInput.includes(item.normName))
+        .sort((a, b) => Math.abs(a.normName.length - normInput.length) - Math.abs(b.normName.length - normInput.length));
+
+      if (includesMatches.length > 0) {
+        return { item: includesMatches[0], matchType: 'similar' };
+      }
+
+      // 3단계: Levenshtein distance 기반 유사도 계산
+      let bestItem = null;
+      let bestScore = 0;
+
+      for (const item of snacks) {
+        const score = getSimilarity(normInput, item.normName);
+        if (score > bestScore) {
+          bestScore = score;
+          bestItem = item;
+        }
+      }
+
+      // 유사도가 기준치(0.4) 이상일 때만 비슷한 간식으로 선택
+      if (bestItem && bestScore >= 0.4) {
+        return { item: bestItem, matchType: 'similar' };
+      }
+
+      return null;
+    }
+
+    const snackInput = document.getElementById('snackInput');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const snackNameDisplay = document.getElementById('snackNameDisplay');
+    const gradeBadge = document.getElementById('gradeBadge');
+    const resultComment = document.getElementById('resultComment');
+    const botSpeech = document.getElementById('botSpeech');
+    const altContainer = document.getElementById('altContainer');
+
+    // 더 건강한 대체 간식 1~2개 찾기
+    function getHealthierAlternatives(target) {
+      // 같은 카테고리 중 현재 간식보다 감점(score)이 적거나, 같은 '높음' 등급일 때 칼로리가 낮은 것 우선
+      let candidates = snacks.filter(item =>
+        item.name !== target.name &&
+        item.category === target.category &&
+        (item.score < target.score || (target.score === 0 && item.score === 0 && item.kcal < target.kcal))
+      );
+
+      // 같은 카테고리에 마땅한 대체 간식이 없으면 전체 중 '높음'(score===0) 등급에서 선택
+      if (candidates.length === 0) {
+        candidates = snacks.filter(item =>
+          item.name !== target.name &&
+          item.score === 0
+        );
+      }
+
+      // 감점 낮은 순 -> 칼로리 낮은 순 정렬
+      candidates.sort((a, b) => (a.score - b.score) || (a.kcal - b.kcal));
+      return candidates.slice(0, 2);
+    }
+
+    // 대체 간식이 더 나은 이유 문구 만들기
+    function getBetterReason(target, alt) {
+      const perks = [];
+      if (alt.sugar_g < target.sugar_g) perks.push(`당류 ${+(target.sugar_g - alt.sugar_g).toFixed(1)}g↓`);
+      if (alt.sodium_mg < target.sodium_mg) perks.push(`나트륨 ${Math.round(target.sodium_mg - alt.sodium_mg)}mg↓`);
+      if (alt.sat_fat_g < target.sat_fat_g) perks.push(`포화지방 ${+(target.sat_fat_g - alt.sat_fat_g).toFixed(1)}g↓`);
+      if (perks.length === 0 && alt.kcal < target.kcal) perks.push(`열량 ${Math.round(target.kcal - alt.kcal)}kcal↓`);
+      return perks.length > 0 ? perks.join(' · ') : '전반적으로 균형 잡힌 성분';
+    }
+
+    function analyzeSnack() {
+      const inputName = snackInput.value.trim();
+
+      if (!inputName) {
+        snackNameDisplay.textContent = '';
+        gradeBadge.textContent = '?';
+        gradeBadge.className = 'text-[28px] font-black leading-tight text-[#cccccc] mb-2 break-keep';
+        resultComment.textContent = '간식 이름을 먼저 입력해주세요!';
+        botSpeech.textContent = '간식 이름을 아직 안 적었네! 예: 새우깡, 코카콜라처럼 편하게 써 줘!';
+        snackInput.focus();
+        return;
+      }
+
+      // 사용자가 입력한 내용은 저장하지 않고 즉시 입력칸에서 비웁니다.
+      snackInput.value = '';
+
+      const matchResult = findBestMatch(inputName);
+
+      // 예외: 목록에 없거나 유사도가 너무 낮을 때
+      if (!matchResult) {
+        snackNameDisplay.textContent = inputName;
+        gradeBadge.textContent = '데이터에 없는 간식';
+        gradeBadge.className = 'text-[22px] font-black leading-tight text-[#cccccc] mb-2 break-keep';
+        resultComment.textContent = '비슷한 간식을 찾지 못했어요. 다른 이름으로 다시 입력해 주세요.';
+        botSpeech.textContent = `음, '${inputName}'은(는) 내 매점 수첩에 없나 봐! 다른 간식 이름으로 다시 물어봐 줄래?`;
+        altContainer.innerHTML = `<p class="text-[13.5px] text-[#4b5563]">다른 간식을 검색해 보시면 대체 추천을 해 드릴게요.</p>`;
+        return;
+      }
+
+      const { item: found, matchType } = matchResult;
+      const reasons = [];
+
+      if (found.sugar_g >= 20) reasons.push(`당류 ${found.sugar_g}g`);
+      if (found.sodium_mg >= 400) reasons.push(`나트륨 ${found.sodium_mg}mg`);
+      if (found.sat_fat_g >= 3) reasons.push(`포화지방 ${found.sat_fat_g}g`);
+
+      // 간식 이름과 등급을 크게 보여 주기
+      snackNameDisplay.textContent = found.name;
+      gradeBadge.textContent = found.gradeText;
+      gradeBadge.className = `text-[28px] font-black leading-tight mb-2 break-keep ${found.gradeClass}`;
+
+      const scoreText = reasons.length > 0
+        ? `감점 ${found.score}점 (${reasons.join(', ')})`
+        : '감점 0점! 당류·나트륨·포화지방 모두 기준 미만이에요.';
+
+      if (matchType === 'similar' && inputName !== found.name) {
+        resultComment.innerHTML = `${scoreText}<br><span class="text-xs text-[#777777]">'${inputName}' 대신 가장 비슷한 '${found.name}'(으)로 분석했어요.</span>`;
+      } else {
+        resultComment.textContent = scoreText;
+      }
+
+      // AI 로봇 말풍선 설명 생성 (중학생 친화적 톤)
+      const gradeComment =
+        found.score === 0
+          ? '완전 굿! 당류·나트륨·포화지방 모두 착해서 부담 없이 먹기 좋아 👍'
+          : found.score === 1
+          ? `괜찮은 편이지만 <strong>${reasons.join(', ')}</strong>이(가) 기준보다 조금 높아. 물이랑 같이 먹으면 딱이야!`
+          : `맛있긴 하지만 <strong>${reasons.join(', ')}</strong>이(가) 높아서 감점 ${found.score}점이야! 아래 대체 간식은 어때?`;
+
+      botSpeech.innerHTML = `<strong>${found.name}</strong>는 <strong>${found.kcal}kcal</strong>이고 당류 ${found.sugar_g}g, 나트륨 ${found.sodium_mg}mg, 포화지방 ${found.sat_fat_g}g이야.<br>${gradeComment}`;
+
+      // 대체 가능한 더 건강한 간식 1~2개 렌더링
+      const alternatives = getHealthierAlternatives(found);
+      altContainer.innerHTML = alternatives.map(alt => {
+        const reason = getBetterReason(found, alt);
+        const badgeBg = alt.score === 0 ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#e0f2fe] text-[#075985]';
+        return `
+          <div class="bg-white border border-[#bbf7d0] rounded-xl px-3.5 py-2.5 text-left flex items-center justify-between gap-2 shadow-sm">
+            <div>
+              <div class="text-[14px] font-bold text-[#1f2937]">${alt.name}</div>
+              <div class="text-[12px] text-[#4b5563] mt-0.5">${alt.kcal}kcal · ${reason}</div>
+            </div>
+            <span class="shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full ${badgeBg}">${alt.gradeText}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function quickFill(value) {
+      snackInput.value = value;
+      analyzeSnack();
+    }
+
+    // 하루 동안 먹을 음식 합계 계산 로직 (저장하지 않고 현재 화면 메모리에서만 관리)
+    const dailyInput = document.getElementById('dailyInput');
+    const addDailyBtn = document.getElementById('addDailyBtn');
+    const clearDailyBtn = document.getElementById('clearDailyBtn');
+    const dailyList = document.getElementById('dailyList');
+    const dailyMsg = document.getElementById('dailyMsg');
+    const totalKcalEl = document.getElementById('totalKcal');
+    const totalCarbEl = document.getElementById('totalCarb');
+    const totalSodiumEl = document.getElementById('totalSodium');
+    const totalSatFatEl = document.getElementById('totalSatFat');
+
+    let dailyItems = [];
+
+    function renderDailySummary() {
+      let kcal = 0, carb = 0, sodium = 0, satFat = 0;
+      dailyItems.forEach(item => {
+        if (!item.isUnknown) {
+          kcal += item.kcal;
+          carb += item.carb_g;
+          sodium += item.sodium_mg;
+          satFat += item.sat_fat_g;
+        }
+      });
+
+      totalKcalEl.textContent = Math.round(kcal).toLocaleString();
+      totalCarbEl.textContent = +(carb.toFixed(1));
+      totalSodiumEl.textContent = Math.round(sodium).toLocaleString();
+      totalSatFatEl.textContent = +(satFat.toFixed(1));
+
+      if (dailyItems.length === 0) {
+        dailyList.innerHTML = `<li class="text-center text-[12px] text-[#64748b] py-1">아직 추가된 음식이 없어요.</li>`;
+        return;
+      }
+
+      dailyList.innerHTML = dailyItems.map((item, idx) => `
+        <li class="bg-white border border-[#e0f2fe] rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[12.5px]">
+          <div class="min-w-0">
+            <div class="font-bold text-[#1e293b] truncate">${item.name}</div>
+            <div class="text-[11px] text-[#64748b]">${item.isUnknown ? '?' : `${item.kcal}kcal · 탄수 ${item.carb_g}g · 나트륨 ${item.sodium_mg}mg · 포화지방 ${item.sat_fat_g}g`}</div>
+          </div>
+          <button
+            type="button"
+            onclick="removeDailyItem(${idx})"
+            class="shrink-0 text-[11px] font-bold text-[#94a3b8] hover:text-[#d32f2f] px-1.5 py-0.5 cursor-pointer"
+            aria-label="삭제"
+          >✕</button>
+        </li>
+      `).join('');
+    }
+
+    function addDailyFood() {
+      const raw = dailyInput.value.trim();
+      dailyInput.value = ''; // 입력 내용 미저장
+
+      if (!raw) {
+        dailyMsg.textContent = '추가할 음식 이름을 입력해 주세요.';
+        dailyInput.focus();
+        return;
+      }
+
+      const matchResult = findBestMatch(raw);
+      if (!matchResult) {
+        dailyItems.push({ name: raw, isUnknown: true });
+        dailyMsg.textContent = `'${raw}'을(를) 오늘 목록에 추가했어요! (영양 정보 없음: ?)`;
+        renderDailySummary();
+        return;
+      }
+
+      dailyItems.push(matchResult.item);
+      dailyMsg.textContent = `'${matchResult.item.name}'을(를) 오늘 목록에 추가했어요! (새로고침 시 초기화)`;
+      renderDailySummary();
+    }
+
+    function removeDailyItem(index) {
+      dailyItems.splice(index, 1);
+      renderDailySummary();
+    }
+
+    addDailyBtn.addEventListener('click', addDailyFood);
+    dailyInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addDailyFood();
+    });
+    clearDailyBtn.addEventListener('click', () => {
+      dailyItems = [];
+      dailyMsg.textContent = '※ 입력한 목록은 기기에 저장되지 않으며, 새로고침하면 사라집니다.';
+      renderDailySummary();
+    });
+
+    analyzeBtn.addEventListener('click', analyzeSnack);
+    snackInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        analyzeSnack();
+      }
+    });
+  </script>
+</body>
+</html>

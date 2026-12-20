@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>풋볼 스카우트 - AI 축구 꿀조합</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f0f5f2;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 border-b-2 border-emerald-500">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-emerald-500 text-slate-900 p-1.5 rounded-xl font-black text-lg leading-none shadow-sm">⚽</div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">풋볼 스카우트</h1>
+                    <p class="text-[11px] sm:text-xs text-emerald-300">AI 축구 꿀조합 팩토리 · 데이터 스카우팅</p>
+                </div>
+            </div>
+            <!-- 듀오링고 스타일 상태바 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="hidden sm:flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-extrabold">
+                    <span class="text-orange-400">🔥 <span id="streakCount">5</span>연승</span>
+                    <span class="text-slate-600">|</span>
+                    <span class="text-amber-300">⚡ <span id="xpCount">140</span> XP</span>
+                    <span class="text-slate-600">|</span>
+                    <span class="text-rose-400">❤️ <span id="heartCount">5</span></span>
+                </div>
+                <button onclick="openInfoModal()" class="text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg font-medium transition shadow-sm">
+                    탐구 기준 보기
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-6">
+
+        <!-- 듀오링고 스타일: 감독 레벨 & 오늘의 스카우트 퀘스트 -->
+        <section class="bg-white rounded-2xl shadow-sm border-2 border-emerald-200 p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-2xl shadow-sm shrink-0">
+                        🧢
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-slate-900 text-sm sm:text-base" id="levelTitle">Lv.2 유망주 스카우터</span>
+                            <span class="text-[11px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full sm:hidden">🔥 5연승 · ⚡ <span id="xpCountMobile">140</span>XP</span>
+                        </div>
+                        <p class="text-xs text-slate-500">오늘의 전술 퀘스트를 완료하고 명장 레벨에 도전하세요!</p>
+                    </div>
+                </div>
+                <div class="w-full sm:w-48">
+                    <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                        <span>다음 승급까지</span>
+                        <span id="xpBarText">40 / 100 XP</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                        <div id="xpProgressBar" class="bg-gradient-to-r from-emerald-500 to-teal-500 h-3 rounded-full transition-all duration-500" style="width: 40%"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- 3개 미니 퀘스트 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div id="questSearch" class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 transition">
+                    <span class="font-semibold text-slate-700">🔍 선수 1명 스카우트 분석</span>
+                    <span class="quest-status font-bold text-amber-600">+20 XP</span>
+                </div>
+                <div id="questCart" class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 transition">
+                    <span class="font-semibold text-slate-700">👕 드림팀에 선수 영입</span>
+                    <span class="quest-status font-bold text-amber-600">+30 XP</span>
+                </div>
+                <div id="questQuiz" class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 transition">
+                    <span class="font-semibold text-slate-700">🎮 능력치 퀴즈 맞히기</span>
+                    <span class="quest-status font-bold text-amber-600">+40 XP</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. 검색 및 선수 분석 섹션 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 mb-1">
+                        ★ 첫 번째로 눌러보세요
+                    </span>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900">선수 검색 & 스탯 분석</h2>
+                </div>
+                <!-- 주급(예산) 주의 기준 슬라이더 -->
+                <div class="bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 flex items-center gap-3 text-xs sm:text-sm">
+                    <label for="wageThreshold" class="font-semibold text-slate-700 whitespace-nowrap">
+                        예산 주의 기준(주급):
+                    </label>
+                    <input type="range" id="wageThreshold" min="50" max="350" step="10" value="180" class="w-24 sm:w-28 accent-emerald-600 cursor-pointer">
+                    <span id="thresholdValue" class="font-bold text-emerald-700 w-14 text-right">180억</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <div class="relative flex-1">
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="선수 이름을 입력하세요 (예: 손흥민, 음바페, 홀란드, 김민재, 이강인...)" 
+                        class="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm sm:text-base transition"
+                    >
+                    <svg class="w-5 h-5 text-emerald-500 absolute left-3 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </div>
+                <button 
+                    id="analyzeBtn"
+                    class="bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold px-6 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                    분석하기
+                </button>
+            </div>
+
+            <!-- 분석 결과 표시 영역 -->
+            <div id="analysisResult" class="hidden mt-4"></div>
+        </section>
+
+        <!-- 2. 포지션 필터 & 선수 순위표 / 가성비 추천표 -->
+        <section class="space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <button class="cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm transition" data-cat="전체">전체</button>
+                <button class="cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition" data-cat="공격수">공격수 (FW)</button>
+                <button class="cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition" data-cat="미드필더">미드필더 (MF)</button>
+                <button class="cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition" data-cat="수비수">수비수 (DF)</button>
+                <button class="cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition" data-cat="골키퍼">골키퍼 (GK)</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 왼쪽: 슈퍼스타 TOP 10 (오버롤 높은 순) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-rose-200 overflow-hidden">
+                    <div class="bg-rose-50 px-4 py-3 border-b border-rose-100 flex items-center justify-between">
+                        <h3 class="font-extrabold text-rose-800 text-sm sm:text-base flex items-center gap-1.5">
+                            <span>🔥</span> 슈퍼스타 순위표 <span class="text-xs font-medium text-rose-600">(예산 주의 TOP 10)</span>
+                        </h3>
+                        <span class="text-[11px] font-semibold text-rose-600">오버롤순</span>
+                    </div>
+                    <div id="highOvrList" class="p-2 space-y-1 max-h-96 overflow-y-auto"></div>
+                </div>
+
+                <!-- 오른쪽: 가성비 꿀영입 TOP 10 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-emerald-200 overflow-hidden">
+                    <div class="bg-emerald-50 px-4 py-3 border-b border-emerald-100 flex items-center justify-between">
+                        <h3 class="font-extrabold text-emerald-800 text-sm sm:text-base flex items-center gap-1.5">
+                            <span>💎</span> 가성비 추천표 <span class="text-xs font-medium text-emerald-600">(꿀영입 TOP 10)</span>
+                        </h3>
+                        <span class="text-[11px] font-semibold text-emerald-600">성능/몸값순</span>
+                    </div>
+                    <div id="valueList" class="p-2 space-y-1 max-h-96 overflow-y-auto"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 창의 기능: 🎰 오늘의 전술별 AI 꿀조합 뽑기 -->
+        <section class="bg-gradient-to-br from-slate-800 to-emerald-900 rounded-2xl shadow-md p-5 sm:p-6 text-white">
+            <div class="mb-4">
+                <span class="inline-block text-[11px] font-bold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full mb-1">NEW · AI 전술 엔진</span>
+                <h2 class="text-lg sm:text-xl font-extrabold flex items-center gap-2">
+                    <span>🎰</span> 오늘의 전술별 AI 꿀조합 뽑기
+                </h2>
+                <p class="text-xs sm:text-sm text-emerald-100">원하는 축구 스타일을 고르면 AI가 딱 맞는 3인 스쿼드를 뽑아 드림팀에 넣어드려요!</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+                <button onclick="rollCombo('counter')" class="bg-white/15 hover:bg-white/25 border border-white/20 rounded-xl p-3 text-left transition active:scale-95">
+                    <div class="text-lg mb-1">⚡</div>
+                    <div class="font-bold text-xs sm:text-sm">번개 역습</div>
+                    <div class="text-[10px] text-emerald-100">스피드 극대화 트리오</div>
+                </button>
+                <button onclick="rollCombo('tikitaka')" class="bg-white/15 hover:bg-white/25 border border-white/20 rounded-xl p-3 text-left transition active:scale-95">
+                    <div class="text-lg mb-1">🎯</div>
+                    <div class="font-bold text-xs sm:text-sm">티키타카</div>
+                    <div class="text-[10px] text-emerald-100">패스·창의성 중심</div>
+                </button>
+                <button onclick="rollCombo('ironwall')" class="bg-white/15 hover:bg-white/25 border border-white/20 rounded-xl p-3 text-left transition active:scale-95">
+                    <div class="text-lg mb-1">🛡️</div>
+                    <div class="font-bold text-xs sm:text-sm">질식 수비</div>
+                    <div class="text-[10px] text-emerald-100">철벽 수비·수미 라인</div>
+                </button>
+                <button onclick="rollCombo('korea')" class="bg-white/15 hover:bg-white/25 border border-white/20 rounded-xl p-3 text-left transition active:scale-95">
+                    <div class="text-lg mb-1">🇰🇷</div>
+                    <div class="font-bold text-xs sm:text-sm">태극전사 코어</div>
+                    <div class="text-[10px] text-emerald-100">대한민국 핵심 라인</div>
+                </button>
+            </div>
+            <div id="comboResult" class="hidden bg-white text-slate-800 rounded-xl p-4 shadow-sm"></div>
+        </section>
+
+        <!-- 듀오링고 스타일: 🎮 능력치 맞히기 퀴즈 -->
+        <section class="bg-white rounded-2xl shadow-sm border-2 border-indigo-200 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <span class="inline-block text-[11px] font-bold bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full mb-1">🎮 듀오링고 스타일 미니게임</span>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">어느 선수의 스피드가 더 빠를까요?</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">더 빠른 선수를 골라보세요! 정답이면 <strong>+40 XP</strong>!</p>
+                </div>
+                <button onclick="loadQuiz()" class="text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-2 rounded-xl transition self-start sm:self-auto">
+                    🔄 다음 문제
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="quizOptions"></div>
+            <div id="quizFeedback" class="hidden mt-3 text-xs sm:text-sm font-bold p-3.5 rounded-xl border"></div>
+        </section>
+
+        <!-- 3. 나만의 드림팀 바구니 (합산 계산기) -->
+        <section id="cartSection" class="bg-white rounded-2xl shadow-sm border border-emerald-200 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h3 class="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                        <span>👕</span> 나만의 드림팀 바구니
+                        <span id="cartCountBadge" class="text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full">0명</span>
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        영입할 선수를 담아 팀의 평균 능력치와 총 예산(몸값)을 계산해 보세요!
+                    </p>
+                </div>
+                <button onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 transition self-start sm:self-auto">
+                    스쿼드 비우기
+                </button>
+            </div>
+
+            <div id="cartItems" class="flex flex-wrap gap-2 mb-5 min-h-[44px] items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span class="text-xs text-slate-400">아직 영입한 선수가 없습니다. 위 분석 결과나 순위표에서 <strong>+ 영입</strong> 버튼을 눌러보세요!</span>
+            </div>
+
+            <!-- 합산 스탯 게이지 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <span class="font-semibold text-slate-600">평균 오버롤</span>
+                        <span class="font-extrabold text-slate-900" id="avgOvr">0</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                        <div id="barOvr" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-1 text-right">만점 99 기준</div>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <span class="font-semibold text-slate-600">평균 스피드</span>
+                        <span class="font-extrabold text-slate-900" id="avgPace">0</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                        <div id="barPace" class="bg-sky-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-1 text-right">만점 99 기준</div>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <span class="font-semibold text-slate-600">총 몸값</span>
+                        <span class="font-extrabold text-slate-900" id="sumPrice">0억</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                        <div id="barPrice" class="bg-amber-400 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-1 text-right">구단 예산 600억 기준</div>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <span class="font-semibold text-slate-600">평균 활동량</span>
+                        <span class="font-extrabold text-slate-900" id="avgSta">0</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                        <div id="barSta" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-1 text-right">만점 99 기준</div>
+                </div>
+            </div>
+
+            <div id="cartFeedback" class="mt-4 hidden text-xs sm:text-sm p-3.5 rounded-xl border font-medium"></div>
+
+            <!-- 🏃 경기력 환산기 (운동 환산기 버전) -->
+            <div id="matchConverter" class="mt-4 hidden bg-slate-900 text-white rounded-xl p-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div class="font-bold text-sm flex items-center gap-1.5">
+                        <span>⚡</span> 이 스쿼드의 90분 예상 경기력
+                    </div>
+                    <span id="challengeBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-900 self-start sm:self-auto">
+                        분석 중
+                    </span>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 text-center">
+                    <div class="bg-white/10 rounded-lg p-2.5">
+                        <div class="text-lg">📏</div>
+                        <div class="text-xs text-slate-300 mt-0.5">총 뛰는 거리</div>
+                        <div id="exDist" class="font-extrabold text-sm sm:text-base text-emerald-300">0 km</div>
+                    </div>
+                    <div class="bg-white/10 rounded-lg p-2.5">
+                        <div class="text-lg">🎯</div>
+                        <div class="text-xs text-slate-300 mt-0.5">예상 유효슈팅</div>
+                        <div id="exShots" class="font-extrabold text-sm sm:text-base text-amber-300">0 회</div>
+                    </div>
+                    <div class="bg-white/10 rounded-lg p-2.5">
+                        <div class="text-lg">🔥</div>
+                        <div class="text-xs text-slate-300 mt-0.5">스프린트 횟수</div>
+                        <div id="exSprint" class="font-extrabold text-sm sm:text-base text-sky-300">0 회</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 🏆 감독 배지 도감 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-amber-200 p-5 sm:p-6">
+            <h3 class="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2 mb-3">
+                <span>🏆</span> 나의 명장 챌린지 배지 도감
+            </h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                <div id="badgeFirstSearch" class="p-3 rounded-xl border-2 border-slate-200 bg-slate-50 opacity-50 transition">
+                    <div class="text-3xl mb-1">🔎</div>
+                    <div class="font-bold text-xs text-slate-800">매의 눈</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">첫 선수 스탯 분석</div>
+                </div>
+                <div id="badgeHealthyPick" class="p-3 rounded-xl border-2 border-slate-200 bg-slate-50 opacity-50 transition">
+                    <div class="text-3xl mb-1">💎</div>
+                    <div class="font-bold text-xs text-slate-800">가성비 마스터</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">예산 내 고효율 스쿼드</div>
+                </div>
+                <div id="badgeQuizMaster" class="p-3 rounded-xl border-2 border-slate-200 bg-slate-50 opacity-50 transition">
+                    <div class="text-3xl mb-1">🧠</div>
+                    <div class="font-bold text-xs text-slate-800">축구 박사</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">스피드 퀴즈 정답!</div>
+                </div>
+                <div id="badgeComboKing" class="p-3 rounded-xl border-2 border-slate-200 bg-slate-50 opacity-50 transition">
+                    <div class="text-3xl mb-1">🎰</div>
+                    <div class="font-bold text-xs text-slate-800">전술가</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">AI 전술 뽑기 사용</div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-5xl mx-auto px-4 text-center text-xs text-slate-500">
+            <p>풋볼 스카우트 (AI 축구 꿀조합 팩토리) · 데이터 기반의 스마트한 팀 빌딩을 돕습니다.</p>
+        </div>
+    </footer>
+
+    <!-- 탐구 기준 모달 -->
+    <div id="infoModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-lg">스카우팅 문제 정의 & 탐구 기준</h3>
+                <button onclick="closeInfoModal()" class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-sm text-slate-700 leading-relaxed">
+                <div class="bg-amber-50 p-3.5 rounded-xl border border-amber-200">
+                    <div class="font-bold text-amber-900 mb-1">📌 한 문장 문제 정의</div>
+                    <p>감독이 무작정 비싼 슈퍼스타만 영입하면 <strong>구단 예산 초과와 체력·전술 불균형</strong>이 생길 수 있다.</p>
+                </div>
+                <div class="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200">
+                    <div class="font-bold text-emerald-900 mb-1">🔍 우리 팀 탐구 질문</div>
+                    <p><strong>몸값 대비 능력치(오버롤/스피드/활동량)가 가장 뛰어난 가성비 선수</strong>는 누구이고, 어떻게 꿀조합을 짤까?</p>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-5 py-3 text-right border-t border-slate-100">
+                <button onclick="closeInfoModal()" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-5 py-2 rounded-xl text-sm transition">
+                    확인
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 축구 선수 데이터 (오버롤, 스피드, 슈팅, 패스, 수비, 활동량, 몸값[억 원])
+        const playerData = [
+            { name: "손흥민", pos: "공격수", club: "토트넘", ovr: 87, pace: 88, sho: 89, pas: 82, def: 42, sta: 84, price: 110 },
+            { name: "킬리안 음바페", pos: "공격수", club: "레알 마드리드", ovr: 91, pace: 97, sho: 90, pas: 80, def: 36, sta: 83, price: 290 },
+            { name: "엘링 홀란드", pos: "공격수", club: "맨시티", ovr: 91, pace: 88, sho: 92, pas: 70, def: 45, sta: 78, price: 300 },
+            { name: "비니시우스", pos: "공격수", club: "레알 마드리드", ovr: 90, pace: 95, sho: 84, pas: 81, def: 29, sta: 85, price: 270 },
+            { name: "해리 케인", pos: "공격수", club: "바이에른 뮌헨", ovr: 90, pace: 68, sho: 93, pas: 84, def: 49, sta: 82, price: 190 },
+            { name: "모하메드 살라", pos: "공격수", club: "리버풀", ovr: 89, pace: 89, sho: 87, pas: 82, def: 45, sta: 86, price: 150 },
+            { name: "부카요 사카", pos: "공격수", club: "아스널", ovr: 87, pace: 85, sho: 83, pas: 82, def: 60, sta: 88, price: 180 },
+            { name: "황희찬", pos: "공격수", club: "울버햄튼", ovr: 79, pace: 87, sho: 77, pas: 72, def: 42, sta: 86, price: 45 },
+            { name: "라민 야말", pos: "공격수", club: "바르셀로나", ovr: 84, pace: 86, sho: 79, pas: 83, def: 30, sta: 80, price: 160 },
+            { name: "케빈 데 브라위너", pos: "미드필더", club: "맨시티", ovr: 90, pace: 67, sho: 87, pas: 94, def: 65, sta: 84, price: 160 },
+            { name: "주드 벨링엄", pos: "미드필더", club: "레알 마드리드", ovr: 90, pace: 80, sho: 87, pas: 83, def: 78, sta: 93, price: 280 },
+            { name: "로드리", pos: "미드필더", club: "맨시티", ovr: 91, pace: 66, sho: 80, pas: 86, def: 87, sta: 91, price: 230 },
+            { name: "페드리", pos: "미드필더", club: "바르셀로나", ovr: 86, pace: 78, sho: 69, pas: 84, def: 70, sta: 87, price: 130 },
+            { name: "이강인", pos: "미드필더", club: "PSG", ovr: 80, pace: 78, sho: 76, pas: 83, def: 58, sta: 81, price: 55 },
+            { name: "이재성", pos: "미드필더", club: "마인츠", ovr: 78, pace: 76, sho: 72, pas: 77, def: 68, sta: 92, price: 20 },
+            { name: "페데리코 발베르데", pos: "미드필더", club: "레알 마드리드", ovr: 88, pace: 88, sho: 84, pas: 84, def: 80, sta: 94, price: 190 },
+            { name: "데클란 라이스", pos: "미드필더", club: "아스널", ovr: 87, pace: 74, sho: 70, pas: 82, def: 84, sta: 92, price: 170 },
+            { name: "김민재", pos: "수비수", club: "바이에른 뮌헨", ovr: 85, pace: 80, sho: 38, pas: 68, def: 86, sta: 82, price: 85 },
+            { name: "버질 반 다이크", pos: "수비수", club: "리버풀", ovr: 89, pace: 78, sho: 60, pas: 71, def: 89, sta: 78, price: 140 },
+            { name: "윌리엄 살리바", pos: "수비수", club: "아스널", ovr: 87, pace: 82, sho: 39, pas: 70, def: 87, sta: 83, price: 145 },
+            { name: "알폰소 데이비스", pos: "수비수", club: "바이에른 뮌헨", ovr: 83, pace: 95, sho: 66, pas: 77, def: 76, sta: 87, price: 90 },
+            { name: "테오 에르난데스", pos: "수비수", club: "AC밀란", ovr: 87, pace: 95, sho: 75, pas: 79, def: 81, sta: 88, price: 120 },
+            { name: "티보 쿠르투아", pos: "골키퍼", club: "레알 마드리드", ovr: 89, pace: 50, sho: 50, pas: 76, def: 89, sta: 60, price: 100 },
+            { name: "알리송", pos: "골키퍼", club: "리버풀", ovr: 89, pace: 52, sho: 50, pas: 85, def: 88, sta: 62, price: 95 },
+            { name: "조현우", pos: "골키퍼", club: "울산 HD", ovr: 76, pace: 48, sho: 40, pas: 66, def: 78, sta: 65, price: 15 }
+        ];
+
+        // 가성비 점수 계산 (오버롤 대비 몸값 효율)
+        playerData.forEach(p => {
+            p.valueScore = Number(((p.ovr * p.ovr) / (p.price + 40)).toFixed(1));
+        });
+
+        let currentCategory = "전체";
+        let currentThreshold = 180;
+        let cart = [];
+
+        let xp = 140;
+        let hearts = 5;
+        let questState = { search: false, cart: false, quiz: false };
+        let currentQuizAnswer = null;
+
+        const searchInput = document.getElementById("searchInput");
+        const analyzeBtn = document.getElementById("analyzeBtn");
+        const analysisResult = document.getElementById("analysisResult");
+        const wageThresholdSlider = document.getElementById("wageThreshold");
+        const thresholdValueSpan = document.getElementById("thresholdValue");
+        const highOvrListEl = document.getElementById("highOvrList");
+        const valueListEl = document.getElementById("valueList");
+        const catBtns = document.querySelectorAll(".cat-btn");
+
+        window.onload = function () {
+            renderLists();
+            updateCartUI();
+            updateGameUI();
+            loadQuiz();
+            setupEvents();
+        };
+
+        function getGrade(p) {
+            if (p.price > currentThreshold) {
+                return { label: "고액 (주의)", badge: "bg-rose-100 text-rose-700 border-rose-200" };
+            } else if (p.price >= currentThreshold * 0.5) {
+                return { label: "적정 (보통)", badge: "bg-amber-100 text-amber-700 border-amber-200" };
+            } else {
+                return { label: "꿀영입 (추천)", badge: "bg-emerald-100 text-emerald-700 border-emerald-200" };
+            }
+        }
+
+        function setupEvents() {
+            analyzeBtn.addEventListener("click", () => {
+                const q = searchInput.value.trim();
+                if (q) analyzePlayer(q);
+            });
+            searchInput.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    const q = searchInput.value.trim();
+                    if (q) analyzePlayer(q);
+                }
+            });
+            wageThresholdSlider.addEventListener("input", (e) => {
+                currentThreshold = Number(e.target.value);
+                thresholdValueSpan.textContent = `${currentThreshold}억`;
+                renderLists();
+                updateCartUI();
+            });
+            catBtns.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    currentCategory = btn.dataset.cat;
+                    catBtns.forEach(b => {
+                        b.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 transition";
+                    });
+                    btn.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm transition";
+                    renderLists();
+                });
+            });
+        }
+
+        function addXP(amount) {
+            xp += amount;
+            updateGameUI();
+        }
+
+        function updateGameUI() {
+            const level = Math.floor(xp / 100) + 1;
+            const currentLevelXp = xp % 100;
+            const titles = ["아마추어 코치", "유망주 스카우터", "전술 분석관", "리그 명장", "월드클래스 감독"];
+            const title = titles[Math.min(level - 1, titles.length - 1)];
+
+            document.getElementById("xpCount").textContent = xp;
+            document.getElementById("xpCountMobile").textContent = xp;
+            document.getElementById("heartCount").textContent = hearts;
+            document.getElementById("levelTitle").textContent = `Lv.${level} ${title}`;
+            document.getElementById("xpBarText").textContent = `${currentLevelXp} / 100 XP`;
+            document.getElementById("xpProgressBar").style.width = `${currentLevelXp}%`;
+        }
+
+        function completeQuest(type, reward, badgeId) {
+            if (!questState[type]) {
+                questState[type] = true;
+                addXP(reward);
+                const elId = type === "search" ? "questSearch" : type === "cart" ? "questCart" : "questQuiz";
+                const el = document.getElementById(elId);
+                if (el) {
+                    el.classList.remove("bg-slate-50", "border-slate-200");
+                    el.classList.add("bg-emerald-50", "border-emerald-300");
+                    el.querySelector(".quest-status").textContent = "✅ 완료!";
+                    el.querySelector(".quest-status").className = "quest-status font-bold text-emerald-700";
+                }
+            }
+            if (badgeId) unlockBadge(badgeId);
+        }
+
+        function unlockBadge(badgeId) {
+            const badge = document.getElementById(badgeId);
+            if (badge) {
+                badge.classList.remove("opacity-50", "bg-slate-50", "border-slate-200");
+                badge.classList.add("bg-amber-50", "border-amber-400", "shadow-sm");
+            }
+        }
+
+        function loadQuiz() {
+            const feedback = document.getElementById("quizFeedback");
+            feedback.classList.add("hidden");
+            const fieldPlayers = playerData.filter(p => p.pos !== "골키퍼");
+            const shuffled = [...fieldPlayers].sort(() => Math.random() - 0.5);
+            const a = shuffled[0];
+            let b = shuffled.find(p => p.name !== a.name && Math.abs(p.pace - a.pace) >= 3) || shuffled[1];
+
+            currentQuizAnswer = a.pace > b.pace ? a.name : b.name;
+            document.getElementById("quizOptions").innerHTML = [a, b].map(p => `
+                <button onclick="answerQuiz('${p.name}', ${a.pace}, ${b.pace}, '${a.name}', '${b.name}')" class="p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-left transition active:scale-[0.98]">
+                    <div class="text-xs font-bold text-indigo-600 mb-1">${p.club} · ${p.pos}</div>
+                    <div class="font-extrabold text-slate-900 text-base">${p.name}</div>
+                    <div class="text-xs text-slate-500 mt-1">OVR ${p.ovr} · 스피드는 몇일까요?</div>
+                </button>
+            `).join("");
+        }
+
+        function answerQuiz(pickedName, paceA, paceB, nameA, nameB) {
+            const feedback = document.getElementById("quizFeedback");
+            feedback.classList.remove("hidden", "bg-emerald-50", "border-emerald-300", "text-emerald-800", "bg-rose-50", "border-rose-300", "text-rose-800");
+            if (pickedName === currentQuizAnswer) {
+                feedback.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-800");
+                feedback.innerHTML = `🎉 정답입니다! <strong>+40 XP</strong>! (${nameA}: ${paceA} vs ${nameB}: ${paceB})`;
+                completeQuest("quiz", 40, "badgeQuizMaster");
+                addXP(10);
+            } else {
+                hearts = Math.max(0, hearts - 1);
+                updateGameUI();
+                feedback.classList.add("bg-rose-50", "border-rose-300", "text-rose-800");
+                feedback.innerHTML = `😢 아쉬워요! 정답은 <strong>${currentQuizAnswer}</strong>입니다. (${nameA}: ${paceA} vs ${nameB}: ${paceB})`;
+            }
+        }
+
+        function analyzePlayer(query) {
+            const target = playerData.find(p => p.name.toLowerCase().includes(query.toLowerCase()));
+            analysisResult.classList.remove("hidden");
+            if (!target) {
+                analysisResult.innerHTML = `<div class="bg-slate-50 border border-slate-200 text-slate-600 px-4 py-4 rounded-xl text-sm text-center">'<strong>${query}</strong>' 선수를 찾지 못했습니다. 아래 순위표에서 선택해 보세요!</div>`;
+                return;
+            }
+            const grade = getGrade(target);
+            const isExpensive = target.price > currentThreshold;
+            const alternatives = playerData
+                .filter(p => p.pos === target.pos && p.name !== target.name && p.price < target.price)
+                .sort((a, b) => b.valueScore - a.valueScore)
+                .slice(0, 2);
+
+            const recHtml = alternatives.length > 0
+                ? alternatives.map(alt => `
+                    <button onclick="selectPlayer('${alt.name}')" class="text-left bg-white hover:bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg transition flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-bold text-emerald-900 text-xs sm:text-sm">${alt.name} (${alt.club})</div>
+                            <div class="text-[11px] text-emerald-700">OVR ${alt.ovr} · 몸값 ${alt.price}억</div>
+                        </div>
+                        <span class="text-xs font-bold text-emerald-600">보기 →</span>
+                    </button>
+                `).join("")
+                : `<p class="text-xs text-slate-600">이미 최고의 가성비 선수입니다! 👍</p>`;
+
+            analysisResult.innerHTML = `
+                <div class="border-2 ${isExpensive ? 'border-rose-200 bg-rose-50/40' : 'border-emerald-200 bg-emerald-50/40'} rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-semibold text-slate-500">${target.club} · ${target.pos}</span>
+                            <h3 class="text-xl font-extrabold text-slate-900">${target.name} <span class="text-emerald-700 text-base">OVR ${target.ovr}</span></h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold border ${grade.badge}">${grade.label} (${target.price}억)</span>
+                            <button onclick="addToCart('${target.name}')" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full shadow-sm transition">+ 영입</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-5 gap-2 text-center text-xs bg-white/80 p-3 rounded-xl border border-slate-200">
+                        <div><div class="text-slate-400">스피드</div><div class="font-extrabold text-slate-800 text-sm">${target.pace}</div></div>
+                        <div><div class="text-slate-400">슈팅</div><div class="font-extrabold text-slate-800 text-sm">${target.sho}</div></div>
+                        <div><div class="text-slate-400">패스</div><div class="font-extrabold text-slate-800 text-sm">${target.pas}</div></div>
+                        <div><div class="text-slate-400">수비</div><div class="font-extrabold text-slate-800 text-sm">${target.def}</div></div>
+                        <div><div class="text-slate-400">활동량</div><div class="font-extrabold text-slate-800 text-sm">${target.sta}</div></div>
+                    </div>
+                    <div class="bg-white/90 rounded-xl p-3.5 border border-slate-200">
+                        <div class="text-xs font-bold text-slate-700 mb-2">💎 대신 영입하기 좋은 가성비 선수 추천</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${recHtml}</div>
+                    </div>
+                </div>
+            `;
+            completeQuest("search", 20, "badgeFirstSearch");
+        }
+
+        function selectPlayer(name) {
+            searchInput.value = name;
+            analyzePlayer(name);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderLists() {
+            const filtered = currentCategory === "전체" ? playerData : playerData.filter(p => p.pos === currentCategory);
+            const highTop = [...filtered].sort((a, b) => b.ovr - a.ovr || b.price - a.price).slice(0, 10);
+            highOvrListEl.innerHTML = highTop.map((p, idx) => {
+                const grade = getGrade(p);
+                return `
+                    <div class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-rose-50/70 transition group">
+                        <button onclick="selectPlayer('${p.name}')" class="flex-1 text-left flex items-center gap-3 min-w-0">
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold ${idx < 3 ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700'} shrink-0">${idx + 1}</span>
+                            <div class="truncate">
+                                <div class="font-bold text-slate-800 text-sm truncate">${p.name} <span class="text-xs font-medium text-slate-400">(${p.club})</span></div>
+                                <div class="text-[11px] text-slate-500">${p.pos} · OVR ${p.ovr} · 스피드 ${p.pace}</div>
+                            </div>
+                        </button>
+                        <div class="flex items-center gap-2 shrink-0 ml-2">
+                            <div class="text-right">
+                                <div class="text-xs font-extrabold text-rose-700">${p.price}억</div>
+                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${grade.badge}">${grade.label.split(' ')[0]}</span>
+                            </div>
+                            <button onclick="addToCart('${p.name}')" class="w-7 h-7 rounded-lg bg-white hover:bg-rose-600 hover:text-white text-rose-600 border border-rose-200 font-bold text-sm transition flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            const valTop = [...filtered].sort((a, b) => b.valueScore - a.valueScore).slice(0, 10);
+            valueListEl.innerHTML = valTop.map((p, idx) => `
+                <div class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-emerald-50/70 transition group">
+                    <button onclick="selectPlayer('${p.name}')" class="flex-1 text-left flex items-center gap-3 min-w-0">
+                        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold ${idx < 3 ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-700'} shrink-0">${idx + 1}</span>
+                        <div class="truncate">
+                            <div class="font-bold text-slate-800 text-sm truncate">${p.name} <span class="text-xs font-medium text-slate-400">(${p.club})</span></div>
+                            <div class="text-[11px] text-slate-500">${p.pos} · OVR ${p.ovr} · 몸값 ${p.price}억</div>
+                        </div>
+                    </button>
+                    <div class="flex items-center gap-2 shrink-0 ml-2">
+                        <div class="text-right">
+                            <div class="text-xs font-extrabold text-emerald-700">${p.valueScore}점</div>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-200">꿀영입</span>
+                        </div>
+                        <button onclick="addToCart('${p.name}')" class="w-7 h-7 rounded-lg bg-white hover:bg-emerald-600 hover:text-white text-emerald-600 border border-emerald-200 font-bold text-sm transition flex items-center justify-center">+</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function addToCart(name) {
+            const p = playerData.find(x => x.name === name);
+            if (!p) return;
+            cart.push(p);
+            completeQuest("cart", 30, null);
+            updateCartUI();
+        }
+
+        function removeFromCart(idx) {
+            cart.splice(idx, 1);
+            updateCartUI();
+        }
+
+        function clearCart() {
+            cart = [];
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const cartItemsEl = document.getElementById("cartItems");
+            document.getElementById("cartCountBadge").textContent = `${cart.length}명`;
+
+            if (cart.length === 0) {
+                cartItemsEl.innerHTML = `<span class="text-xs text-slate-400">아직 영입한 선수가 없습니다. 위 분석 결과나 순위표에서 <strong>+ 영입</strong> 버튼을 눌러보세요!</span>`;
+                document.getElementById("cartFeedback").classList.add("hidden");
+                document.getElementById("matchConverter").classList.add("hidden");
+                document.getElementById("avgOvr").textContent = "0";
+                document.getElementById("avgPace").textContent = "0";
+                document.getElementById("sumPrice").textContent = "0억";
+                document.getElementById("avgSta").textContent = "0";
+                ["barOvr", "barPace", "barPrice", "barSta"].forEach(id => document.getElementById(id).style.width = "0%");
+                return;
+            }
+
+            cartItemsEl.innerHTML = cart.map((p, idx) => `
+                <span class="inline-flex items-center gap-1.5 bg-white border border-emerald-200 text-slate-800 text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm">
+                    <span>${p.name}</span>
+                    <button onclick="removeFromCart(${idx})" class="text-slate-400 hover:text-rose-600 font-bold leading-none ml-1">&times;</button>
+                </span>
+            `).join("");
+
+            const avgOvr = Math.round(cart.reduce((s, p) => s + p.ovr, 0) / cart.length);
+            const avgPace = Math.round(cart.reduce((s, p) => s + p.pace, 0) / cart.length);
+            const sumPrice = cart.reduce((s, p) => s + p.price, 0);
+            const avgSta = Math.round(cart.reduce((s, p) => s + p.sta, 0) / cart.length);
+
+            document.getElementById("avgOvr").textContent = avgOvr;
+            document.getElementById("avgPace").textContent = avgPace;
+            document.getElementById("sumPrice").textContent = `${sumPrice}억`;
+            document.getElementById("avgSta").textContent = avgSta;
+
+            document.getElementById("barOvr").style.width = `${Math.min(100, avgOvr)}%`;
+            document.getElementById("barPace").style.width = `${Math.min(100, avgPace)}%`;
+            document.getElementById("barPrice").style.width = `${Math.min(100, Math.round((sumPrice / 600) * 100))}%`;
+            document.getElementById("barSta").style.width = `${Math.min(100, avgSta)}%`;
+
+            const fb = document.getElementById("cartFeedback");
+            fb.classList.remove("hidden", "bg-emerald-50", "border-emerald-200", "text-emerald-800", "bg-rose-50", "border-rose-200", "text-rose-800", "bg-amber-50", "border-amber-200", "text-amber-800");
+            if (sumPrice > 600) {
+                fb.classList.add("bg-rose-50", "border-rose-200", "text-rose-800");
+                fb.innerHTML = `🚨 <strong>구단 예산 초과!</strong> 총 몸값(${sumPrice}억)이 너무 높습니다. 가성비 추천표 선수로 교체해 보세요!`;
+            } else {
+                fb.classList.add("bg-emerald-50", "border-emerald-200", "text-emerald-800");
+                fb.innerHTML = `✅ <strong>환상적인 팀 밸런스!</strong> 예산 내에서 평균 OVR ${avgOvr}의 강한 스쿼드를 완성했습니다!`;
+                unlockBadge("badgeHealthyPick");
+            }
+
+            const exBox = document.getElementById("matchConverter");
+            exBox.classList.remove("hidden");
+            document.getElementById("exDist").textContent = `${(cart.length * (avgSta / 8.5)).toFixed(1)} km`;
+            document.getElementById("exShots").textContent = `${Math.round(cart.length * (avgOvr / 35))} 회`;
+            document.getElementById("exSprint").textContent = `${Math.round(cart.length * (avgPace / 4.2))} 회`;
+            document.getElementById("challengeBadge").textContent = sumPrice <= 600 ? "🏆 가성비 명장" : "💸 파산 위기";
+        }
+
+        function rollCombo(tactic) {
+            unlockBadge("badgeComboKing");
+            const presets = {
+                counter: { title: "⚡ 번개 역습 트리오", desc: "수비 뒷공간을 순식간에 허무는 스피드 특화 조합!", items: ["킬리안 음바페", "손흥민", "알폰소 데이비스"] },
+                tikitaka: { title: "🎯 티키타카 패스 마스터", desc: "정교한 패스와 시야로 경기를 지배하는 조합!", items: ["케빈 데 브라위너", "페드리", "이강인"] },
+                ironwall: { title: "🛡️ 질식 수비 철벽 라인", desc: "상대 공격수가 뚫을 수 없는 강력한 수비 조합!", items: ["로드리", "버질 반 다이크", "김민재"] },
+                korea: { title: "🇰🇷 태극전사 코어 라인", desc: "대한민국 축구 국가대표의 핵심 조합!", items: ["손흥민", "이강인", "김민재"] }
+            };
+            const pick = presets[tactic];
+            const found = pick.items.map(n => playerData.find(p => p.name === n)).filter(Boolean);
+            const sumPrice = found.reduce((s, p) => s + p.price, 0);
+            const res = document.getElementById("comboResult");
+            res.classList.remove("hidden");
+            res.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="font-extrabold text-slate-900 text-sm sm:text-base">${pick.title}</div>
+                        <p class="text-xs text-slate-600 mt-0.5">${pick.desc}</p>
+                        <div class="flex flex-wrap gap-1.5 mt-2">
+                            ${found.map(p => `<span class="text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">${p.name} (OVR ${p.ovr})</span>`).join("")}
+                        </div>
+                        <div class="text-[11px] font-semibold text-slate-500 mt-2">총 몸값: ${sumPrice}억</div>
+                    </div>
+                    <button onclick='applyCombo(${JSON.stringify(pick.items)})' class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition whitespace-nowrap">
+                        드림팀에 적용 →
+                    </button>
+                </div>
+            `;
+        }
+
+        function applyCombo(names) {
+            cart = names.map(n => playerData.find(p => p.name === n)).filter(Boolean);
+            updateCartUI();
+            document.getElementById("cartSection").scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        function openInfoModal() {
+            document.getElementById("infoModal").classList.remove("hidden");
+            document.getElementById("infoModal").classList.add("flex");
+        }
+        function closeInfoModal() {
+            document.getElementById("infoModal").classList.add("hidden");
+            document.getElementById("infoModal").classList.remove("flex");
+        }
+    </script>
+</body>
+</html>

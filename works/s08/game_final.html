@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>편의점 꿀조합 수박게임</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Pretendard:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #e6f8f3 0%, #fff9db 100%);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      overflow: hidden;
+    }
+    .font-jua { font-family: 'Jua', sans-serif; }
+    .game-shell {
+      width: 100%;
+      max-width: 420px;
+      height: 96vh;
+      max-height: 780px;
+      background: #ffffff;
+      border: 4px solid #0f172a;
+      border-radius: 28px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <!-- 상단 헤더 -->
+    <header class="px-3.5 py-2.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+      <div>
+        <h1 class="font-jua text-lg leading-none text-emerald-400">🍉 편의점 꿀조합 수박게임</h1>
+        <p class="text-[10px] text-slate-300 mt-0.5">건강끼리 + / 나쁜거끼리 - · 라인 넘으면 탈락!</p>
+      </div>
+      <div class="text-right">
+        <div class="text-[10px] text-slate-400">점수 (최고 <span id="bestEl">0</span>)</div>
+        <div id="scoreEl" class="font-jua text-lg text-amber-300 leading-none">0</div>
+      </div>
+    </header>
+
+    <!-- 건강 게이지 + 다음 간식 -->
+    <section class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex-1">
+        <div class="flex justify-between text-[11px] font-bold mb-1">
+          <span class="text-emerald-700">💚 건강 게이지</span>
+          <span id="hpText" class="text-slate-700">100%</span>
+        </div>
+        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+          <div id="hpBar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 100%;"></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 bg-white border-2 border-slate-200 rounded-2xl px-2.5 py-1 shrink-0">
+        <span class="text-[10px] font-bold text-slate-400">NEXT</span>
+        <span id="nextEmoji" class="text-2xl leading-none">💧</span>
+      </div>
+    </section>
+
+    <!-- 게임 캔버스 -->
+    <main class="flex-1 relative bg-amber-50/40" id="stageWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- 게임 오버 오버레이 -->
+      <div id="gameOverModal" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-5 z-20">
+        <div class="bg-white border-4 border-slate-900 rounded-3xl p-5 w-full max-w-[300px] text-center shadow-2xl">
+          <div class="text-5xl mb-2">🚨</div>
+          <h2 class="font-jua text-2xl text-slate-900 mb-1">게임 오버!</h2>
+          <p id="overReason" class="text-xs text-slate-500 mb-3">위험 라인을 넘었어요!</p>
+          <div class="bg-slate-100 rounded-2xl p-3 mb-4 text-sm font-bold flex justify-around">
+            <div><div class="text-[10px] text-slate-400">최종 점수</div><div id="finalScore" class="text-emerald-600 text-lg">0점</div></div>
+            <div><div class="text-[10px] text-slate-400">최고 점수</div><div id="finalBest" class="text-amber-600 text-lg">0점</div></div>
+          </div>
+          <button id="restartBtn" type="button" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm shadow-md active:scale-95 transition">
+            🔄 다시 플레이하기
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 하단 진화 가이드 -->
+    <footer class="px-3 py-1.5 bg-white border-t border-slate-200 text-[10px] font-bold text-slate-500 flex flex-col gap-0.5 shrink-0">
+      <div class="text-emerald-700 truncate">💚 건강: 💧 → 🥚 → 🍎 → 🍌 → 🥛 → 🥗</div>
+      <div class="text-red-600 truncate">❤️ 나쁨: 🍭 → 🍩 → 🍟 → 🥤 → 🍜</div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrap = document.getElementById('stageWrap');
+      const scoreEl = document.getElementById('scoreEl');
+      const bestEl = document.getElementById('bestEl');
+      const hpBar = document.getElementById('hpBar');
+      const hpText = document.getElementById('hpText');
+      const nextEmojiEl = document.getElementById('nextEmoji');
+      const gameOverModal = document.getElementById('gameOverModal');
+      const overReasonEl = document.getElementById('overReason');
+      const finalScoreEl = document.getElementById('finalScore');
+      const finalBestEl = document.getElementById('finalBest');
+      const restartBtn = document.getElementById('restartBtn');
+
+      const BEST_KEY = 'cvs_suika_only_best_v1';
+      let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+      bestEl.textContent = bestScore;
+
+      // 건강 라인(초록)과 나쁜 라인(빨강)을 완전히 분리!
+      const HEALTHY = [
+        { emoji: '💧', r: 18, score: 10, hp: 5, bg: '#dcfce7', border: '#22c55e' },
+        { emoji: '🥚', r: 24, score: 20, hp: 8, bg: '#bbf7d0', border: '#16a34a' },
+        { emoji: '🍎', r: 30, score: 35, hp: 10, bg: '#86efac', border: '#15803d' },
+        { emoji: '🍌', r: 37, score: 55, hp: 12, bg: '#4ade80', border: '#166534' },
+        { emoji: '🥛', r: 44, score: 80, hp: 15, bg: '#22c55e', border: '#14532d' },
+        { emoji: '🥗', r: 52, score: 120, hp: 20, bg: '#16a34a', border: '#052e16' }
+      ];
+      const UNHEALTHY = [
+        { emoji: '🍭', r: 19, score: 10, hp: 6, bg: '#fee2e2', border: '#ef4444' },
+        { emoji: '🍩', r: 26, score: 20, hp: 10, bg: '#fecaca', border: '#dc2626' },
+        { emoji: '🍟', r: 33, score: 35, hp: 14, bg: '#fca5a5', border: '#b91c1c' },
+        { emoji: '🥤', r: 40, score: 55, hp: 18, bg: '#f87171', border: '#991b1b' },
+        { emoji: '🍜', r: 48, score: 80, hp: 24, bg: '#ef4444', border: '#7f1d1d' }
+      ];
+
+      let W = 380, H = 560, DANGER_Y = 92;
+      let bodies = [];
+      let floats = [];
+      let nextId = 1;
+      let score = 0;
+      let hp = 100;
+      let dropX = 190;
+      let currentItem = null;
+      let nextItem = null;
+      let canDrop = true;
+      let gameOver = false;
+      let overTimer = 0;
+
+      function resize() {
+        const rect = wrap.getBoundingClientRect();
+        W = Math.max(280, rect.width);
+        H = Math.max(360, rect.height);
+        canvas.width = W;
+        canvas.height = H;
+        DANGER_Y = 90;
+        dropX = Math.max(40, Math.min(W - 40, dropX));
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function pickItem() {
+        const isGood = Math.random() < 0.62;
+        const level = Math.floor(Math.random() * 2); // 0 또는 1단계 스폰
+        return { isGood, level };
+      }
+
+      function getSpec(item) {
+        return item.isGood ? HEALTHY[item.level] : UNHEALTHY[item.level];
+      }
+
+      function syncUI() {
+        scoreEl.textContent = score;
+        if (score > bestScore) {
+          bestScore = score;
+          localStorage.setItem(BEST_KEY, String(bestScore));
+          bestEl.textContent = bestScore;
+        }
+        hp = Math.max(0, Math.min(100, hp));
+        hpText.textContent = `${Math.round(hp)}%`;
+        hpBar.style.width = `${hp}%`;
+        hpBar.className = `h-full transition-all duration-150 ${hp > 50 ? 'bg-emerald-500' : hp > 25 ? 'bg-amber-400' : 'bg-red-500'}`;
+        if (nextItem) nextEmojiEl.textContent = getSpec(nextItem).emoji;
+      }
+
+      function addFloat(x, y, text, color) {
+        floats.push({ x, y, text, color, life: 1 });
+      }
+
+      function resetGame() {
+        bodies = [];
+        floats = [];
+        score = 0;
+        hp = 100;
+        gameOver = false;
+        canDrop = true;
+        overTimer = 0;
+        currentItem = pickItem();
+        nextItem = pickItem();
+        gameOverModal.classList.add('hidden');
+        syncUI();
+      }
+
+      function drop() {
+        if (!canDrop || gameOver || !currentItem) return;
+        const spec = getSpec(currentItem);
+        const x = Math.max(spec.r + 6, Math.min(W - spec.r - 6, dropX));
+        bodies.push({
+          id: nextId++,
+          isGood: currentItem.isGood,
+          level: currentItem.level,
+          x,
+          y: 44,
+          vx: 0,
+          vy: 1.5,
+          r: spec.r,
+          age: 0,
+          merging: false
+        });
+        canDrop = false;
+        currentItem = nextItem;
+        nextItem = pickItem();
+        syncUI();
+        setTimeout(() => { canDrop = true; }, 380);
+      }
+
+      function setPointerX(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        dropX = Math.max(24, Math.min(W - 24, clientX - rect.left));
+      }
+
+      canvas.addEventListener('pointermove', (e) => setPointerX(e.clientX));
+      canvas.addEventListener('pointerdown', (e) => {
+        setPointerX(e.clientX);
+        drop();
+      });
+      restartBtn.addEventListener('click', resetGame);
+
+      function step() {
+        if (gameOver) return;
+        const dt = 1 / 60;
+        const gravity = 0.42;
+
+        // 물리 이동 및 벽 충돌
+        for (const b of bodies) {
+          b.age += dt;
+          b.vy += gravity;
+          b.x += b.vx;
+          b.y += b.vy;
+          b.vx *= 0.992;
+
+          if (b.x - b.r < 6) { b.x = 6 + b.r; b.vx *= -0.35; }
+          if (b.x + b.r > W - 6) { b.x = W - 6 - b.r; b.vx *= -0.35; }
+          if (b.y + b.r > H - 6) { b.y = H - 6 - b.r; b.vy *= -0.22; b.vx *= 0.9; }
+        }
+
+        // 원-원 충돌 & 같은 종류끼리만 합체
+        const removeIds = new Set();
+        const spawns = [];
+        for (let iter = 0; iter < 3; iter++) {
+          for (let i = 0; i < bodies.length; i++) {
+            const a = bodies[i];
+            if (removeIds.has(a.id)) continue;
+            for (let j = i + 1; j < bodies.length; j++) {
+              const b = bodies[j];
+              if (removeIds.has(b.id)) continue;
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const dist = Math.hypot(dx, dy) || 0.001;
+              const minDist = a.r + b.r;
+
+              if (dist < minDist) {
+                // 같은 종류(건강/나쁨) & 같은 단계면 합체!
+                if (iter === 0 && a.isGood === b.isGood && a.level === b.level) {
+                  const arr = a.isGood ? HEALTHY : UNHEALTHY;
+                  const nextLevel = Math.min(arr.length - 1, a.level + 1);
+                  const spec = arr[nextLevel];
+                  removeIds.add(a.id);
+                  removeIds.add(b.id);
+                  spawns.push({
+                    id: nextId++,
+                    isGood: a.isGood,
+                    level: nextLevel,
+                    x: (a.x + b.x) / 2,
+                    y: (a.y + b.y) / 2,
+                    vx: 0,
+                    vy: -2.5,
+                    r: spec.r,
+                    age: 0.4,
+                    merging: false
+                  });
+                  if (a.isGood) {
+                    score += spec.score;
+                    hp += spec.hp;
+                    addFloat((a.x + b.x) / 2, (a.y + b.y) / 2, `+${spec.score}점`, '#15803d');
+                  } else {
+                    score = Math.max(0, score - spec.score);
+                    hp -= spec.hp;
+                    addFloat((a.x + b.x) / 2, (a.y + b.y) / 2, `-${spec.score}점`, '#dc2626');
+                  }
+                  syncUI();
+                  continue;
+                }
+
+                // 밀어내기
+                const overlap = (minDist - dist) * 0.52;
+                const nx = dx / dist;
+                const ny = dy / dist;
+                a.x -= nx * overlap;
+                a.y -= ny * overlap;
+                b.x += nx * overlap;
+                b.y += ny * overlap;
+
+                const dvx = b.vx - a.vx;
+                const dvy = b.vy - a.vy;
+                const relVel = dvx * nx + dvy * ny;
+                if (relVel < 0) {
+                  const imp = -relVel * 0.35;
+                  a.vx -= nx * imp; a.vy -= ny * imp;
+                  b.vx += nx * imp; b.vy += ny * imp;
+                }
+              }
+            }
+          }
+        }
+
+        if (removeIds.size > 0) {
+          bodies = bodies.filter(b => !removeIds.has(b.id)).concat(spawns);
+        }
+
+        // 위험 라인 초과 체크
+        let above = false;
+        for (const b of bodies) {
+          if (b.age > 1.2 && b.y - b.r < DANGER_Y) {
+            above = true;
+            break;
+          }
+        }
+        overTimer = above ? overTimer + dt : Math.max(0, overTimer - dt * 2);
+
+        if (overTimer >= 1.5) {
+          triggerGameOver('간식이 위험 라인을 넘었어요!');
+        } else if (hp <= 0) {
+          triggerGameOver('건강 게이지가 0%가 됐어요!');
+        }
+
+        // 플로팅 텍스트 업데이트
+        for (const f of floats) {
+          f.y -= 0.9;
+          f.life -= 0.02;
+        }
+        floats = floats.filter(f => f.life > 0);
+      }
+
+      function triggerGameOver(reason) {
+        gameOver = true;
+        overReasonEl.textContent = reason;
+        finalScoreEl.textContent = `${score}점`;
+        finalBestEl.textContent = `${bestScore}점`;
+        gameOverModal.classList.remove('hidden');
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        // 위험선 (빨간 점선)
+        ctx.save();
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = overTimer > 0.2 ? '#ef4444' : 'rgba(239, 68, 68, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, DANGER_Y);
+        ctx.lineTo(W, DANGER_Y);
+        ctx.stroke();
+        ctx.restore();
+
+        // 떨어뜨릴 미리보기 가이드
+        if (canDrop && !gameOver && currentItem) {
+          const spec = getSpec(currentItem);
+          const px = Math.max(spec.r + 6, Math.min(W - spec.r - 6, dropX));
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.18)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(px, 44);
+          ctx.lineTo(px, H - 6);
+          ctx.stroke();
+          ctx.restore();
+
+          drawBall(px, 44, spec.r, spec);
+        }
+
+        // 모든 간식 그리기
+        for (const b of bodies) {
+          const spec = b.isGood ? HEALTHY[b.level] : UNHEALTHY[b.level];
+          drawBall(b.x, b.y, b.r, spec);
+        }
+
+        // 플로팅 점수
+        for (const f of floats) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, f.life);
+          ctx.font = 'bold 16px "Jua", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+          ctx.restore();
+        }
+      }
+
+      function drawBall(x, y, r, spec) {
+        ctx.save();
+        ctx.fillStyle = spec.bg;
+        ctx.strokeStyle = spec.border;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = `${Math.round(r * 1.15)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(spec.emoji, x, y + 2);
+        ctx.restore();
+      }
+
+      function loop() {
+        step();
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      resetGame();
+      loop();
+    })();
+  </script>
+</body>
+</html>

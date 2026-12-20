@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>닥터 둠의 매점 영양 팩토리</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js (3D 배틀 게임용) 로드 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(circle at top, #0f2e22 0%, #07130f 55%, #030806 100%);
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      color: #e6f4ee;
+    }
+
+    .title-font {
+      font-family: 'Jua', sans-serif;
+    }
+
+    .doom-card {
+      background: linear-gradient(180deg, #0d1a15 0%, #09130f 100%);
+      border-radius: 28px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75), 0 0 24px rgba(18, 184, 134, 0.18);
+      border: 2px solid #2b4c3f;
+      transition: max-width 0.3s ease;
+    }
+
+    /* 모바일 / 컴퓨터 화면 레이아웃 */
+    .layout-mobile {
+      max-width: 440px;
+    }
+    .layout-desktop {
+      max-width: 980px;
+    }
+    .layout-desktop .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .layout-mobile .main-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 표지(헤더) 배경 이미지 - dr.doom.jfif 연결 */
+    .doom-cover {
+      position: relative;
+      background-image:
+        linear-gradient(180deg, rgba(6, 18, 13, 0.35) 0%, rgba(5, 16, 12, 0.85) 100%),
+        url('dr.doom.jfif');
+      background-size: cover;
+      background-position: center 20%;
+      border: 2px solid #38d9a9;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.7), 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 3D 닥터 둠 배틀 캔버스 */
+    #doom-3d-container {
+      width: 100%;
+      height: 230px;
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      background: radial-gradient(circle at center, #133b2c 0%, #05110c 75%);
+      border: 2px solid #20c997;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8);
+    }
+    #doom-3d-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .jelly-btn {
+      transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+    }
+    .jelly-btn:active {
+      transform: translateY(4px);
+    }
+    .jelly-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease;
+    }
+
+    .nutrient-bar-fill, .hp-bar-fill {
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="appContainer" class="w-full layout-mobile doom-card p-5 sm:p-6 flex flex-col gap-5 my-auto">
+
+    <!-- 상단 바: 화면 모드 전환 + 로그인 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[#11241d] px-3.5 py-2.5 rounded-2xl border border-[#2b4c3f]">
+      <div class="flex items-center gap-1 bg-[#08130f] p-1 rounded-xl border border-[#2b4c3f]">
+        <button 
+          type="button" 
+          id="modeMobileBtn" 
+          onclick="setViewMode('mobile')" 
+          class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-[#12b886] text-[#05140e]"
+        >
+          📱 모바일
+        </button>
+        <button 
+          type="button" 
+          id="modeDesktopBtn" 
+          onclick="setViewMode('desktop')" 
+          class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg text-[#8fb8a8]"
+        >
+          💻 컴퓨터
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 ml-auto flex-wrap justify-end">
+        <span id="userStatusText" class="text-[11px] font-extrabold text-[#a9e3cf] mr-1 hidden sm:inline">
+          로그인 필요
+        </span>
+        <button 
+          type="button" 
+          id="addSnackBtn" 
+          onclick="openAddSnackModal()" 
+          class="hidden text-xs bg-[#123c2d] text-[#63e6be] font-bold px-2.5 py-1.5 rounded-xl border border-[#20c997] active:scale-95"
+        >
+          ➕ 간식 추가
+        </button>
+        <button 
+          type="button" 
+          id="historyBtn" 
+          onclick="openHistoryModal()" 
+          class="hidden text-xs bg-[#1c2b26] text-[#d0ebff] font-bold px-2.5 py-1.5 rounded-xl border border-[#495057] active:scale-95"
+        >
+          🔒 내 기록
+        </button>
+        <button 
+          type="button" 
+          id="authToggleBtn" 
+          onclick="handleAuthButton()" 
+          class="text-xs bg-[#12b886] text-[#05140e] font-black px-3 py-1.5 rounded-xl active:scale-95"
+        >
+          로그인 / 가입
+        </button>
+      </div>
+    </div>
+
+    <!-- 1. 맨 위 표지 -->
+    <header id="coverHeader" class="doom-cover rounded-3xl p-5 min-h-[200px] flex flex-col justify-end text-left overflow-hidden">
+      <label class="absolute top-2.5 right-3 text-[10px] font-bold text-[#63e6be] bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-full border border-[#20c997]/60 cursor-pointer z-20">
+        🖼️ 배경 사진 변경
+        <input type="file" id="bgFileInput" accept="image/*" class="hidden" onchange="changeCoverImage(event)">
+      </label>
+
+      <div class="z-10 pb-3">
+        <span class="inline-block text-[11px] font-extrabold tracking-widest uppercase bg-[#091a14]/80 text-[#63e6be] px-2.5 py-0.5 rounded-full border border-[#20c997]/60 mb-1.5">
+          DOOMSDAY NUTRITION LAB
+        </span>
+        <h1 class="title-font text-3xl text-white tracking-wide drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+          🛡️ 닥터 둠의 매점 팩토리
+        </h1>
+        <p class="text-sm font-bold text-[#c3fae8] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] mt-1">
+          간식 영양 등급을 확인하고, 5초 안에 건강한 간식으로 닥터 둠을 물리쳐 봐!
+        </p>
+      </div>
+      <span class="absolute bottom-2.5 right-3.5 text-[10px] font-bold text-[#e6f4ee]/85 bg-black/55 px-2 py-0.5 rounded-md z-10">
+        사진 출처-나무위키
+      </span>
+    </header>
+
+    <!-- 메인 영역 (모바일=1단 / 컴퓨터=2단) -->
+    <div class="main-grid">
+
+      <!-- 왼쪽 열: 간식 입력 + 분석 결과 -->
+      <div class="flex flex-col gap-5">
+        <section class="flex flex-col gap-3">
+          <div class="flex flex-wrap gap-2 justify-center">
+            <span class="text-xs font-bold text-[#8ce99a] self-center mr-1">추천 간식:</span>
+            <button type="button" onclick="quickFill('요플레 플레인 85g')" class="text-xs bg-[#0e2e22] text-[#63e6be] font-bold px-3 py-1.5 rounded-full border border-[#20c997] active:scale-95">요플레 플레인 85g</button>
+            <button type="button" onclick="quickFill('코카콜라 300ml')" class="text-xs bg-[#2c250e] text-[#ffd43b] font-bold px-3 py-1.5 rounded-full border border-[#fab005] active:scale-95">코카콜라 300ml</button>
+            <button type="button" onclick="quickFill('새우깡 90g')" class="text-xs bg-[#331316] text-[#ff8787] font-bold px-3 py-1.5 rounded-full border border-[#fa5252] active:scale-95">새우깡 90g</button>
+          </div>
+
+          <input 
+            type="text" 
+            id="snackInput" 
+            placeholder="예: 바나나맛우유 200ml 또는 마라탕" 
+            class="w-full px-5 py-4 text-lg font-bold rounded-2xl border-2 border-[#2b6b53] bg-[#0c1a15] text-white placeholder-[#6d8f82] focus:outline-none focus:border-[#38d9a9]"
+            aria-label="간식 이름 입력"
+            autocomplete="off"
+          >
+          <button 
+            type="button" 
+            id="analyzeBtn" 
+            onclick="analyzeSnack()" 
+            class="jelly-btn w-full py-4 text-2xl title-font text-[#04140e] bg-gradient-to-r from-[#38d9a9] to-[#12b886] rounded-2xl shadow-[0_5px_0_#087f5b] active:shadow-[0_1px_0_#087f5b] cursor-pointer"
+          >
+            🔍 닥터 둠 간식 분석하기
+          </button>
+        </section>
+
+        <section id="resultSection" class="bg-[#0e1e18] rounded-3xl p-5 border-2 border-dashed border-[#2b6b53] flex flex-col gap-4">
+          <div class="flex justify-center">
+            <span class="bg-[#123c2d] text-[#63e6be] text-xs font-extrabold px-3 py-1 rounded-full border border-[#20c997]/60">
+              학습용 참고 정보
+            </span>
+          </div>
+
+          <div class="flex flex-col items-center text-center gap-2">
+            <span class="text-base font-extrabold text-[#96f2d7]">AI 영양 등급 결과</span>
+            <div id="gradeCircle" class="w-40 h-40 rounded-full bg-[#11241d] flex items-center justify-center title-font text-6xl text-[#63e6be] shadow-lg border-4 border-[#2b6b53] transition-all duration-300 px-3 text-center leading-tight break-keep">
+              ?
+            </div>
+            <p id="gradeLargeText" class="title-font text-3xl text-[#63e6be] mt-1 hidden"></p>
+            <p id="resultTitle" class="text-2xl title-font text-[#e6f4ee] mt-1 break-keep">
+              간식을 입력하고 [분석] 버튼을 눌러봐!
+            </p>
+          </div>
+
+          <div id="detailBox" class="hidden flex-col gap-4">
+            <div class="bg-[#11241d] rounded-2xl p-4 shadow-sm border border-[#2b4c3f]">
+              <h3 class="text-base font-extrabold text-[#63e6be] mb-3 flex items-center gap-1">
+                📊 영양 성분 <span id="categoryBadge" class="ml-auto text-sm bg-[#0b1813] px-2 py-0.5 rounded-lg text-[#96f2d7] border border-[#2b6b53]">카테고리</span>
+              </h3>
+              <div class="flex flex-col gap-2.5 text-sm font-bold text-[#e6f4ee]">
+                <div>
+                  <div class="flex justify-between mb-1"><span>당류 (기준: 20g↑ +1점)</span><span id="sugarVal">0g</span></div>
+                  <div class="w-full h-3 bg-[#08120e] rounded-full overflow-hidden">
+                    <div id="sugarBar" class="nutrient-bar-fill h-full bg-[#ff6b6b] rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span>나트륨 (기준: 400mg↑ +1점)</span><span id="sodiumVal">0mg</span></div>
+                  <div class="w-full h-3 bg-[#08120e] rounded-full overflow-hidden">
+                    <div id="sodiumBar" class="nutrient-bar-fill h-full bg-[#fcc419] rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span>포화지방 (기준: 3g↑ +1점)</span><span id="satFatVal">0g</span></div>
+                  <div class="w-full h-3 bg-[#08120e] rounded-full overflow-hidden">
+                    <div id="satFatBar" class="nutrient-bar-fill h-full bg-[#74c0fc] rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span>단백질</span><span id="proteinVal">0g</span></div>
+                  <div class="w-full h-3 bg-[#08120e] rounded-full overflow-hidden">
+                    <div id="proteinBar" class="nutrient-bar-fill h-full bg-[#38d9a9] rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-[#261114] rounded-2xl p-4 border-2 border-[#c92a2a]/60">
+              <h3 class="text-base font-extrabold text-[#ff8787] mb-1.5">
+                ⚠️ 자주 먹으면 주의할 점
+              </h3>
+              <p id="diseaseText" class="text-sm font-bold text-[#ffe3e3] leading-relaxed">-</p>
+            </div>
+
+            <div class="bg-[#0e291f] rounded-2xl p-4 border-2 border-[#20c997]/60">
+              <h3 class="text-base font-extrabold text-[#63e6be] mb-1.5">
+                💡 AI의 꿀팁 & 추천 문구
+              </h3>
+              <p id="recommendText" class="text-sm font-bold text-[#e6fcf5] leading-relaxed">-</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 오른쪽 열: 3D 닥터 둠 물리치기 (제한 시간 5초 HARD) -->
+      <section class="bg-[#10211b] rounded-3xl p-5 border-2 border-[#2b6b53] flex flex-col gap-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="title-font text-2xl text-[#63e6be]">⚔️ 3D 닥터 둠 물리치기</h2>
+            <p class="text-xs font-bold text-[#8fb8a8]">제한 시간 5초! 가장 건강한 간식을 골라 공격해!</p>
+          </div>
+          <span id="battleComboBadge" class="hidden bg-[#ffd43b] text-[#05140e] title-font text-xs px-2.5 py-1 rounded-full whitespace-nowrap">
+            🔥 0연속!
+          </span>
+        </div>
+
+        <!-- 3D 닥터 둠 스테이지 -->
+        <div id="doom-3d-container">
+          <span id="doomPhaseBadge" class="absolute top-2.5 left-3 text-[11px] font-black bg-[#091c15]/85 text-[#63e6be] px-2.5 py-0.5 rounded-full border border-[#20c997]/70 z-10">
+            PHASE 1 · 일반 모드
+          </span>
+          <span id="battleTimerBadge" class="hidden absolute top-2.5 right-3 text-sm font-black bg-[#091c15]/90 text-[#ffd43b] px-3 py-0.5 rounded-full border border-[#ffd43b] z-10">
+            ⏱️ 5.0s
+          </span>
+          <!-- 3D 오버레이 메시지 -->
+          <div id="doomHitText" class="hidden absolute inset-0 items-center justify-center pointer-events-none z-20 title-font text-3xl drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]"></div>
+        </div>
+
+        <!-- 5초 카운트다운 게이지 -->
+        <div id="timerBarWrap" class="hidden flex-col gap-1">
+          <div class="w-full h-3 bg-[#08130f] rounded-full overflow-hidden border border-[#2b4c3f]">
+            <div id="timerBar" class="h-full bg-gradient-to-r from-[#38d9a9] to-[#ffd43b] rounded-full transition-[width] duration-100 ease-linear" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- HP 게이지 영역 -->
+        <div class="bg-[#081410] rounded-2xl p-3.5 border border-[#2b4c3f] flex flex-col gap-2.5">
+          <div id="doomBox">
+            <div class="flex justify-between text-xs font-extrabold mb-1">
+              <span class="text-[#ff8787]">🦹 닥터 둠 HP</span>
+              <span id="doomHpText" class="text-[#ff8787]">100 / 100</span>
+            </div>
+            <div class="w-full h-3.5 bg-[#1c0c0e] rounded-full overflow-hidden border border-[#c92a2a]/60">
+              <div id="doomHpBar" class="hp-bar-fill h-full bg-gradient-to-r from-[#fa5252] to-[#ff8787] rounded-full" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div id="playerBox">
+            <div class="flex justify-between text-xs font-extrabold mb-1">
+              <span class="text-[#63e6be]">🛡️ 나(플레이어) HP</span>
+              <span id="playerHpText" class="text-[#63e6be]">100 / 100</span>
+            </div>
+            <div class="w-full h-3.5 bg-[#071f17] rounded-full overflow-hidden border border-[#20c997]/60">
+              <div id="playerHpBar" class="hp-bar-fill h-full bg-gradient-to-r from-[#12b886] to-[#63e6be] rounded-full" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 배틀 로그 -->
+        <div id="battleLog" class="bg-[#0b1813] border border-[#2b6b53] rounded-2xl p-3 text-center text-sm font-bold text-[#c3fae8] min-h-[54px] flex items-center justify-center">
+          [배틀 시작] 버튼을 눌러 3D 닥터 둠과 대결하자!
+        </div>
+
+        <!-- 선택지 버튼 3개 (수치 숨김 HARD 모드) -->
+        <div id="battleChoices" class="hidden flex-col gap-2"></div>
+
+        <!-- 시작 / 다시하기 버튼 -->
+        <button 
+          type="button" 
+          id="battleStartBtn" 
+          onclick="startDoomBattle()" 
+          class="jelly-btn w-full py-3.5 bg-[#12b886] text-[#04140e] title-font text-xl rounded-2xl shadow-[0_4px_0_#087f5b]"
+        >
+          ⚔️ 3D 배틀 시작!
+        </button>
+
+        <p class="text-[11px] font-bold text-[#8fb8a8] text-center leading-relaxed">
+          ※ HARD 규칙: 영양 수치는 숨겨집니다! <b>5초 안에</b> 가장 건강한 간식을 고르세요.<br>
+          시간 초과 시 닥터 둠의 강타(-30 HP)!
+        </p>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- 로그인 / 회원가입 모달 -->
+  <div id="authModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4">
+    <div class="bg-[#0e1e18] rounded-3xl p-6 max-w-sm w-full shadow-2xl border-2 border-[#20c997] flex flex-col gap-4 text-[#e6f4ee]">
+      <div class="flex justify-between items-center">
+        <h2 id="authModalTitle" class="title-font text-2xl text-[#63e6be]">로그인 / 회원가입</h2>
+        <button type="button" onclick="closeAuthModal()" class="text-[#8fb8a8] font-extrabold text-xl">✕</button>
+      </div>
+
+      <div class="flex gap-2 bg-[#08130f] p-1 rounded-2xl border border-[#2b4c3f]">
+        <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="flex-1 py-2 rounded-xl text-sm font-extrabold bg-[#12b886] text-[#05140e] shadow-sm">로그인</button>
+        <button type="button" id="tabSignup" onclick="switchAuthTab('signup')" class="flex-1 py-2 rounded-xl text-sm font-extrabold text-[#8fb8a8]">회원가입</button>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <input type="text" id="authNickname" placeholder="닉네임 (2~12자)" maxlength="12" autocomplete="off" class="w-full px-4 py-3 rounded-2xl border-2 border-[#2b4c3f] bg-[#08130f] text-white placeholder-[#6d8f82] font-bold text-sm focus:outline-none focus:border-[#38d9a9]">
+        <input type="password" id="authPassword" placeholder="비밀번호 (영문+숫자 8자리 이상)" autocomplete="new-password" class="w-full px-4 py-3 rounded-2xl border-2 border-[#2b4c3f] bg-[#08130f] text-white placeholder-[#6d8f82] font-bold text-sm focus:outline-none focus:border-[#38d9a9]">
+        <p id="pwRuleHint" class="hidden text-[11px] font-bold text-[#96f2d7] px-1">
+          🔐 보안 규칙: 영문자와 숫자를 섞어 8자리 이상으로 설정하세요. 비밀번호는 SHA-256 솔트 해시로 암호화됩니다.
+        </p>
+      </div>
+
+      <div id="privacyBox" class="hidden bg-[#1a2b14] p-3 rounded-2xl border border-[#82c91e]/60">
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input type="checkbox" id="privacyAgree" class="mt-1 w-4 h-4 accent-[#12b886]">
+          <span class="text-xs font-bold text-[#e6f4ee] leading-snug">
+            [필수] <b>개인정보 수집·이용 동의</b><br>
+            닉네임, 암호화된 비밀번호, 간식 분석 기록 및 직접 추가한 간식 데이터를 본인 확인 및 조회 목적으로만 보관하는 것에 동의합니다. 기록은 외부로 전송되거나 이용되지 않습니다.
+          </span>
+        </label>
+      </div>
+
+      <button type="button" id="authSubmitBtn" onclick="submitAuth()" class="jelly-btn w-full py-3 bg-[#12b886] text-[#05140e] title-font text-xl rounded-2xl shadow-[0_4px_0_#087f5b]">
+        로그인하기
+      </button>
+    </div>
+  </div>
+
+  <!-- 나만의 간식 추가 모달 -->
+  <div id="addSnackModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4">
+    <div class="bg-[#0e1e18] rounded-3xl p-6 max-w-sm w-full shadow-2xl border-2 border-[#38d9a9] flex flex-col gap-3.5 max-h-[88vh] overflow-y-auto text-[#e6f4ee]">
+      <div class="flex justify-between items-center">
+        <h2 class="title-font text-2xl text-[#63e6be]">➕ 나만의 간식 추가</h2>
+        <button type="button" onclick="closeAddSnackModal()" class="text-[#8fb8a8] font-extrabold text-xl">✕</button>
+      </div>
+
+      <div class="bg-[#123c2d] border border-[#20c997] rounded-2xl p-2.5 text-[11px] font-bold text-[#96f2d7] text-center">
+        추가한 간식은 오직 로그인한 본인 계정에서만 검색·확인할 수 있어요.
+      </div>
+
+      <div class="flex flex-col gap-2.5 text-sm font-bold">
+        <div>
+          <label for="newSnackName" class="block text-xs text-[#96f2d7] mb-1">간식 이름 *</label>
+          <input type="text" id="newSnackName" placeholder="예: 학교 매점 피자빵 120g" maxlength="30" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl border border-[#2b4c3f] bg-[#08130f] text-white placeholder-[#6d8f82] focus:outline-none focus:border-[#38d9a9]">
+        </div>
+        <div>
+          <label for="newSnackCategory" class="block text-xs text-[#96f2d7] mb-1">카테고리 *</label>
+          <select id="newSnackCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-[#2b4c3f] bg-[#08130f] text-white focus:outline-none focus:border-[#38d9a9]">
+            <option value="과자">과자</option>
+            <option value="음료">음료</option>
+            <option value="빵">빵</option>
+            <option value="간편식">간편식</option>
+            <option value="유제품">유제품</option>
+            <option value="과일·견과">과일·견과</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="newSnackSugar" class="block text-xs text-[#96f2d7] mb-1">당류 (g) *</label>
+            <input type="number" id="newSnackSugar" min="0" step="0.1" placeholder="예: 12" class="w-full px-3 py-2 rounded-xl border border-[#2b4c3f] bg-[#08130f] text-white placeholder-[#6d8f82] focus:outline-none focus:border-[#38d9a9]">
+          </div>
+          <div>
+            <label for="newSnackSodium" class="block text-xs text-[#96f2d7] mb-1">나트륨 (mg) *</label>
+            <input type="number" id="newSnackSodium" min="0" step="1" placeholder="예: 350" class="w-full px-3 py-2 rounded-xl border border-[#2b4c3f] bg-[#08130f] text-white placeholder-[#6d8f82] focus:outline-none focus:border-[#38d9a9]">
+          </div>
+          <div>
+            <label for="newSnackSatFat" class="block text-xs text-[#96f2d7] mb-1">포화지방 (g) *</label>
+            <input type="number" id="newSnackSatFat" min="0" step="0.1" placeholder="예: 2.5" class="w-full px-3 py-2 rounded-xl border border-[#2b4c3f] bg-[#08130f] text-white placeholder-[#6d8f82] focus:outline-none focus:border-[#38d9a9]">
+          </div>
+          <div>
+            <label for="newSnackProtein" class="block text-xs text-[#96f2d7] mb-1">단백질 (g) *</label>
+            <input type="number" id="newSnackProtein" min="0" step="0.1" placeholder="예: 5" class="w-full px-3 py-2 rounded-xl border border-[#2b4c3f] bg-[#08130f] text-white placeholder-[#6d8f82] focus:outline-none focus:border-[#38d9a9]">
+          </div>
+        </div>
+      </div>
+
+      <button type="button" onclick="saveCustomSnack()" class="jelly-btn w-full py-3 bg-[#12b886] text-[#05140e] title-font text-xl rounded-2xl shadow-[0_4px_0_#087f5b]">
+        간식 저장하고 추가하기
+      </button>
+
+      <div class="border-t border-dashed border-[#2b4c3f] pt-3 mt-1">
+        <h3 class="text-xs font-extrabold text-[#96f2d7] mb-2">📋 내가 추가한 간식 목록</h3>
+        <div id="customSnackList" class="flex flex-col gap-2 text-xs font-bold"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 내 기록 조회 모달 -->
+  <div id="historyModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4">
+    <div class="bg-[#0e1e18] rounded-3xl p-6 max-w-sm w-full shadow-2xl border-2 border-[#20c997] flex flex-col gap-4 max-h-[80vh] text-[#e6f4ee]">
+      <div class="flex justify-between items-center">
+        <h2 class="title-font text-2xl text-[#63e6be]">🔒 내가 분석한 음식 기록</h2>
+        <button type="button" onclick="closeHistoryModal()" class="text-[#8fb8a8] font-extrabold text-xl">✕</button>
+      </div>
+
+      <div class="bg-[#123c2d] border border-[#20c997] rounded-2xl p-3 text-xs font-extrabold text-[#96f2d7] text-center leading-snug">
+        🛡️ 이 기록 정보는 어디에도 이용되지 않으며,<br>오직 사용자 본인만 볼 수 있습니다.
+      </div>
+
+      <div id="historyList" class="flex flex-col gap-2 overflow-y-auto pr-1 text-sm font-bold"></div>
+      <button type="button" onclick="closeHistoryModal()" class="jelly-btn w-full py-3 bg-[#1b3a2f] text-[#63e6be] border border-[#20c997] title-font text-lg rounded-2xl shadow-[0_4px_0_#0b1f18]">
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <!-- 메시지 모달 -->
+  <div id="toastModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4">
+    <div class="bg-[#0e1e18] rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl border-2 border-[#38d9a9]">
+      <div class="text-4xl mb-2">🛡️</div>
+      <p id="toastMessage" class="text-lg font-extrabold text-[#e6f4ee] mb-4 whitespace-pre-line"></p>
+      <button type="button" onclick="closeToast()" class="jelly-btn w-full py-3 bg-[#12b886] text-[#05140e] title-font text-xl rounded-2xl shadow-[0_4px_0_#087f5b]">
+        알겠어!
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    // 화면 모드 전환 (모바일 / 컴퓨터)
+    // ==============================
+    function setViewMode(mode) {
+      const container = document.getElementById('appContainer');
+      const mobileBtn = document.getElementById('modeMobileBtn');
+      const desktopBtn = document.getElementById('modeDesktopBtn');
+
+      if (mode === 'desktop') {
+        container.classList.remove('layout-mobile');
+        container.classList.add('layout-desktop');
+        desktopBtn.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-[#12b886] text-[#05140e]';
+        mobileBtn.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-lg text-[#8fb8a8]';
+      } else {
+        container.classList.remove('layout-desktop');
+        container.classList.add('layout-mobile');
+        mobileBtn.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-[#12b886] text-[#05140e]';
+        desktopBtn.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-lg text-[#8fb8a8]';
+      }
+      setTimeout(resizeDoom3D, 320);
+    }
+
+    // 표지 배경 사진 직접 선택 기능
+    function changeCoverImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const header = document.getElementById('coverHeader');
+        header.style.backgroundImage = `linear-gradient(180deg, rgba(6, 18, 13, 0.35) 0%, rgba(5, 16, 12, 0.85) 100%), url('${e.target.result}')`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 보안 유틸
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function generateSalt() {
+      const arr = new Uint8Array(16);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function hashPassword(password, salt) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(`${salt}:${password}`);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuffer), b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function isValidPassword(pw) {
+      return /^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(pw);
+    }
+
+    // 로그인 / 회원가입 / 본인 전용 데이터
+    const users = Object.create(null);
+    let currentUser = null;
+    let authMode = 'login';
+
+    function handleAuthButton() {
+      if (currentUser) {
+        currentUser = null;
+        updateAuthUI();
+        closeHistoryModal();
+        closeAddSnackModal();
+        showToast('로그아웃 되었어!\n다음에 또 놀러 와 😊');
+      } else {
+        openAuthModal();
+      }
+    }
+
+    function openAuthModal() {
+      document.getElementById('authNickname').value = '';
+      document.getElementById('authPassword').value = '';
+      document.getElementById('privacyAgree').checked = false;
+      document.getElementById('authModal').classList.remove('hidden');
+      document.getElementById('authModal').classList.add('flex');
+      switchAuthTab('login');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+      document.getElementById('authModal').classList.remove('flex');
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const tabLogin = document.getElementById('tabLogin');
+      const tabSignup = document.getElementById('tabSignup');
+      const privacyBox = document.getElementById('privacyBox');
+      const pwRuleHint = document.getElementById('pwRuleHint');
+      const submitBtn = document.getElementById('authSubmitBtn');
+
+      if (mode === 'login') {
+        tabLogin.className = 'flex-1 py-2 rounded-xl text-sm font-extrabold bg-[#12b886] text-[#05140e] shadow-sm';
+        tabSignup.className = 'flex-1 py-2 rounded-xl text-sm font-extrabold text-[#8fb8a8]';
+        privacyBox.classList.add('hidden');
+        pwRuleHint.classList.add('hidden');
+        submitBtn.textContent = '로그인하기';
+      } else {
+        tabSignup.className = 'flex-1 py-2 rounded-xl text-sm font-extrabold bg-[#12b886] text-[#05140e] shadow-sm';
+        tabLogin.className = 'flex-1 py-2 rounded-xl text-sm font-extrabold text-[#8fb8a8]';
+        privacyBox.classList.remove('hidden');
+        pwRuleHint.classList.remove('hidden');
+        submitBtn.textContent = '동의하고 가입하기';
+      }
+    }
+
+    async function submitAuth() {
+      const nick = document.getElementById('authNickname').value.trim();
+      const pw = document.getElementById('authPassword').value;
+
+      if (nick.length < 2 || nick.length > 12) { showToast('닉네임은 2~12자로 입력해 줘!'); return; }
+
+      if (authMode === 'signup') {
+        if (!isValidPassword(pw)) {
+          showToast('보안을 위해 비밀번호는\n영문과 숫자를 섞어서 8자리 이상으로 만들어 줘!');
+          return;
+        }
+        if (!document.getElementById('privacyAgree').checked) {
+          showToast('개인정보 수집·이용 동의에\n체크해야 가입할 수 있어!');
+          return;
+        }
+        if (Object.prototype.hasOwnProperty.call(users, nick)) {
+          showToast('이미 있는 닉네임이야!\n다른 닉네임으로 가입해 줘.');
+          return;
+        }
+        const salt = generateSalt();
+        const passwordHash = await hashPassword(pw, salt);
+        users[nick] = { salt, passwordHash, consentedAt: new Date().toISOString(), history: [], customSnacks: [] };
+        currentUser = nick;
+        closeAuthModal();
+        updateAuthUI();
+        showToast(`환영해, ${nick}!\n안전하게 회원가입과 로그인이 완료됐어 🎉`);
+      } else {
+        if (!Object.prototype.hasOwnProperty.call(users, nick)) {
+          showToast('닉네임 또는 비밀번호가 올바르지 않아!');
+          return;
+        }
+        const inputHash = await hashPassword(pw, users[nick].salt);
+        if (inputHash !== users[nick].passwordHash) {
+          showToast('닉네임 또는 비밀번호가 올바르지 않아!');
+          return;
+        }
+        currentUser = nick;
+        closeAuthModal();
+        updateAuthUI();
+        showToast(`반가워, ${nick}! 오늘의 간식은 뭐야?`);
+      }
+    }
+
+    function updateAuthUI() {
+      const statusText = document.getElementById('userStatusText');
+      const authBtn = document.getElementById('authToggleBtn');
+      const historyBtn = document.getElementById('historyBtn');
+      const addSnackBtn = document.getElementById('addSnackBtn');
+
+      if (currentUser) {
+        statusText.textContent = `👤 ${currentUser}`;
+        authBtn.textContent = '로그아웃';
+        authBtn.className = 'text-xs bg-[#343a40] text-[#e9ecef] font-bold px-3 py-1.5 rounded-xl border border-[#495057] active:scale-95';
+        historyBtn.classList.remove('hidden');
+        addSnackBtn.classList.remove('hidden');
+      } else {
+        statusText.textContent = '로그인 필요';
+        authBtn.textContent = '로그인 / 가입';
+        authBtn.className = 'text-xs bg-[#12b886] text-[#05140e] font-black px-3 py-1.5 rounded-xl active:scale-95';
+        historyBtn.classList.add('hidden');
+        addSnackBtn.classList.add('hidden');
+      }
+    }
+
+    function openAddSnackModal() {
+      if (!currentUser || !Object.prototype.hasOwnProperty.call(users, currentUser)) {
+        showToast('새로운 간식 추가는\n로그인한 뒤에 사용할 수 있어!');
+        return;
+      }
+      renderCustomSnackList();
+      document.getElementById('addSnackModal').classList.remove('hidden');
+      document.getElementById('addSnackModal').classList.add('flex');
+    }
+
+    function closeAddSnackModal() {
+      document.getElementById('addSnackModal').classList.add('hidden');
+      document.getElementById('addSnackModal').classList.remove('flex');
+    }
+
+    function saveCustomSnack() {
+      if (!currentUser || !Object.prototype.hasOwnProperty.call(users, currentUser)) return;
+      const name = document.getElementById('newSnackName').value.trim();
+      const category = document.getElementById('newSnackCategory').value;
+      const sugar_g = parseFloat(document.getElementById('newSnackSugar').value);
+      const sodium_mg = parseFloat(document.getElementById('newSnackSodium').value);
+      const sat_fat_g = parseFloat(document.getElementById('newSnackSatFat').value);
+      const protein_g = parseFloat(document.getElementById('newSnackProtein').value);
+
+      if (!name) { showToast('간식 이름을 입력해 줘!'); return; }
+      if ([sugar_g, sodium_mg, sat_fat_g, protein_g].some(v => Number.isNaN(v) || v < 0)) {
+        showToast('영양 성분은 0 이상의 숫자로 입력해 줘!');
+        return;
+      }
+
+      const list = users[currentUser].customSnacks;
+      const idx = list.findIndex(item => item.name === name);
+      const entry = { name, category, sugar_g, sodium_mg, sat_fat_g, protein_g, isCustom: true };
+      if (idx >= 0) list[idx] = entry;
+      else list.unshift(entry);
+
+      document.getElementById('newSnackName').value = '';
+      document.getElementById('newSnackSugar').value = '';
+      document.getElementById('newSnackSodium').value = '';
+      document.getElementById('newSnackSatFat').value = '';
+      document.getElementById('newSnackProtein').value = '';
+
+      renderCustomSnackList();
+      showToast(`"${name}"이(가)\n나만의 간식 데이터에 추가됐어! 🎉`);
+    }
+
+    function deleteCustomSnack(index) {
+      if (!currentUser || !users[currentUser]) return;
+      users[currentUser].customSnacks.splice(index, 1);
+      renderCustomSnackList();
+    }
+
+    function analyzeCustomSnack(index) {
+      if (!currentUser || !users[currentUser]) return;
+      const item = users[currentUser].customSnacks[index];
+      if (!item) return;
+      closeAddSnackModal();
+      quickFill(item.name);
+    }
+
+    function renderCustomSnackList() {
+      const container = document.getElementById('customSnackList');
+      const list = (currentUser && users[currentUser]) ? users[currentUser].customSnacks : [];
+      if (list.length === 0) {
+        container.innerHTML = '<p class="text-center text-[#6d8f82] py-2">아직 직접 추가한 간식이 없어.</p>';
+        return;
+      }
+      container.innerHTML = list.map((item, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-[#08130f] p-2.5 rounded-xl border border-[#2b4c3f]">
+          <button type="button" onclick="analyzeCustomSnack(${idx})" class="text-left min-w-0 flex-1">
+            <div class="text-[#e6f4ee] truncate">⭐ ${escapeHTML(item.name)}</div>
+            <div class="text-[10px] text-[#8fb8a8]">${escapeHTML(item.category)} · 당 ${item.sugar_g}g · 나 ${item.sodium_mg}mg · 포 ${item.sat_fat_g}g</div>
+          </button>
+          <button type="button" onclick="deleteCustomSnack(${idx})" class="text-[11px] bg-[#3b1519] text-[#ff8787] px-2 py-1 rounded-lg border border-[#c92a2a]/60 active:scale-95">삭제</button>
+        </div>
+      `).join('');
+    }
+
+    function openHistoryModal() {
+      if (!currentUser || !Object.prototype.hasOwnProperty.call(users, currentUser)) {
+        showToast('내 기록은 로그인한 본인만 볼 수 있어!');
+        return;
+      }
+      const list = document.getElementById('historyList');
+      const history = users[currentUser].history;
+      if (history.length === 0) {
+        list.innerHTML = '<p class="text-center text-[#6d8f82] py-6">아직 분석한 간식 기록이 없어!<br>간식을 검색해 봐 😊</p>';
+      } else {
+        list.innerHTML = history.map(item => {
+          const color = item.grade === '높음'
+            ? 'bg-[#0e3628] text-[#63e6be] border border-[#20c997]'
+            : item.grade === '중간'
+              ? 'bg-[#33290b] text-[#ffd43b] border border-[#fab005]'
+              : 'bg-[#3b1519] text-[#ff8787] border border-[#fa5252]';
+          return `
+            <div class="flex items-center justify-between gap-2 bg-[#08130f] p-3 rounded-2xl border border-[#2b4c3f]">
+              <div class="min-w-0">
+                <div class="text-[#e6f4ee] truncate">${escapeHTML(item.name)}</div>
+                <div class="text-[11px] text-[#8fb8a8]">${escapeHTML(item.category)} · ${item.score}점 · ${escapeHTML(item.time)}</div>
+              </div>
+              <span class="${color} title-font text-xs px-2.5 py-1.5 rounded-full text-center whitespace-nowrap">${escapeHTML(item.grade)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('historyModal').classList.remove('hidden');
+      document.getElementById('historyModal').classList.add('flex');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.add('hidden');
+      document.getElementById('historyModal').classList.remove('flex');
+    }
+
+    function showToast(msg) {
+      document.getElementById('toastMessage').textContent = msg;
+      const modal = document.getElementById('toastModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeToast() {
+      const modal = document.getElementById('toastModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function quickFill(text) {
+      document.getElementById('snackInput').value = text;
+      analyzeSnack();
+    }
+
+    document.getElementById('snackInput').addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') analyzeSnack();
+    });
+
+    function calcSnackScore(item) {
+      let score = 0;
+      if (item.sugar_g >= 20) score += 1;
+      if (item.sodium_mg >= 400) score += 1;
+      if (item.sat_fat_g >= 3) score += 1;
+      return score;
+    }
+
+    function estimateSnack(name) {
+      const n = name.replace(/\s+/g, '');
+      const partial = SNACK_DB.find(item => item.name.replace(/\s+/g, '').includes(n) || n.includes(item.name.replace(/\s+/g, '').replace(/\d+(g|ml)/gi, '')));
+      if (partial) return { ...partial, name, category: `${partial.category} (유사 데이터 추정)`, estimated: true };
+      if (/콜라|사이다|환타|탄산|에이드|주스|봉봉|스무디|쉐이크|라떼|아이스티|핫식스|몬스터/.test(n)) {
+        return { name, category: '음료 (AI 추정)', sugar_g: 30, sodium_mg: 40, sat_fat_g: 0.5, protein_g: 0.5, estimated: true };
+      }
+      if (/제로|아메리카노|녹차|보리차|옥수수수염차|탄산수|생수|물/.test(n)) {
+        return { name, category: '음료 (AI 추정)', sugar_g: 0, sodium_mg: 15, sat_fat_g: 0, protein_g: 0, estimated: true };
+      }
+      if (/라면|우동|짜장|짬뽕|마라|떡볶이|불닭|김밥|삼각|버거|햄버거|피자|핫도그|소시지|치킨|튀김/.test(n)) {
+        return { name, category: '간편식 (AI 추정)', sugar_g: 8, sodium_mg: 1100, sat_fat_g: 6.5, protein_g: 10, estimated: true };
+      }
+      if (/초코|케이크|쿠키|마카롱|와플|도넛|크림|단팥|소보로|머핀|빵|파이|비스킷|과자|칩|스낵/.test(n)) {
+        return { name, category: '빵/과자 (AI 추정)', sugar_g: 22, sodium_mg: 260, sat_fat_g: 5.5, protein_g: 4, estimated: true };
+      }
+      if (/젤리|사탕|캔디|카라멜|마이쮸|새콤달콤|양갱/.test(n)) {
+        return { name, category: '과자/캔디 (AI 추정)', sugar_g: 25, sodium_mg: 20, sat_fat_g: 0.5, protein_g: 1, estimated: true };
+      }
+      if (/우유|요거트|요플레|두유|치즈|유산균/.test(n)) {
+        return { name, category: '유제품 (AI 추정)', sugar_g: 14, sodium_mg: 90, sat_fat_g: 2.5, protein_g: 5, estimated: true };
+      }
+      if (/사과|배|포도|딸기|바나나|토마토|오이|샐러드|견과|아몬드|호두|군밤|고구마|계란|달걀|닭가슴살/.test(n)) {
+        return { name, category: '과일/견과·건강식 (AI 추정)', sugar_g: 8, sodium_mg: 40, sat_fat_g: 0.8, protein_g: 5, estimated: true };
+      }
+      return { name, category: '일반 간식 (AI 추정)', sugar_g: 12, sodium_mg: 250, sat_fat_g: 3.2, protein_g: 4, estimated: true };
+    }
+
+    function analyzeSnack() {
+      const input = document.getElementById('snackInput').value.trim();
+      if (!input) { showToast('먼저 간식 이름을 입력해 줘!'); return; }
+
+      let found = null, isCustom = false, isEstimated = false;
+      if (currentUser && Object.prototype.hasOwnProperty.call(users, currentUser)) {
+        found = users[currentUser].customSnacks.find(item => item.name === input);
+        if (found) isCustom = true;
+      }
+      if (!found) found = SNACK_DB.find(item => item.name === input);
+      if (!found) { found = estimateSnack(input); isEstimated = true; }
+
+      const score = calcSnackScore(found);
+      const warnings = [];
+      if (found.sugar_g >= 20) warnings.push('당류');
+      if (found.sodium_mg >= 400) warnings.push('나트륨');
+      if (found.sat_fat_g >= 3) warnings.push('포화지방');
+
+      let grade = '', badgeClasses = [], textColorClass = '', circleTextSize = 'text-4xl', disease = '', recommend = '';
+      if (score === 0) {
+        grade = '높음';
+        badgeClasses = ['bg-[#0e3628]', 'text-[#63e6be]', 'border-[#20c997]'];
+        textColorClass = 'text-[#63e6be]';
+        circleTextSize = 'text-5xl';
+        disease = '당류·나트륨·포화지방 모두 기준치 미만으로 안심할 수 있는 간식이에요!';
+        recommend = '건강한 선택이에요! 과식하지 않고 적당량만 즐기면 최고예요 👍';
+      } else if (score === 1) {
+        grade = '중간';
+        badgeClasses = ['bg-[#33290b]', 'text-[#ffd43b]', 'border-[#fab005]'];
+        textColorClass = 'text-[#ffd43b]';
+        circleTextSize = 'text-5xl';
+        disease = `${warnings.join(', ')} 함량이 기준을 넘었어요. 자주 먹으면 건강에 부담이 될 수 있어요.`;
+        recommend = '적당히 즐기고, 물이나 신선한 채소·과일과 함께 먹어보세요! 😊';
+      } else {
+        grade = '균형을 맞추면 좋아요';
+        badgeClasses = ['bg-[#3b1519]', 'text-[#ff8787]', 'border-[#fa5252]'];
+        textColorClass = 'text-[#ff8787]';
+        circleTextSize = 'text-2xl';
+        disease = `${warnings.join(', ')} 함량이 높아요! 자주 먹으면 충치, 비만, 고혈압 등의 원인이 될 수 있어요.`;
+        recommend = '가끔만 즐기고, 먹고 난 뒤에는 꼭 물을 마시고 양치를 해 주세요! 💧';
+      }
+
+      if (isEstimated) recommend += ' (목록에 없는 간식이라 유사 데이터·키워드로 추정한 결과예요.)';
+      else if (isCustom) recommend += ' (내가 직접 추가한 간식 데이터로 분석했어요!)';
+
+      if (currentUser && users[currentUser]) {
+        const now = new Date();
+        const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const tag = isCustom ? ' (내 데이터)' : isEstimated ? ' (추정)' : '';
+        users[currentUser].history.unshift({ name: `${found.name}${tag}`, category: found.category, grade, score, time: timeStr });
+      }
+
+      const gradeCircle = document.getElementById('gradeCircle');
+      const gradeLargeText = document.getElementById('gradeLargeText');
+      gradeCircle.className = `w-40 h-40 rounded-full flex items-center justify-center title-font ${circleTextSize} shadow-lg border-4 transition-all duration-300 animate-pop px-3 text-center leading-tight break-keep ` + badgeClasses.join(' ');
+      gradeCircle.textContent = grade;
+      gradeLargeText.className = `title-font text-3xl mt-1 animate-pop break-keep ${textColorClass}`;
+      gradeLargeText.textContent = `등급: ${grade}`;
+
+      document.getElementById('resultTitle').textContent = isCustom ? `⭐ ${found.name} (내 데이터)` : isEstimated ? `${found.name} (AI 추정)` : found.name;
+      document.getElementById('categoryBadge').textContent = isCustom ? `${found.category} · 직접 추가` : found.category;
+      const detailBox = document.getElementById('detailBox');
+      detailBox.classList.remove('hidden');
+      detailBox.classList.add('flex', 'animate-pop');
+
+      setTimeout(() => {
+        document.getElementById('sugarVal').textContent = `${found.sugar_g}g ${found.sugar_g >= 20 ? '(+1점)' : ''}`;
+        document.getElementById('sugarBar').style.width = `${Math.min(100, Math.round((found.sugar_g / 50) * 100))}%`;
+        document.getElementById('sodiumVal').textContent = `${found.sodium_mg}mg ${found.sodium_mg >= 400 ? '(+1점)' : ''}`;
+        document.getElementById('sodiumBar').style.width = `${Math.min(100, Math.round((found.sodium_mg / 1800) * 100))}%`;
+        document.getElementById('satFatVal').textContent = `${found.sat_fat_g}g ${found.sat_fat_g >= 3 ? '(+1점)' : ''}`;
+        document.getElementById('satFatBar').style.width = `${Math.min(100, Math.round((found.sat_fat_g / 15) * 100))}%`;
+        document.getElementById('proteinVal').textContent = `${found.protein_g}g`;
+        document.getElementById('proteinBar').style.width = `${Math.min(100, Math.round((found.protein_g / 30) * 100))}%`;
+      }, 50);
+
+      document.getElementById('diseaseText').textContent = `${disease} (총점: ${score}점)`;
+      document.getElementById('recommendText').textContent = recommend;
+    }
+
+    // ==============================
+    // 3D 닥터 둠 스테이지 (Three.js)
+    // ==============================
+    let dScene, dCamera, dRenderer, doomGroup, auraRing1, auraRing2, doomMaskMat, doomLight, projectiles = [];
+    let doomShake = 0, doomFlash = 0, doomTime = 0, doomEnraged = false;
+
+    function initDoom3D() {
+      const container = document.getElementById('doom-3d-container');
+      dScene = new THREE.Scene();
+
+      dCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+      dCamera.position.set(0, 0.6, 6.2);
+
+      dRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      dRenderer.setSize(container.clientWidth, container.clientHeight);
+      dRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(dRenderer.domElement);
+
+      dScene.add(new THREE.AmbientLight(0xffffff, 0.55));
+      doomLight = new THREE.PointLight(0x38d9a9, 2.2, 20);
+      doomLight.position.set(0, 2, 4);
+      dScene.add(doomLight);
+
+      const rimLight = new THREE.DirectionalLight(0x96f2d7, 0.9);
+      rimLight.position.set(-4, 4, -3);
+      dScene.add(rimLight);
+
+      // 닥터 둠 캐릭터 그룹
+      doomGroup = new THREE.Group();
+
+      // 다크 그린 망토 / 몸체
+      const cloakMat = new THREE.MeshStandardMaterial({ color: 0x0b3d2b, roughness: 0.7, metalness: 0.2 });
+      const body = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.1, 16), cloakMat);
+      body.position.y = -0.8;
+      doomGroup.add(body);
+
+      // 후드
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.82, 18, 16), cloakMat);
+      hood.position.set(0, 0.72, -0.15);
+      doomGroup.add(hood);
+
+      // 실버 메탈 마스크
+      doomMaskMat = new THREE.MeshStandardMaterial({ color: 0xcbd5d0, metalness: 0.85, roughness: 0.25 });
+      const mask = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.72), doomMaskMat);
+      mask.position.set(0, 0.68, 0.28);
+      doomGroup.add(mask);
+
+      // 빛나는 눈
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x63e6be });
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.05), eyeMat);
+      eyeL.position.set(-0.2, 0.78, 0.66);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.2;
+      doomGroup.add(eyeL, eyeR);
+
+      // 어깨 갑옷 + 클립
+      const shoulderMat = new THREE.MeshStandardMaterial({ color: 0x9aa5a0, metalness: 0.8, roughness: 0.3 });
+      const claspL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12), shoulderMat);
+      claspL.rotation.x = Math.PI / 2;
+      claspL.position.set(-0.62, 0.12, 0.65);
+      const claspR = claspL.clone();
+      claspR.position.x = 0.62;
+      doomGroup.add(claspL, claspR);
+
+      // 회전하는 에너지 오라 링
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x20c997, wireframe: true, transparent: true, opacity: 0.65 });
+      auraRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.04, 8, 40), ringMat);
+      auraRing1.position.y = 0.2;
+      auraRing2 = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.03, 8, 40), ringMat.clone());
+      auraRing2.position.y = 0.2;
+      auraRing2.rotation.x = Math.PI / 3;
+      doomGroup.add(auraRing1, auraRing2);
+
+      dScene.add(doomGroup);
+
+      window.addEventListener('resize', resizeDoom3D);
+      animateDoom3D();
+    }
+
+    function resizeDoom3D() {
+      const container = document.getElementById('doom-3d-container');
+      if (!container || !dRenderer || !dCamera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+      dCamera.aspect = w / h;
+      dCamera.updateProjectionMatrix();
+      dRenderer.setSize(w, h);
+    }
+
+    function spawnBattleFX(isPlayerAttack) {
+      const color = isPlayerAttack ? 0x38d9a9 : 0xff6b6b;
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshBasicMaterial({ color }));
+      orb.position.set(0, isPlayerAttack ? -1.4 : 0.6, isPlayerAttack ? 4.2 : 0.8);
+      dScene.add(orb);
+      projectiles.push({ mesh: orb, dir: isPlayerAttack ? -1 : 1, speed: 0.24 });
+
+      doomFlash = isPlayerAttack ? 12 : 8;
+      doomShake = isPlayerAttack ? 0.28 : 0.4;
+    }
+
+    function showHitPopup(text, colorClass) {
+      const el = document.getElementById('doomHitText');
+      el.textContent = text;
+      el.className = `absolute inset-0 flex items-center justify-center pointer-events-none z-20 title-font text-3xl drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] animate-pop ${colorClass}`;
+      setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 650);
+    }
+
+    function animateDoom3D() {
+      requestAnimationFrame(animateDoom3D);
+      doomTime += 0.03;
+
+      const speedMult = doomEnraged ? 2.4 : 1;
+      doomGroup.position.y = Math.sin(doomTime * 1.8 * speedMult) * 0.18;
+      doomGroup.rotation.y = Math.sin(doomTime * 0.7 * speedMult) * 0.28;
+      auraRing1.rotation.z += 0.025 * speedMult;
+      auraRing2.rotation.y += 0.03 * speedMult;
+
+      // 광폭화 컬러 변경
+      const baseColor = doomEnraged ? 0xff5252 : 0x20c997;
+      auraRing1.material.color.setHex(baseColor);
+      auraRing2.material.color.setHex(baseColor);
+      doomLight.color.setHex(doomEnraged ? 0xff6b6b : 0x38d9a9);
+
+      if (doomFlash > 0) {
+        doomMaskMat.color.setHex(doomFlash % 2 === 0 ? 0xff6b6b : 0xffffff);
+        doomFlash--;
+      } else {
+        doomMaskMat.color.setHex(0xcbd5d0);
+      }
+
+      if (doomShake > 0.01) {
+        dCamera.position.x = (Math.random() - 0.5) * doomShake;
+        dCamera.position.y = 0.6 + (Math.random() - 0.5) * doomShake;
+        doomShake *= 0.85;
+      } else {
+        dCamera.position.x = 0;
+        dCamera.position.y = 0.6;
+      }
+
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.mesh.position.z += p.dir * p.speed;
+        p.mesh.position.y += (p.dir === -1 ? 0.07 : -0.05);
+        if (p.mesh.position.z < -0.5 || p.mesh.position.z > 5.5) {
+          dScene.remove(p.mesh);
+          projectiles.splice(i, 1);
+        }
+      }
+
+      dRenderer.render(dScene, dCamera);
+    }
+
+    // ==============================
+    // 3D 닥터 둠 물리치기 게임 로직 (5초 제한 시간)
+    // ==============================
+    let doomHp = 100, playerHp = 100, battleCombo = 0, currentRoundSnacks = [], battleActive = false;
+    let timerInterval = null, timeLeft = 5.0;
+    const TIME_LIMIT = 5.0;
+
+    function stopBattleTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function startBattleTimer() {
+      stopBattleTimer();
+      timeLeft = TIME_LIMIT;
+      const badge = document.getElementById('battleTimerBadge');
+      const wrap = document.getElementById('timerBarWrap');
+      const bar = document.getElementById('timerBar');
+      badge.classList.remove('hidden');
+      wrap.classList.remove('hidden');
+      wrap.classList.add('flex');
+
+      const updateUI = () => {
+        badge.textContent = `⏱️ ${timeLeft.toFixed(1)}s`;
+        const pct = Math.max(0, (timeLeft / TIME_LIMIT) * 100);
+        bar.style.width = `${pct}%`;
+        if (timeLeft <= 2.0) {
+          badge.className = 'absolute top-2.5 right-3 text-sm font-black bg-[#3b1519]/95 text-[#ff8787] px-3 py-0.5 rounded-full border border-[#fa5252] z-10 animate-pulse';
+          bar.className = 'h-full bg-[#fa5252] rounded-full transition-[width] duration-100 ease-linear';
+        } else {
+          badge.className = 'absolute top-2.5 right-3 text-sm font-black bg-[#091c15]/90 text-[#ffd43b] px-3 py-0.5 rounded-full border border-[#ffd43b] z-10';
+          bar.className = 'h-full bg-gradient-to-r from-[#38d9a9] to-[#ffd43b] rounded-full transition-[width] duration-100 ease-linear';
+        }
+      };
+
+      updateUI();
+      timerInterval = setInterval(() => {
+        if (!battleActive) { stopBattleTimer(); return; }
+        timeLeft = Math.max(0, timeLeft - 0.1);
+        updateUI();
+        if (timeLeft <= 0) {
+          stopBattleTimer();
+          handleTimeout();
+        }
+      }, 100);
+    }
+
+    function handleTimeout() {
+      if (!battleActive) return;
+      battleCombo = 0;
+      const dmg = doomEnraged ? 35 : 30;
+      playerHp = Math.max(0, playerHp - dmg);
+      spawnBattleFX(false);
+      showHitPopup(`시간 초과! -${dmg}`, 'text-[#ff8787]');
+      document.getElementById('battleLog').innerHTML = `⏰ <b>5초 초과!</b> 닥터 둠의 기습 공격으로 <b>-${dmg} HP</b>...`;
+      const playerBox = document.getElementById('playerBox');
+      playerBox.classList.remove('animate-shake'); void playerBox.offsetWidth; playerBox.classList.add('animate-shake');
+      updateBattleHP();
+      checkBattleEndOrNext();
+    }
+
+    function updateBattleHP() {
+      document.getElementById('doomHpText').textContent = `${Math.max(0, doomHp)} / 100`;
+      document.getElementById('doomHpBar').style.width = `${Math.max(0, doomHp)}%`;
+      document.getElementById('playerHpText').textContent = `${Math.max(0, playerHp)} / 100`;
+      document.getElementById('playerHpBar').style.width = `${Math.max(0, playerHp)}%`;
+
+      doomEnraged = doomHp <= 50 && doomHp > 0;
+      const phaseBadge = document.getElementById('doomPhaseBadge');
+      if (doomEnraged) {
+        phaseBadge.textContent = 'PHASE 2 · 광폭화!';
+        phaseBadge.className = 'absolute top-2.5 left-3 text-[11px] font-black bg-[#3b1519]/90 text-[#ff8787] px-2.5 py-0.5 rounded-full border border-[#fa5252] z-10 animate-pulse';
+      } else {
+        phaseBadge.textContent = 'PHASE 1 · 일반 모드';
+        phaseBadge.className = 'absolute top-2.5 left-3 text-[11px] font-black bg-[#091c15]/85 text-[#63e6be] px-2.5 py-0.5 rounded-full border border-[#20c997]/70 z-10';
+      }
+
+      const badge = document.getElementById('battleComboBadge');
+      if (battleCombo >= 2) {
+        badge.textContent = `🔥 ${battleCombo}연속!`;
+        badge.classList.remove('hidden');
+      } else badge.classList.add('hidden');
+    }
+
+    function startDoomBattle() {
+      doomHp = 100;
+      playerHp = 100;
+      battleCombo = 0;
+      doomEnraged = false;
+      battleActive = true;
+      document.getElementById('battleStartBtn').classList.add('hidden');
+      document.getElementById('battleChoices').classList.remove('hidden');
+      document.getElementById('battleChoices').classList.add('flex');
+      document.getElementById('battleLog').textContent = '5초 안에 가장 건강한 간식을 골라 닥터 둠을 공격해!';
+      updateBattleHP();
+      nextBattleRound();
+    }
+
+    function nextBattleRound() {
+      if (!battleActive) return;
+      const goodPool = SNACK_DB.filter(s => calcSnackScore(s) === 0);
+      const midPool = SNACK_DB.filter(s => calcSnackScore(s) === 1);
+      const badPool = SNACK_DB.filter(s => calcSnackScore(s) >= 2);
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      currentRoundSnacks = [pick(goodPool), pick(midPool), pick(badPool)].sort(() => Math.random() - 0.5);
+
+      const container = document.getElementById('battleChoices');
+      // HARD 모드: 영양 성분 수치를 숨기고 이름과 카테고리만 표시
+      container.innerHTML = currentRoundSnacks.map((snack, idx) => `
+        <button 
+          type="button" 
+          onclick="chooseBattleSnack(${idx})" 
+          class="jelly-btn w-full text-left bg-[#11241d] hover:bg-[#17362b] border-2 border-[#2b6b53] rounded-2xl p-3 flex items-center justify-between gap-2"
+        >
+          <div class="min-w-0">
+            <div class="text-sm font-extrabold text-white truncate">${escapeHTML(snack.name)}</div>
+            <div class="text-[11px] font-bold text-[#8fb8a8]">${escapeHTML(snack.category)} · 성분 비공개 (HARD)</div>
+          </div>
+          <span class="text-xs font-black text-[#63e6be] bg-[#091c15] px-2.5 py-1 rounded-xl border border-[#20c997]/60 whitespace-nowrap">공격!</span>
+        </button>
+      `).join('');
+
+      startBattleTimer();
+    }
+
+    function chooseBattleSnack(idx) {
+      if (!battleActive) return;
+      stopBattleTimer();
+      const chosen = currentRoundSnacks[idx];
+      const score = calcSnackScore(chosen);
+      const log = document.getElementById('battleLog');
+      const doomBox = document.getElementById('doomBox');
+      const playerBox = document.getElementById('playerBox');
+
+      if (score === 0) {
+        battleCombo++;
+        const dmg = 20 + (battleCombo >= 2 ? 12 : 0);
+        doomHp = Math.max(0, doomHp - dmg);
+        spawnBattleFX(true);
+        showHitPopup(`-${dmg} 💥`, 'text-[#63e6be]');
+        log.innerHTML = `💥 <b>${escapeHTML(chosen.name)}</b> 정답! 닥터 둠에게 <b>-${dmg} 데미지!</b>`;
+        doomBox.classList.remove('animate-shake'); void doomBox.offsetWidth; doomBox.classList.add('animate-shake');
+      } else {
+        battleCombo = 0;
+        const dmg = (score === 1 ? 20 : 30) + (doomEnraged ? 5 : 0);
+        playerHp = Math.max(0, playerHp - dmg);
+        spawnBattleFX(false);
+        showHitPopup(`반격! -${dmg}`, 'text-[#ff8787]');
+        log.innerHTML = `😵 <b>${escapeHTML(chosen.name)}</b>(${score}점) 오답! 반격으로 <b>-${dmg} HP</b>...`;
+        playerBox.classList.remove('animate-shake'); void playerBox.offsetWidth; playerBox.classList.add('animate-shake');
+      }
+
+      updateBattleHP();
+      checkBattleEndOrNext();
+    }
+
+    function checkBattleEndOrNext() {
+      const log = document.getElementById('battleLog');
+      if (doomHp <= 0) {
+        battleActive = false;
+        stopBattleTimer();
+        document.getElementById('battleTimerBadge').classList.add('hidden');
+        document.getElementById('timerBarWrap').classList.add('hidden');
+        log.innerHTML = '🎉 <b>승리!</b> 5초 제한을 뚫고 닥터 둠을 물리쳤어!';
+        document.getElementById('battleChoices').classList.add('hidden');
+        document.getElementById('battleChoices').classList.remove('flex');
+        const btn = document.getElementById('battleStartBtn');
+        btn.textContent = '🔄 다시 도전하기';
+        btn.classList.remove('hidden');
+        return;
+      }
+
+      if (playerHp <= 0) {
+        battleActive = false;
+        stopBattleTimer();
+        document.getElementById('battleTimerBadge').classList.add('hidden');
+        document.getElementById('timerBarWrap').classList.add('hidden');
+        log.innerHTML = '💀 <b>패배...</b> 다시 도전해서 5초 안에 건강한 간식을 골라봐!';
+        document.getElementById('battleChoices').classList.add('hidden');
+        document.getElementById('battleChoices').classList.remove('flex');
+        const btn = document.getElementById('battleStartBtn');
+        btn.textContent = '🔄 다시 도전하기';
+        btn.classList.remove('hidden');
+        return;
+      }
+
+      setTimeout(() => { if (battleActive) nextBattleRound(); }, 550);
+    }
+
+    window.onload = initDoom3D;
+
+    const SNACK_CSV = `name,category,sugar_g,sodium_mg,sat_fat_g,protein_g
+새우깡 90g,과자,5,610,8,6
+포카칩오리지널 66g,과자,0.9,253,9,4.4
+감자깡 75g,과자,4,475,4.5,5
+양파링 오리지널 80g,과자,5,550,6,2.8
+꼬깔콘고소한맛 67g,과자,2.2,380,8,3.1
+오징어땅콩고추장마요맛 92g,과자,18.4,644,6.1,9.2
+홈런볼 커스타드 41g,과자,14,90,5,3
+칸쵸 54g,과자,17,155,7,3.5
+빼빼로 54g,과자,15,250,7,5
+초코송이 36g,과자,15,80,6,2
+고래밥볶음양념맛 46g,과자,5,320,3.5,4
+꿀꽈배기 90g,과자,21,230,8,2.8
+바나나킥 75g,과자,37,100,1.7,3
+인디안밥 83g,과자,3.3,620,7,5
+조청유과 96g,과자,24,250,11,2.4
+참크래커 56g,과자,1,390,4.4,5
+쿠크다스화이트토르테 72g,과자,28,150,15,4
+초코파이 40g,과자,15,105,4.5,2
+몽쉘 딸기 32g,과자,9,65,6,2.2
+허니버터칩 60g,과자,3,230,7,3
+수미칩오리지널 85g,과자,6,368,7.7,5.7
+도리토스나쵸치즈맛 84g,과자,3.9,504,6.4,6.2
+치토스매콤달콤한맛 64g,과자,2,530,8,3.7
+케이준눈을감자 56g,과자,1.9,410,7.8,3.7
+프링글스오리지날 53g,과자,0,249,6.5,2.7
+카라멜콘땅콩 24g,과자,7,40,2,1
+죠리퐁 74g,과자,23,120,4.4,3
+마이쮸사과 44g,과자,24.8,10,3.9,0.7
+왕꿈틀이 67g,과자,12,20,0,4
+새콤달콤포도 29g,과자,16.3,0,2.9,0
+목캔디 허브민트 38g,과자,28,0,0,0
+자유시간아몬드 36g,과자,17,65,3.5,3
+자유시간 36g,과자,19,55,4,3
+프레첼솔티카라멜맛 80g,과자,21,340,6,3
+쌀과자 90g,과자,27,30,0,6
+맛동산 프레첼맛 90g,과자,17,490,4.8,7
+코카콜라 300ml,음료,32,9,0,0
+코카-콜라 제로제로 350ml,음료,0,21,0,0
+펩시 245ml,음료,27,5,0,0
+칠성사이다 355ml,음료,37.7,7,0,0
+칠성사이다제로 250ml,음료,0.1,10,0,0
+스프라이트 250ml,음료,30,25,0,0.8
+환타오렌지향 355ml,음료,48,11,0,0
+밀키스 250ml,음료,31,129,0,1
+포카리스웨트 이온워터 500ml,음료,12,270,0,0
+게토레이오렌지향 600ml,음료,36,270,0,0
+파워에이드퍼플스톰 600ml,음료,16,318,0,0
+토레타! 500ml,음료,20,290,0,0.8
+데미소다자몽 250ml,음료,26,0,0,0
+델몬트오렌지 400ml,음료,37,16,0,2
+미닛메이드쿠우오렌지 300ml,음료,16,45,0,0
+쌕쌕오렌지 238ml,음료,15,26,0,0
+포도봉봉 340ml,음료,44,61,0,0
+아침햇살 180ml,음료,13,14,2.3,0
+비락식혜 238ml,음료,12,10,0,0
+비타500골드 100ml,음료,11,20,0,0
+레쓰비마일드 200ml,음료,13.7,98,0,1.1
+조지아맥스커피 240ml,음료,20,96,1.3,2
+칸타타아메리카노 275ml,음료,10,129,0,0.7
+가벼운매력옥수수수염차 500ml,음료,0,15,0,0
+트레비레몬 500ml,음료,0,15,0,0
+씨그램플레인 350ml,음료,0,11,0,0
+베지밀고칼슘두유 190ml,음료,8,160,1.5,6
+남양진콩두유 190ml,음료,6,190,1.7,6
+아몬드브리즈 오리지널 190ml,음료,5.1,116,0.2,1
+핫식스 250ml,음료,29,70,0,0
+몬스터 에너지 355ml,음료,41,273,0,1
+쿨피스복숭아 350ml,음료,30,140,0.4,0
+립톤아이스티복숭아 500ml,음료,40,25,0,0
+빅단팥빵 100g,빵,29,320,3.4,7
+정통크림빵 75g,빵,15,210,6,6
+완듀소보로 100g,빵,20,340,6,5
+화끈소시지빵 120g,빵,12,810,7,8
+하이하이소시지피자빵 105g,빵,13,420,4.5,6
+초코구움도넛 40g,빵,12,110,2.7,2
+버터구움도넛 40g,빵,13,100,3.2,2
+플레인머핀 75g,빵,22,200,1.8,3
+초코머핀 75g,빵,17,250,2.6,4
+빵부장 소금빵 55g,빵,12,300,6,3
+보름달 88g,빵,28,140,5,4
+마들렌 15g,빵,4,15,2.7,1
+핫마요 소시지빵 100g,빵,5,660,6.8,9.5
+신라면 120g,간편식,4,1790,9,10
+신라면컵 65g,간편식,3,1290,5,5
+진라면(순한맛) 120g,간편식,4,1780,8,12
+진라면Cup순한맛 65g,간편식,3,1170,3.5,7
+육개장 86g,간편식,3,1590,7,7
+불닭볶음면 140g,간편식,7,1280,8,12
+컵불닭볶음면 70g,간편식,6,630,5,6
+안성탕면 125g,간편식,3,1790,9,3
+컵누들 우동맛 38.1g,간편식,3,890,0,2
+왕뚜껑컵 65g,간편식,3,1050,4.3,5
+튀김우동컵 62g,간편식,4,1200,5,4
+갈비삼각 101g,간편식,2.4,394,0.8,6
+콘치즈삼각 101g,간편식,3.9,765,1.3,4.1
+게딱지삼각 101g,간편식,0.7,559,0.8,3.9
+참치김밥 252g,간편식,7.9,1129,3.7,19.4
+근본김밥 220g,간편식,3.5,750,1.8,10.4
+햄치즈샌드위치 189g,간편식,5,1030,4.6,16
+클럽9샌드위치 175g,간편식,7,1220,4.5,23
+오징어버거 209g,간편식,17,1252,6.1,15.8
+더블버거 277g,간편식,19.5,1357,7.7,31.7
+미트칠리핫도그 181g,간편식,11,910,9,13
+딥치즈핫도그 175g,간편식,11,940,11,12
+더블샌드위치 205g,간편식,14.9,691,4.7,9.8
+바나나맛우유 200ml,유제품,20,60,3.5,4
+연세 바나나맛우유 190ml,유제품,18,61,3,4.5
+초코우유 190ml,유제품,25,110,1.3,4
+딸기우유 200ml,유제품,17,90,2.2,4
+연세우유 190ml,유제품,9.5,95,4.8,5.7
+요플레 플레인 85g,유제품,4.8,60,1.7,3
+불가리스 사과 150ml,유제품,11,86,2.6,5
+헬리코박터 프로젝트 윌(Will) 오리지날 150ml,유제품,13,90,2.7,5
+비요뜨크런치볼 143g,유제품,19,100,5,7
+비요뜨후르트링 136g,유제품,15,105,3,6
+액티비아 컵 사과 150g,유제품,17,60,1.2,5
+딸기요거트 80g,유제품,11,50,1.2,2.2
+하루견과 베리스윗 25g,과일·견과,4.2,2,1.1,5
+하루한줌 980 견과믹스 25g,과일·견과,4.2,1,1.3,4.4
+카라멜솔티드아몬드 20g,과일·견과,3,110,1.2,4
+체다치즈맛아몬드 20g,과일·견과,1,140,0.8,5
+허니버터아몬드 18g,과일·견과,3,35,1.3,4
+한줌견과 원데이 프리미엄 20g,과일·견과,4,0,1.1,3
+화이트 치즈 아몬드 20g,과일·견과,6,35,4.9,3
+사과칩 15g,과일·견과,10,9,0,0.2
+동결건조딸기 18g,과일·견과,13.6,2,0,0.4
+군고구마 말랭이 50g,과일·견과,6,129,0,1
+감말랭이 50g,과일·견과,3.7,2,0,2.3
+츄앤리얼군밤 80g,과일·견과,7,0,0,3
+건망고 35g,과일·견과,22,44,0.2,0.8
+더연바나나칩 25g,과일·견과,13.5,0,0,1`;
+
+    const SNACK_DB = SNACK_CSV.trim().split('\n').slice(1).map(line => {
+      const [name, category, sugar_g, sodium_mg, sat_fat_g, protein_g] = line.split(',');
+      return {
+        name: name.trim(),
+        category: category.trim(),
+        sugar_g: parseFloat(sugar_g),
+        sodium_mg: parseFloat(sodium_mg),
+        sat_fat_g: parseFloat(sat_fat_g),
+        protein_g: parseFloat(protein_g)
+      };
+    });
+  </script>
+</body>
+</html>

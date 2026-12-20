@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 매점 꿀조합 팩토리</title>
+  <style>
+    /* 기본 리셋 및 폰트 설정 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background-color: #e8f7ff; /* 부드러운 하늘색 배경 */
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    /* 모바일 화면 프레임 */
+    .app-container {
+      width: 100%;
+      max-width: 420px;
+      background-color: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.25);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 1. 맨 위 : 앱 이름과 한 줄 설명 */
+    header {
+      background: linear-gradient(135deg, #38bdf8, #4ade80); /* 하늘색 -> 연두색 그라데이션 */
+      color: #ffffff;
+      padding: 28px 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    header p {
+      font-size: 16px;
+      font-weight: 500;
+      opacity: 0.95;
+    }
+
+    /* 메인 콘텐츠 영역 */
+    main {
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 2. 입력 : 간식 이름 입력칸 + 분석 버튼 */
+    .input-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-section label {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0284c7;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-group input {
+      flex: 1;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: 600;
+      border: 3px solid #7dd3fc;
+      border-radius: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-group input:focus {
+      border-color: #22c55e;
+    }
+
+    .input-group button {
+      padding: 0 24px;
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      background-color: #22c55e; /* 선명한 연두색 */
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.1s, background-color 0.2s;
+      white-space: nowrap;
+    }
+
+    .input-group button:hover {
+      background-color: #16a34a;
+    }
+
+    .input-group button:active {
+      transform: scale(0.96);
+    }
+
+    /* 빠른 선택 태그 (편의 기능) */
+    .quick-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .tag-btn {
+      background-color: #e0f2fe;
+      color: #0369a1;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tag-btn:hover {
+      background-color: #bae6fd;
+    }
+
+    /* [추가 1] 자동완성 검색 목록 스타일 */
+    .input-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+    }
+
+    .autocomplete-list {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background-color: #ffffff;
+      border: 2px solid #7dd3fc;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.2);
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 100;
+      display: none;
+    }
+
+    .autocomplete-list.show {
+      display: block;
+    }
+
+    .autocomplete-item {
+      padding: 12px 16px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #1f2937;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .autocomplete-item:last-child {
+      border-bottom: none;
+    }
+
+    .autocomplete-item:hover {
+      background-color: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .autocomplete-cat {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      background-color: #f1f5f9;
+      padding: 3px 8px;
+      border-radius: 12px;
+    }
+
+    /* 3. 결과 : 간식 이름과 영양 등급 영역 */
+    .result-card {
+      background-color: #f0f9ff;
+      border: 3px solid #bae6fd;
+      border-radius: 22px;
+      padding: 24px 16px;
+      text-align: center;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* [추가] 등급별 카드 배경색 */
+    .result-card.bg-high {
+      background-color: #dcfce7; /* 초록 배경 */
+      border-color: #4ade80;
+    }
+    .result-card.bg-mid {
+      background-color: #f3e8ff; /* 보라 배경 */
+      border-color: #c084fc;
+    }
+    .result-card.bg-low {
+      background-color: #fce7f3; /* 분홍 배경 */
+      border-color: #f472b6;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0369a1;
+      margin-bottom: 10px;
+    }
+
+    .result-card.bg-high .section-title { color: #15803d; }
+    .result-card.bg-mid .section-title { color: #7e22ce; }
+    .result-card.bg-low .section-title { color: #be185d; }
+
+    .snack-name-display {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 6px;
+      word-break: keep-all;
+    }
+
+    .grade-badge {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background-color: #e2e8f0;
+      color: #64748b;
+      font-size: 40px;
+      font-weight: 900;
+      margin: 8px 0 12px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+      transition: all 0.3s ease;
+    }
+
+    /* 등급별 배지 색상 */
+    .grade-high { background-color: #22c55e; color: #ffffff; } /* 높음 */
+    .grade-mid  { background-color: #a855f7; color: #ffffff; } /* 중간 */
+    .grade-low  { background-color: #ec4899; color: #ffffff; } /* 주의 */
+    .grade-none { background-color: #e2e8f0; color: #64748b; font-size: 36px; } /* 없음 */
+
+    .grade-desc {
+      font-size: 17px;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    /* [추가 2] 영양 성분 막대 그래프 스타일 */
+    .nutrition-bars {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 2px dashed rgba(0, 0, 0, 0.08);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .nutrition-bars.show {
+      display: flex;
+    }
+
+    .bar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .bar-track {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      background-color: rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.5s ease-out;
+    }
+
+    .bar-fill.safe {
+      background-color: #22c55e; /* 기준 미만 (초록) */
+    }
+
+    .bar-fill.warn {
+      background-color: #ec4899; /* 기준 이상 (분홍) */
+    }
+
+    /* 기준선 (전체의 50% 위치에 표시) */
+    .bar-threshold {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background-color: #475569;
+      opacity: 0.7;
+    }
+
+    /* 4. 추천 : 꿀조합 문구 영역 */
+    .recommend-card {
+      background-color: #f0fdf4;
+      border: 3px solid #bbf7d0;
+      border-radius: 22px;
+      padding: 22px 18px;
+      text-align: center;
+    }
+
+    .recommend-card .section-title {
+      color: #15803d;
+    }
+
+    .combo-text {
+      font-size: 19px;
+      font-weight: 800;
+      color: #166534;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    /* [추가 3] 전체 간식 목록 보기 섹션 스타일 */
+    .browse-card {
+      background-color: #f8fafc;
+      border: 3px solid #cbd5e1;
+      border-radius: 22px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .browse-toggle-btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #0369a1;
+      background-color: #e0f2fe;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .browse-toggle-btn:hover {
+      background-color: #bae6fd;
+    }
+
+    .browse-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .browse-panel.show {
+      display: flex;
+    }
+
+    .browse-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .category-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cat-tab {
+      background-color: #e2e8f0;
+      color: #475569;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cat-tab.active {
+      background-color: #0284c7;
+      color: #ffffff;
+    }
+
+    /* [추가 4] 등급별 필터 탭 스타일 */
+    .grade-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .grade-tab {
+      background-color: #e2e8f0;
+      color: #475569;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .grade-tab.active {
+      color: #ffffff;
+    }
+
+    .grade-tab.active[data-grade="전체"] { background-color: #334155; }
+    .grade-tab.active[data-grade="높음"] { background-color: #22c55e; }
+    .grade-tab.active[data-grade="중간"] { background-color: #a855f7; }
+    .grade-tab.active[data-grade="주의"] { background-color: #ec4899; }
+
+    .sort-select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1f2937;
+      background-color: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .snack-list-container {
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .snack-list-item {
+      background-color: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.1s;
+    }
+
+    .snack-list-item:hover {
+      border-color: #38bdf8;
+    }
+
+    .snack-list-item:active {
+      transform: scale(0.98);
+    }
+
+    .list-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      text-align: left;
+    }
+
+    .list-item-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .list-item-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .list-item-grade {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 12px;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .list-item-grade.high { background-color: #22c55e; }
+    .list-item-grade.mid  { background-color: #a855f7; }
+    .list-item-grade.low  { background-color: #ec4899; }
+
+    /* 하단 안내 */
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: #64748b;
+      padding: 0 16px 20px;
+      line-height: 1.5;
+    }
+
+    .disclaimer {
+      margin-top: 6px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    /* [복원] 상단 메인 탭 스타일 */
+    .main-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      background-color: #f1f5f9;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    .main-tab-btn {
+      background: transparent;
+      border: none;
+      padding: 10px 2px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #64748b;
+      cursor: pointer;
+      line-height: 1.3;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .main-tab-btn.active {
+      background-color: #ffffff;
+      color: #0284c7;
+      box-shadow: inset 0 -3px 0 #0284c7;
+    }
+
+    .tab-content {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    /* [복원] 영양 상식 카드 스타일 */
+    .info-card {
+      background-color: #f8fafc;
+      border: 3px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .info-card.sugar { border-color: #f472b6; background-color: #fdf2f8; }
+    .info-card.sodium { border-color: #60a5fa; background-color: #eff6ff; }
+    .info-card.satfat { border-color: #fbbf24; background-color: #fffbeb; }
+
+    .info-card-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 19px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .info-badge {
+      font-size: 12px;
+      font-weight: 800;
+      background-color: #ffffff;
+      color: #334155;
+      padding: 4px 10px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .info-card-desc {
+      font-size: 15px;
+      font-weight: 600;
+      color: #334155;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    .go-analyze-btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+      background-color: #22c55e;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+
+    /* [복원] 설정 카드 스타일 */
+    .settings-card {
+      background-color: #f8fafc;
+      border: 3px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .settings-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .setting-options {
+      display: flex;
+      gap: 8px;
+    }
+
+    .setting-btn {
+      flex: 1;
+      padding: 10px 8px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #475569;
+      background-color: #e2e8f0;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .setting-btn.active {
+      background-color: #0284c7;
+      color: #ffffff;
+    }
+
+    .settings-note {
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* [추가 7] 글자 크기 설정 (zoom 활용 -> CSS 변수 기반 스케일로 확실하게 수정) */
+    :root {
+      --font-scale: 1;
+    }
+    body.font-small { --font-scale: 0.85; }
+    body.font-normal { --font-scale: 1; }
+    body.font-large { --font-scale: 1.18; }
+
+    body.font-small .app-container,
+    body.font-normal .app-container,
+    body.font-large .app-container {
+      font-size: calc(16px * var(--font-scale));
+    }
+
+    body.font-small header h1,
+    body.font-normal header h1,
+    body.font-large header h1 { font-size: calc(28px * var(--font-scale)); }
+    body.font-small header p,
+    body.font-normal header p,
+    body.font-large header p { font-size: calc(16px * var(--font-scale)); }
+    body.font-small .main-tab-btn,
+    body.font-normal .main-tab-btn,
+    body.font-large .main-tab-btn { font-size: calc(13px * var(--font-scale)); }
+    body.font-small .section-title,
+    body.font-normal .section-title,
+    body.font-large .section-title { font-size: calc(18px * var(--font-scale)); }
+    body.font-small .snack-name-display,
+    body.font-normal .snack-name-display,
+    body.font-large .snack-name-display { font-size: calc(24px * var(--font-scale)); }
+    body.font-small .grade-desc,
+    body.font-normal .grade-desc,
+    body.font-large .grade-desc { font-size: calc(17px * var(--font-scale)); }
+    body.font-small .combo-text,
+    body.font-normal .combo-text,
+    body.font-large .combo-text { font-size: calc(19px * var(--font-scale)); }
+    body.font-small .info-card-title,
+    body.font-normal .info-card-title,
+    body.font-large .info-card-title { font-size: calc(19px * var(--font-scale)); }
+    body.font-small .info-card-desc,
+    body.font-normal .info-card-desc,
+    body.font-large .info-card-desc { font-size: calc(15px * var(--font-scale)); }
+    body.font-small .list-item-name,
+    body.font-normal .list-item-name,
+    body.font-large .list-item-name { font-size: calc(15px * var(--font-scale)); }
+    body.font-small .list-item-meta,
+    body.font-normal .list-item-meta,
+    body.font-large .list-item-meta { font-size: calc(12px * var(--font-scale)); }
+    body.font-small .settings-title,
+    body.font-normal .settings-title,
+    body.font-large .settings-title { font-size: calc(18px * var(--font-scale)); }
+    body.font-small .setting-btn,
+    body.font-normal .setting-btn,
+    body.font-large .setting-btn { font-size: calc(15px * var(--font-scale)); }
+    body.font-small .input-group input,
+    body.font-normal .input-group input,
+    body.font-large .input-group input { font-size: calc(18px * var(--font-scale)); }
+    body.font-small .input-group button,
+    body.font-normal .input-group button,
+    body.font-large .input-group button { font-size: calc(19px * var(--font-scale)); }
+    body.font-small .bar-label,
+    body.font-normal .bar-label,
+    body.font-large .bar-label { font-size: calc(14px * var(--font-scale)); }
+
+    /* [추가 9] 목록 탭 막대그래프 뷰 스타일 */
+    .list-view-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .list-view-btn {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: calc(14px * var(--font-scale));
+      font-weight: 800;
+      color: #475569;
+      background-color: #e2e8f0;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .list-view-btn.active {
+      background-color: #0284c7;
+      color: #ffffff;
+    }
+
+    .list-chart-container {
+      max-height: 460px;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .list-chart-container.show {
+      display: flex;
+    }
+
+    .list-chart-row {
+      background-color: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .list-chart-row:hover {
+      border-color: #38bdf8;
+    }
+
+    .list-chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: calc(14px * var(--font-scale));
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .list-chart-metric-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .metric-btn {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: calc(12px * var(--font-scale));
+      font-weight: 700;
+      color: #475569;
+      background-color: #f1f5f9;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .metric-btn.active {
+      background-color: #dcfce7;
+      border-color: #22c55e;
+      color: #166534;
+    }
+
+    body.dark-mode .list-view-btn,
+    body.dark-mode .metric-btn {
+      background-color: #334155;
+      color: #cbd5e1;
+      border-color: #475569;
+    }
+    body.dark-mode .list-view-btn.active {
+      background-color: #0284c7;
+      color: #ffffff;
+    }
+    body.dark-mode .metric-btn.active {
+      background-color: #064e3b;
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+    body.dark-mode .list-chart-row {
+      background-color: #1e293b;
+      border-color: #334155;
+    }
+    body.dark-mode .list-chart-header {
+      color: #f8fafc;
+    }
+
+    /* [추가 7] 다크 모드 스타일 */
+    body.dark-mode {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+    body.dark-mode .app-container {
+      background-color: #1e293b;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+    body.dark-mode .main-tabs {
+      background-color: #0f172a;
+      border-bottom-color: #334155;
+    }
+    body.dark-mode .main-tab-btn {
+      color: #94a3b8;
+    }
+    body.dark-mode .main-tab-btn.active {
+      background-color: #1e293b;
+      color: #38bdf8;
+    }
+    body.dark-mode .input-section label { color: #38bdf8; }
+    body.dark-mode .input-group input {
+      background-color: #0f172a;
+      color: #f8fafc;
+      border-color: #334155;
+    }
+    body.dark-mode .tag-btn {
+      background-color: #334155;
+      color: #e2e8f0;
+    }
+    body.dark-mode .autocomplete-list {
+      background-color: #1e293b;
+      border-color: #475569;
+    }
+    body.dark-mode .autocomplete-item {
+      color: #f1f5f9;
+      border-bottom-color: #334155;
+    }
+    body.dark-mode .autocomplete-item:hover {
+      background-color: #334155;
+      color: #38bdf8;
+    }
+    body.dark-mode .result-card,
+    body.dark-mode .browse-card,
+    body.dark-mode .settings-card,
+    body.dark-mode .info-card {
+      background-color: #0f172a;
+      border-color: #334155;
+    }
+    body.dark-mode .result-card.bg-high {
+      background-color: #064e3b;
+      border-color: #10b981;
+    }
+    body.dark-mode .result-card.bg-mid {
+      background-color: #3b0764;
+      border-color: #a855f7;
+    }
+    body.dark-mode .result-card.bg-low {
+      background-color: #831843;
+      border-color: #ec4899;
+    }
+    body.dark-mode .snack-name-display,
+    body.dark-mode .settings-title,
+    body.dark-mode .list-item-name,
+    body.dark-mode .bar-label {
+      color: #f8fafc;
+    }
+    body.dark-mode .grade-desc,
+    body.dark-mode .info-card-desc,
+    body.dark-mode .list-item-meta,
+    body.dark-mode footer,
+    body.dark-mode .disclaimer,
+    body.dark-mode .settings-note {
+      color: #cbd5e1;
+    }
+    body.dark-mode .recommend-card {
+      background-color: #064e3b;
+      border-color: #059669;
+    }
+    body.dark-mode .recommend-card .section-title { color: #6ee7b7; }
+    body.dark-mode .combo-text { color: #ecfdf5; }
+    body.dark-mode .snack-list-item,
+    body.dark-mode .sort-select,
+    body.dark-mode .info-badge {
+      background-color: #1e293b;
+      border-color: #334155;
+      color: #f1f5f9;
+    }
+    body.dark-mode .cat-tab,
+    body.dark-mode .grade-tab,
+    body.dark-mode .setting-btn {
+      background-color: #334155;
+      color: #cbd5e1;
+    }
+
+    /* [추가 8] 비교하기 / 장바구니 / 랜덤 꿀조합 / 효과음 스타일 */
+    .main-tab-btn {
+      font-size: 13px;
+      padding: 10px 2px;
+    }
+
+    .add-cart-btn {
+      margin-top: 14px;
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      background-color: #0284c7;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.1s, background-color 0.2s;
+    }
+
+    .add-cart-btn:hover {
+      background-color: #0369a1;
+    }
+
+    .add-cart-btn:active {
+      transform: scale(0.98);
+    }
+
+    .random-combo-card {
+      background-color: #fffbeb;
+      border: 3px solid #fde68a;
+      border-radius: 22px;
+      padding: 20px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .random-combo-btn {
+      width: 100%;
+      padding: 13px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #78350f;
+      background-color: #fbbf24;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(245, 158, 11, 0.25);
+      transition: transform 0.1s, background-color 0.2s;
+    }
+
+    .random-combo-btn:hover {
+      background-color: #f59e0b;
+    }
+
+    .random-combo-btn:active {
+      transform: scale(0.98);
+    }
+
+    .random-combo-result {
+      font-size: 15px;
+      font-weight: 700;
+      color: #92400e;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    .compare-select-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .compare-box {
+      background-color: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 14px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .compare-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      word-break: keep-all;
+    }
+
+    .compare-stat {
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 6px;
+      border-radius: 8px;
+      background-color: #e2e8f0;
+    }
+
+    .compare-stat.winner {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    .cart-summary-card {
+      background-color: #f0f9ff;
+      border: 3px solid #bae6fd;
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cart-item {
+      background-color: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cart-remove-btn {
+      background-color: #fee2e2;
+      color: #be123c;
+      border: none;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .cart-clear-btn {
+      width: 100%;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #475569;
+      background-color: #e2e8f0;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    body.dark-mode .random-combo-card {
+      background-color: #451a03;
+      border-color: #b45309;
+    }
+    body.dark-mode .random-combo-result { color: #fde68a; }
+    body.dark-mode .compare-box,
+    body.dark-mode .cart-summary-card {
+      background-color: #0f172a;
+      border-color: #334155;
+    }
+    body.dark-mode .compare-name { color: #f8fafc; }
+    body.dark-mode .compare-stat {
+      background-color: #1e293b;
+      color: #cbd5e1;
+    }
+    body.dark-mode .compare-stat.winner {
+      background-color: #064e3b;
+      color: #6ee7b7;
+    }
+    body.dark-mode .cart-item {
+      background-color: #1e293b;
+      border-color: #334155;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 1. 맨 위 : 앱 이름과 한 줄 설명 -->
+    <header>
+      <h1>AI 매점 꿀조합 팩토리</h1>
+      <p>오늘 먹을 매점 간식, 영양과 맛을 한 번에!</p>
+    </header>
+
+    <!-- [추가 5] 상단 탭 버튼 (상식 / 분석 / 비교 / 합계 / 목록 / 설정) -->
+    <nav class="main-tabs">
+      <button id="tabBtnInfo" class="main-tab-btn active" onclick="switchMainTab('info')">
+        📘<br>상식
+      </button>
+      <button id="tabBtnAnalyze" class="main-tab-btn" onclick="switchMainTab('analyze')">
+        🔍<br>분석
+      </button>
+      <button id="tabBtnCompare" class="main-tab-btn" onclick="switchMainTab('compare')">
+        ⚖️<br>비교
+      </button>
+      <button id="tabBtnCart" class="main-tab-btn" onclick="switchMainTab('cart')">
+        🛒<br>합계
+      </button>
+      <button id="tabBtnList" class="main-tab-btn" onclick="switchMainTab('list')">
+        📋<br>목록
+      </button>
+      <button id="tabBtnSettings" class="main-tab-btn" onclick="switchMainTab('settings')">
+        ⚙️<br>설정
+      </button>
+    </nav>
+
+    <main>
+      <!-- [추가 5] 첫 번째 탭: 당류, 나트륨, 포화지방 설명 -->
+      <div id="tabInfo" class="tab-content active">
+        <div class="info-card sugar">
+          <div class="info-card-title">
+            <span>🍬 당류 (Sugar)</span>
+            <span class="info-badge">기준 20g↑ 주의</span>
+          </div>
+          <p class="info-card-desc">
+            음식에서 단맛을 내는 성분이에요. 공부할 때 에너지를 주기도 하지만, 한 번에 너무 많이 먹으면 혈당이 빠르게 오르고 충치나 체중 증가의 원인이 될 수 있어요.
+          </p>
+        </div>
+
+        <div class="info-card sodium">
+          <div class="info-card-title">
+            <span>🧂 나트륨 (Sodium)</span>
+            <span class="info-badge">기준 400mg↑ 주의</span>
+          </div>
+          <p class="info-card-desc">
+            짠맛을 내는 소금 속 핵심 성분이에요. 우리 몸의 수분 균형을 조절하지만, 라면이나 짠 과자로 과하게 섭취하면 몸이 붓거나 혈압이 높아질 수 있어요.
+          </p>
+        </div>
+
+        <div class="info-card satfat">
+          <div class="info-card-title">
+            <span>🧈 포화지방 (Saturated Fat)</span>
+            <span class="info-badge">기준 3g↑ 주의</span>
+          </div>
+          <p class="info-card-desc">
+            주로 과자, 빵, 튀김, 유제품 등에 많이 들어 있는 지방이에요. 고소하고 맛있지만 많이 먹으면 혈관 건강에 부담을 줄 수 있어 적당량만 먹는 것이 좋아요.
+          </p>
+        </div>
+
+        <button class="go-analyze-btn" onclick="switchMainTab('analyze')">
+          지금 간식 분석하러 가기 👉
+        </button>
+      </div>
+
+      <!-- [추가 5] 두 번째 탭: 기존 간식 분석 화면 -->
+      <div id="tabAnalyze" class="tab-content">
+      <!-- 2. 입력 : 간식 이름 입력칸, [분석] 버튼 -->
+      <section class="input-section">
+        <label for="snackInput">어떤 간식을 먹을까?</label>
+        <div class="input-group">
+          <div class="input-wrapper">
+            <input type="text" id="snackInput" placeholder="예: 새우깡 90g, 초코우유 190ml" autocomplete="off" />
+            <div id="autocompleteList" class="autocomplete-list"></div>
+          </div>
+          <button id="analyzeBtn" onclick="analyzeSnack()">분석</button>
+        </div>
+        <div class="quick-tags">
+          <button class="tag-btn" onclick="quickPick('새우깡 90g')">#새우깡 90g</button>
+          <button class="tag-btn" onclick="quickPick('초코우유 190ml')">#초코우유 190ml</button>
+          <button class="tag-btn" onclick="quickPick('신라면컵 65g')">#신라면컵 65g</button>
+          <button class="tag-btn" onclick="quickPick('딸기우유 200ml')">#딸기우유 200ml</button>
+          <button class="tag-btn" onclick="quickPick('포카칩오리지널 66g')">#포카칩오리지널 66g</button>
+        </div>
+      </section>
+
+      <!-- 3. 결과 : 간식 이름과 영양 등급을 크게 보여 주는 영역 -->
+      <section id="resultCard" class="result-card">
+        <div class="section-title">📊 AI 영양 등급</div>
+        <div id="snackNameDisplay" class="snack-name-display">-</div>
+        <div id="gradeBadge" class="grade-badge grade-none">?</div>
+        <p id="gradeDesc" class="grade-desc">간식 이름을 정확히 입력하고 [분석]을 눌러줘!</p>
+        <!-- [추가 2] 영양 성분 막대 그래프 영역 -->
+        <div id="nutritionBars" class="nutrition-bars">
+          <div class="bar-item">
+            <div class="bar-label">
+              <span>당류 (기준 20g)</span>
+              <span id="sugarVal">0g</span>
+            </div>
+            <div class="bar-track">
+              <div id="sugarBar" class="bar-fill safe"></div>
+              <div class="bar-threshold" title="주의 기준선 (20g)"></div>
+            </div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label">
+              <span>나트륨 (기준 400mg)</span>
+              <span id="sodiumVal">0mg</span>
+            </div>
+            <div class="bar-track">
+              <div id="sodiumBar" class="bar-fill safe"></div>
+              <div class="bar-threshold" title="주의 기준선 (400mg)"></div>
+            </div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label">
+              <span>포화지방 (기준 3g)</span>
+              <span id="satFatVal">0g</span>
+            </div>
+            <div class="bar-track">
+              <div id="satFatBar" class="bar-fill safe"></div>
+              <div class="bar-threshold" title="주의 기준선 (3g)"></div>
+            </div>
+          </div>
+        </div>
+        <button id="addCartBtn" class="add-cart-btn" style="display: none;" onclick="addCurrentSnackToCart()">
+          🛒 오늘 먹은 간식 합계에 담기
+        </button>
+      </section>
+
+      <!-- 4. 추천 : 꿀조합 / 대체 간식 추천 영역 -->
+      <section class="recommend-card">
+        <div class="section-title">🍯 오늘의 간식 추천</div>
+        <p id="comboText" class="combo-text">여기에서 간식에 맞는 추천을 알려줄게!</p>
+      </section>
+
+      <!-- [추가 8] 진짜 '꿀조합' 랜덤 추천 카드 -->
+      <section class="random-combo-card">
+        <div class="section-title" style="color: #b45309; margin-bottom: 0;">🎲 랜덤 꿀조합 추천</div>
+        <p id="randomComboResult" class="random-combo-result">버튼을 눌러 맛과 영양을 챙기는 2개 조합을 뽑아봐!</p>
+        <button class="random-combo-btn" onclick="generateRandomCombo()">꿀조합 랜덤 뽑기 ✨</button>
+      </section>
+      </div>
+
+      <!-- [추가 8] 간식 2개 비교하기 탭 -->
+      <div id="tabCompare" class="tab-content">
+        <div class="settings-card">
+          <div class="settings-title">⚖️ 간식 2개 나란히 비교하기</div>
+          <div class="compare-select-group">
+            <select id="compareSelectA" class="sort-select" onchange="playSound('click'); renderCompare();"></select>
+            <select id="compareSelectB" class="sort-select" onchange="playSound('click'); renderCompare();"></select>
+          </div>
+        </div>
+        <div id="compareResult" class="compare-grid"></div>
+      </div>
+
+      <!-- [추가 8] 오늘 먹은 간식 합계 계산기(장바구니) 탭 -->
+      <div id="tabCart" class="tab-content">
+        <div class="cart-summary-card">
+          <div class="section-title" style="text-align: center; margin-bottom: 2px;">🛒 오늘 먹은 간식 합계</div>
+          <div id="cartTotalGrade" class="grade-desc" style="text-align: center;">아직 담은 간식이 없어요.</div>
+          <div class="bar-item">
+            <div class="bar-label">
+              <span>총 당류 (기준 20g)</span>
+              <span id="cartSugarVal">0g</span>
+            </div>
+            <div class="bar-track">
+              <div id="cartSugarBar" class="bar-fill safe"></div>
+              <div class="bar-threshold"></div>
+            </div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label">
+              <span>총 나트륨 (기준 400mg)</span>
+              <span id="cartSodiumVal">0mg</span>
+            </div>
+            <div class="bar-track">
+              <div id="cartSodiumBar" class="bar-fill safe"></div>
+              <div class="bar-threshold"></div>
+            </div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label">
+              <span>총 포화지방 (기준 3g)</span>
+              <span id="cartSatFatVal">0g</span>
+            </div>
+            <div class="bar-track">
+              <div id="cartSatFatBar" class="bar-fill safe"></div>
+              <div class="bar-threshold"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="browse-card">
+          <div class="settings-title" style="font-size: 16px;">담은 간식 목록 (<span id="cartCount">0</span>개)</div>
+          <div id="cartListContainer" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          <button class="cart-clear-btn" onclick="clearCart()">전체 비우기</button>
+        </div>
+      </div>
+
+      <!-- [추가 6] 세 번째 탭: 전체 간식 목록 -->
+      <div id="tabList" class="tab-content">
+      <section class="browse-card">
+        <div class="section-title" style="text-align: center; margin-bottom: 4px;">📋 전체 간식 목록 (131개)</div>
+        <div id="browsePanel" class="browse-panel show">
+          <div class="browse-controls">
+            <div class="category-tabs" id="categoryTabs">
+              <button class="cat-tab active" onclick="selectCategory('전체', this)">전체</button>
+              <button class="cat-tab" onclick="selectCategory('과자', this)">과자</button>
+              <button class="cat-tab" onclick="selectCategory('음료', this)">음료</button>
+              <button class="cat-tab" onclick="selectCategory('빵', this)">빵</button>
+              <button class="cat-tab" onclick="selectCategory('간편식', this)">간편식</button>
+              <button class="cat-tab" onclick="selectCategory('유제품', this)">유제품</button>
+              <button class="cat-tab" onclick="selectCategory('과일·견과', this)">과일·견과</button>
+            </div>
+            <!-- [추가 4] 등급별 필터 탭 -->
+            <div class="grade-tabs" id="gradeTabs">
+              <button class="grade-tab active" data-grade="전체" onclick="selectGrade('전체', this)">전체 등급</button>
+              <button class="grade-tab" data-grade="높음" onclick="selectGrade('높음', this)">높음</button>
+              <button class="grade-tab" data-grade="중간" onclick="selectGrade('중간', this)">중간</button>
+              <button class="grade-tab" data-grade="주의" onclick="selectGrade('주의', this)">주의</button>
+            </div>
+            <select id="sortSelect" class="sort-select" onchange="renderSnackList()">
+              <option value="name">이름순 (가나다)</option>
+              <option value="sugar-asc">당류 낮은순</option>
+              <option value="sugar-desc">당류 높은순</option>
+              <option value="sodium-asc">나트륨 낮은순</option>
+              <option value="satfat-asc">포화지방 낮은순</option>
+            </select>
+            <!-- [추가 9] 목록 / 막대그래프 뷰 전환 -->
+            <div class="list-view-tabs">
+              <button id="viewListBtn" class="list-view-btn active" onclick="setListViewMode('list')">📄 목록 보기</button>
+              <button id="viewChartBtn" class="list-view-btn" onclick="setListViewMode('chart')">📊 막대그래프</button>
+            </div>
+            <div id="chartMetricTabs" class="list-chart-metric-tabs" style="display: none;">
+              <button id="metricSugarBtn" class="metric-btn active" onclick="setChartMetric('sugar')">당류 (g)</button>
+              <button id="metricSodiumBtn" class="metric-btn" onclick="setChartMetric('sodium')">나트륨 (mg)</button>
+              <button id="metricSatFatBtn" class="metric-btn" onclick="setChartMetric('sat_fat')">포화지방 (g)</button>
+            </div>
+          </div>
+          <div id="snackListContainer" class="snack-list-container" style="max-height: 460px;"></div>
+          <div id="snackChartContainer" class="list-chart-container"></div>
+        </div>
+      </section>
+      </div>
+
+      <!-- [추가 7] 네 번째 탭: 설정 (테마, 글자 크기) -->
+      <div id="tabSettings" class="tab-content">
+        <div class="settings-card">
+          <div class="settings-title">🌗 화면 테마</div>
+          <div class="setting-options">
+            <button id="themeLightBtn" class="setting-btn active" onclick="setTheme('light')">☀️ 라이트 모드</button>
+            <button id="themeDarkBtn" class="setting-btn" onclick="setTheme('dark')">🌙 다크 모드</button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-title">🔠 글자 크기</div>
+          <div class="setting-options">
+            <button id="fontSmallBtn" class="setting-btn" onclick="setFontSize('small')">작게</button>
+            <button id="fontNormalBtn" class="setting-btn active" onclick="setFontSize('normal')">보통</button>
+            <button id="fontLargeBtn" class="setting-btn" onclick="setFontSize('large')">크게</button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-title">🔊 효과음 (버튼 소리)</div>
+          <div class="setting-options">
+            <button id="soundOnBtn" class="setting-btn active" onclick="setSound(true)">🔊 켜기</button>
+            <button id="soundOffBtn" class="setting-btn" onclick="setSound(false)">🔇 끄기</button>
+          </div>
+        </div>
+
+        <p class="settings-note">※ 설정값은 페이지를 닫으면 초기화되며 어디에도 저장되지 않습니다.</p>
+      </div>
+    </main>
+
+    <footer>
+      <div>* 규칙: 당류 20g↑, 나트륨 400mg↑, 포화지방 3g↑ 각 1점 (0점=높음, 1점=중간, 2점↑=주의)</div>
+      <div class="disclaimer">당류, 나트륨, 포화지방만을 고려한 판단입니다.</div>
+      <div class="disclaimer">학습용 참고 정보이며 의학적 판단이 아닙니다</div>
+      <div class="disclaimer">입력한 간식 정보는 어디에도 저장되지 않습니다</div>
+    </footer>
+  </div>
+
+  <script>
+    // snack_labeled.csv 전체 데이터 (131개, category 포함)
+    const snackData = [
+      {"name": "새우깡 90g", "category": "과자", "sugar": 5.0, "sodium": 610.0, "sat_fat": 8.0},
+      {"name": "포카칩오리지널 66g", "category": "과자", "sugar": 0.9, "sodium": 253.0, "sat_fat": 9.0},
+      {"name": "감자깡 75g", "category": "과자", "sugar": 4.0, "sodium": 475.0, "sat_fat": 4.5},
+      {"name": "양파링 오리지널 80g", "category": "과자", "sugar": 5.0, "sodium": 550.0, "sat_fat": 6.0},
+      {"name": "꼬깔콘고소한맛 67g", "category": "과자", "sugar": 2.2, "sodium": 380.0, "sat_fat": 8.0},
+      {"name": "오징어땅콩고추장마요맛 92g", "category": "과자", "sugar": 18.4, "sodium": 644.0, "sat_fat": 6.1},
+      {"name": "홈런볼 커스타드 41g", "category": "과자", "sugar": 14.0, "sodium": 90.0, "sat_fat": 5.0},
+      {"name": "칸쵸 54g", "category": "과자", "sugar": 17.0, "sodium": 155.0, "sat_fat": 7.0},
+      {"name": "빼빼로 54g", "category": "과자", "sugar": 15.0, "sodium": 250.0, "sat_fat": 7.0},
+      {"name": "초코송이 36g", "category": "과자", "sugar": 15.0, "sodium": 80.0, "sat_fat": 6.0},
+      {"name": "고래밥볶음양념맛 46g", "category": "과자", "sugar": 5.0, "sodium": 320.0, "sat_fat": 3.5},
+      {"name": "꿀꽈배기 90g", "category": "과자", "sugar": 21.0, "sodium": 230.0, "sat_fat": 8.0},
+      {"name": "바나나킥 75g", "category": "과자", "sugar": 37.0, "sodium": 100.0, "sat_fat": 1.7},
+      {"name": "인디안밥 83g", "category": "과자", "sugar": 3.3, "sodium": 620.0, "sat_fat": 7.0},
+      {"name": "조청유과 96g", "category": "과자", "sugar": 24.0, "sodium": 250.0, "sat_fat": 11.0},
+      {"name": "참크래커 56g", "category": "과자", "sugar": 1.0, "sodium": 390.0, "sat_fat": 4.4},
+      {"name": "쿠크다스화이트토르테 72g", "category": "과자", "sugar": 28.0, "sodium": 150.0, "sat_fat": 15.0},
+      {"name": "초코파이 40g", "category": "과자", "sugar": 15.0, "sodium": 105.0, "sat_fat": 4.5},
+      {"name": "몽쉘 딸기 32g", "category": "과자", "sugar": 9.0, "sodium": 65.0, "sat_fat": 6.0},
+      {"name": "허니버터칩 60g", "category": "과자", "sugar": 3.0, "sodium": 230.0, "sat_fat": 7.0},
+      {"name": "수미칩오리지널 85g", "category": "과자", "sugar": 6.0, "sodium": 368.0, "sat_fat": 7.7},
+      {"name": "도리토스나쵸치즈맛 84g", "category": "과자", "sugar": 3.9, "sodium": 504.0, "sat_fat": 6.4},
+      {"name": "치토스매콤달콤한맛 64g", "category": "과자", "sugar": 2.0, "sodium": 530.0, "sat_fat": 8.0},
+      {"name": "케이준눈을감자 56g", "category": "과자", "sugar": 1.9, "sodium": 410.0, "sat_fat": 7.8},
+      {"name": "프링글스오리지날 53g", "category": "과자", "sugar": 0.0, "sodium": 249.0, "sat_fat": 6.5},
+      {"name": "카라멜콘땅콩 24g", "category": "과자", "sugar": 7.0, "sodium": 40.0, "sat_fat": 2.0},
+      {"name": "죠리퐁 74g", "category": "과자", "sugar": 23.0, "sodium": 120.0, "sat_fat": 4.4},
+      {"name": "마이쮸사과 44g", "category": "과자", "sugar": 24.8, "sodium": 10.0, "sat_fat": 3.9},
+      {"name": "왕꿈틀이 67g", "category": "과자", "sugar": 12.0, "sodium": 20.0, "sat_fat": 0.0},
+      {"name": "새콤달콤포도 29g", "category": "과자", "sugar": 16.3, "sodium": 0.0, "sat_fat": 2.9},
+      {"name": "목캔디 허브민트 38g", "category": "과자", "sugar": 28.0, "sodium": 0.0, "sat_fat": 0.0},
+      {"name": "자유시간아몬드 36g", "category": "과자", "sugar": 17.0, "sodium": 65.0, "sat_fat": 3.5},
+      {"name": "자유시간 36g", "category": "과자", "sugar": 19.0, "sodium": 55.0, "sat_fat": 4.0},
+      {"name": "프레첼솔티카라멜맛 80g", "category": "과자", "sugar": 21.0, "sodium": 340.0, "sat_fat": 6.0},
+      {"name": "쌀과자 90g", "category": "과자", "sugar": 27.0, "sodium": 30.0, "sat_fat": 0.0},
+      {"name": "맛동산 프레첼맛 90g", "category": "과자", "sugar": 17.0, "sodium": 490.0, "sat_fat": 4.8},
+      {"name": "코카콜라 300ml", "category": "음료", "sugar": 32.0, "sodium": 9.0, "sat_fat": 0.0},
+      {"name": "코카-콜라 제로제로 350ml", "category": "음료", "sugar": 0.0, "sodium": 21.0, "sat_fat": 0.0},
+      {"name": "펩시 245ml", "category": "음료", "sugar": 27.0, "sodium": 5.0, "sat_fat": 0.0},
+      {"name": "칠성사이다 355ml", "category": "음료", "sugar": 37.7, "sodium": 7.0, "sat_fat": 0.0},
+      {"name": "칠성사이다제로 250ml", "category": "음료", "sugar": 0.1, "sodium": 10.0, "sat_fat": 0.0},
+      {"name": "스프라이트 250ml", "category": "음료", "sugar": 30.0, "sodium": 25.0, "sat_fat": 0.0},
+      {"name": "환타오렌지향 355ml", "category": "음료", "sugar": 48.0, "sodium": 11.0, "sat_fat": 0.0},
+      {"name": "밀키스 250ml", "category": "음료", "sugar": 31.0, "sodium": 129.0, "sat_fat": 0.0},
+      {"name": "포카리스웨트 이온워터 500ml", "category": "음료", "sugar": 12.0, "sodium": 270.0, "sat_fat": 0.0},
+      {"name": "게토레이오렌지향 600ml", "category": "음료", "sugar": 36.0, "sodium": 270.0, "sat_fat": 0.0},
+      {"name": "파워에이드퍼플스톰 600ml", "category": "음료", "sugar": 16.0, "sodium": 318.0, "sat_fat": 0.0},
+      {"name": "토레타! 500ml", "category": "음료", "sugar": 20.0, "sodium": 290.0, "sat_fat": 0.0},
+      {"name": "데미소다자몽 250ml", "category": "음료", "sugar": 26.0, "sodium": 0.0, "sat_fat": 0.0},
+      {"name": "델몬트오렌지 400ml", "category": "음료", "sugar": 37.0, "sodium": 16.0, "sat_fat": 0.0},
+      {"name": "미닛메이드쿠우오렌지 300ml", "category": "음료", "sugar": 16.0, "sodium": 45.0, "sat_fat": 0.0},
+      {"name": "쌕쌕오렌지 238ml", "category": "음료", "sugar": 15.0, "sodium": 26.0, "sat_fat": 0.0},
+      {"name": "포도봉봉 340ml", "category": "음료", "sugar": 44.0, "sodium": 61.0, "sat_fat": 0.0},
+      {"name": "아침햇살 180ml", "category": "음료", "sugar": 13.0, "sodium": 14.0, "sat_fat": 2.3},
+      {"name": "비락식혜 238ml", "category": "음료", "sugar": 12.0, "sodium": 10.0, "sat_fat": 0.0},
+      {"name": "비타500골드 100ml", "category": "음료", "sugar": 11.0, "sodium": 20.0, "sat_fat": 0.0},
+      {"name": "레쓰비마일드 200ml", "category": "음료", "sugar": 13.7, "sodium": 98.0, "sat_fat": 0.0},
+      {"name": "조지아맥스커피 240ml", "category": "음료", "sugar": 20.0, "sodium": 96.0, "sat_fat": 1.3},
+      {"name": "칸타타아메리카노 275ml", "category": "음료", "sugar": 10.0, "sodium": 129.0, "sat_fat": 0.0},
+      {"name": "가벼운매력옥수수수염차 500ml", "category": "음료", "sugar": 0.0, "sodium": 15.0, "sat_fat": 0.0},
+      {"name": "트레비레몬 500ml", "category": "음료", "sugar": 0.0, "sodium": 15.0, "sat_fat": 0.0},
+      {"name": "씨그램플레인 350ml", "category": "음료", "sugar": 0.0, "sodium": 11.0, "sat_fat": 0.0},
+      {"name": "베지밀고칼슘두유 190ml", "category": "음료", "sugar": 8.0, "sodium": 160.0, "sat_fat": 1.5},
+      {"name": "남양진콩두유 190ml", "category": "음료", "sugar": 6.0, "sodium": 190.0, "sat_fat": 1.7},
+      {"name": "아몬드브리즈 오리지널 190ml", "category": "음료", "sugar": 5.1, "sodium": 116.0, "sat_fat": 0.2},
+      {"name": "핫식스 250ml", "category": "음료", "sugar": 29.0, "sodium": 70.0, "sat_fat": 0.0},
+      {"name": "몬스터 에너지 355ml", "category": "음료", "sugar": 41.0, "sodium": 273.0, "sat_fat": 0.0},
+      {"name": "쿨피스복숭아 350ml", "category": "음료", "sugar": 30.0, "sodium": 140.0, "sat_fat": 0.4},
+      {"name": "립톤아이스티복숭아 500ml", "category": "음료", "sugar": 40.0, "sodium": 25.0, "sat_fat": 0.0},
+      {"name": "빅단팥빵 100g", "category": "빵", "sugar": 29.0, "sodium": 320.0, "sat_fat": 3.4},
+      {"name": "정통크림빵 75g", "category": "빵", "sugar": 15.0, "sodium": 210.0, "sat_fat": 6.0},
+      {"name": "완듀소보로 100g", "category": "빵", "sugar": 20.0, "sodium": 340.0, "sat_fat": 6.0},
+      {"name": "화끈소시지빵 120g", "category": "빵", "sugar": 12.0, "sodium": 810.0, "sat_fat": 7.0},
+      {"name": "하이하이소시지피자빵 105g", "category": "빵", "sugar": 13.0, "sodium": 420.0, "sat_fat": 4.5},
+      {"name": "초코구움도넛 40g", "category": "빵", "sugar": 12.0, "sodium": 110.0, "sat_fat": 2.7},
+      {"name": "버터구움도넛 40g", "category": "빵", "sugar": 13.0, "sodium": 100.0, "sat_fat": 3.2},
+      {"name": "플레인머핀 75g", "category": "빵", "sugar": 22.0, "sodium": 200.0, "sat_fat": 1.8},
+      {"name": "초코머핀 75g", "category": "빵", "sugar": 17.0, "sodium": 250.0, "sat_fat": 2.6},
+      {"name": "빵부장 소금빵 55g", "category": "빵", "sugar": 12.0, "sodium": 300.0, "sat_fat": 6.0},
+      {"name": "보름달 88g", "category": "빵", "sugar": 28.0, "sodium": 140.0, "sat_fat": 5.0},
+      {"name": "마들렌 15g", "category": "빵", "sugar": 4.0, "sodium": 15.0, "sat_fat": 2.7},
+      {"name": "핫마요 소시지빵 100g", "category": "빵", "sugar": 5.0, "sodium": 660.0, "sat_fat": 6.8},
+      {"name": "신라면 120g", "category": "간편식", "sugar": 4.0, "sodium": 1790.0, "sat_fat": 9.0},
+      {"name": "신라면컵 65g", "category": "간편식", "sugar": 3.0, "sodium": 1290.0, "sat_fat": 5.0},
+      {"name": "진라면(순한맛) 120g", "category": "간편식", "sugar": 4.0, "sodium": 1780.0, "sat_fat": 8.0},
+      {"name": "진라면Cup순한맛 65g", "category": "간편식", "sugar": 3.0, "sodium": 1170.0, "sat_fat": 3.5},
+      {"name": "육개장 86g", "category": "간편식", "sugar": 3.0, "sodium": 1590.0, "sat_fat": 7.0},
+      {"name": "불닭볶음면 140g", "category": "간편식", "sugar": 7.0, "sodium": 1280.0, "sat_fat": 8.0},
+      {"name": "컵불닭볶음면 70g", "category": "간편식", "sugar": 6.0, "sodium": 630.0, "sat_fat": 5.0},
+      {"name": "안성탕면 125g", "category": "간편식", "sugar": 3.0, "sodium": 1790.0, "sat_fat": 9.0},
+      {"name": "컵누들 우동맛 38.1g", "category": "간편식", "sugar": 3.0, "sodium": 890.0, "sat_fat": 0.0},
+      {"name": "왕뚜껑컵 65g", "category": "간편식", "sugar": 3.0, "sodium": 1050.0, "sat_fat": 4.3},
+      {"name": "튀김우동컵 62g", "category": "간편식", "sugar": 4.0, "sodium": 1200.0, "sat_fat": 5.0},
+      {"name": "갈비삼각 101g", "category": "간편식", "sugar": 2.4, "sodium": 394.0, "sat_fat": 0.8},
+      {"name": "콘치즈삼각 101g", "category": "간편식", "sugar": 3.9, "sodium": 765.0, "sat_fat": 1.3},
+      {"name": "게딱지삼각 101g", "category": "간편식", "sugar": 0.7, "sodium": 559.0, "sat_fat": 0.8},
+      {"name": "참치김밥 252g", "category": "간편식", "sugar": 7.9, "sodium": 1129.0, "sat_fat": 3.7},
+      {"name": "근본김밥 220g", "category": "간편식", "sugar": 3.5, "sodium": 750.0, "sat_fat": 1.8},
+      {"name": "햄치즈샌드위치 189g", "category": "간편식", "sugar": 5.0, "sodium": 1030.0, "sat_fat": 4.6},
+      {"name": "클럽9샌드위치 175g", "category": "간편식", "sugar": 7.0, "sodium": 1220.0, "sat_fat": 4.5},
+      {"name": "오징어버거 209g", "category": "간편식", "sugar": 17.0, "sodium": 1252.0, "sat_fat": 6.1},
+      {"name": "더블버거 277g", "category": "간편식", "sugar": 19.5, "sodium": 1357.0, "sat_fat": 7.7},
+      {"name": "미트칠리핫도그 181g", "category": "간편식", "sugar": 11.0, "sodium": 910.0, "sat_fat": 9.0},
+      {"name": "딥치즈핫도그 175g", "category": "간편식", "sugar": 11.0, "sodium": 940.0, "sat_fat": 11.0},
+      {"name": "더블샌드위치 205g", "category": "간편식", "sugar": 14.9, "sodium": 691.0, "sat_fat": 4.7},
+      {"name": "바나나맛우유 200ml", "category": "유제품", "sugar": 20.0, "sodium": 60.0, "sat_fat": 3.5},
+      {"name": "연세 바나나맛우유 190ml", "category": "유제품", "sugar": 18.0, "sodium": 61.0, "sat_fat": 3.0},
+      {"name": "초코우유 190ml", "category": "유제품", "sugar": 25.0, "sodium": 110.0, "sat_fat": 1.3},
+      {"name": "딸기우유 200ml", "category": "유제품", "sugar": 17.0, "sodium": 90.0, "sat_fat": 2.2},
+      {"name": "연세우유 190ml", "category": "유제품", "sugar": 9.5, "sodium": 95.0, "sat_fat": 4.8},
+      {"name": "요플레 플레인 85g", "category": "유제품", "sugar": 4.8, "sodium": 60.0, "sat_fat": 1.7},
+      {"name": "불가리스 사과 150ml", "category": "유제품", "sugar": 11.0, "sodium": 86.0, "sat_fat": 2.6},
+      {"name": "헬리코박터 프로젝트 윌(Will) 오리지날 150ml", "category": "유제품", "sugar": 13.0, "sodium": 90.0, "sat_fat": 2.7},
+      {"name": "비요뜨크런치볼 143g", "category": "유제품", "sugar": 19.0, "sodium": 100.0, "sat_fat": 5.0},
+      {"name": "비요뜨후르트링 136g", "category": "유제품", "sugar": 15.0, "sodium": 105.0, "sat_fat": 3.0},
+      {"name": "액티비아 컵 사과 150g", "category": "유제품", "sugar": 17.0, "sodium": 60.0, "sat_fat": 1.2},
+      {"name": "딸기요거트 80g", "category": "유제품", "sugar": 11.0, "sodium": 50.0, "sat_fat": 1.2},
+      {"name": "하루견과 베리스윗 25g", "category": "과일·견과", "sugar": 4.2, "sodium": 2.0, "sat_fat": 1.1},
+      {"name": "하루한줌 980 견과믹스 25g", "category": "과일·견과", "sugar": 4.2, "sodium": 1.0, "sat_fat": 1.3},
+      {"name": "카라멜솔티드아몬드 20g", "category": "과일·견과", "sugar": 3.0, "sodium": 110.0, "sat_fat": 1.2},
+      {"name": "체다치즈맛아몬드 20g", "category": "과일·견과", "sugar": 1.0, "sodium": 140.0, "sat_fat": 0.8},
+      {"name": "허니버터아몬드 18g", "category": "과일·견과", "sugar": 3.0, "sodium": 35.0, "sat_fat": 1.3},
+      {"name": "한줌견과 원데이 프리미엄 20g", "category": "과일·견과", "sugar": 4.0, "sodium": 0.0, "sat_fat": 1.1},
+      {"name": "화이트 치즈 아몬드 20g", "category": "과일·견과", "sugar": 6.0, "sodium": 35.0, "sat_fat": 4.9},
+      {"name": "사과칩 15g", "category": "과일·견과", "sugar": 10.0, "sodium": 9.0, "sat_fat": 0.0},
+      {"name": "동결건조딸기 18g", "category": "과일·견과", "sugar": 13.6, "sodium": 2.0, "sat_fat": 0.0},
+      {"name": "군고구마 말랭이 50g", "category": "과일·견과", "sugar": 6.0, "sodium": 129.0, "sat_fat": 0.0},
+      {"name": "감말랭이 50g", "category": "과일·견과", "sugar": 3.7, "sodium": 2.0, "sat_fat": 0.0},
+      {"name": "츄앤리얼군밤 80g", "category": "과일·견과", "sugar": 7.0, "sodium": 0.0, "sat_fat": 0.0},
+      {"name": "건망고 35g", "category": "과일·견과", "sugar": 22.0, "sodium": 44.0, "sat_fat": 0.2},
+      {"name": "더연바나나칩 25g", "category": "과일·견과", "sugar": 13.5, "sodium": 0.0, "sat_fat": 0.0}
+    ];
+
+    // 점수 계산 함수 (당류 20g↑, 나트륨 400mg↑, 포화지방 3g↑ 각 1점)
+    function calcScore(item) {
+      let score = 0;
+      if (item.sugar >= 20) score += 1;
+      if (item.sodium >= 400) score += 1;
+      if (item.sat_fat >= 3) score += 1;
+      return score;
+    }
+
+    // 비교용 공백 제거 함수
+    function removeSpaces(text) {
+      return text.replace(/\s+/g, '');
+    }
+
+    // 비교용 용량(g, ml) 및 공백 제거 함수
+    function normalizeName(text) {
+      return removeSpaces(text).replace(/\d+(\.\d+)?(g|ml)$/i, '');
+    }
+
+    // 빠른 선택 태그 클릭 시 실행
+    function quickPick(name) {
+      playSound('click');
+      document.getElementById('snackInput').value = name;
+      hideAutocomplete();
+      analyzeSnack();
+    }
+
+    // [추가 1] 자동완성 목록 숨기기
+    function hideAutocomplete() {
+      const list = document.getElementById('autocompleteList');
+      list.classList.remove('show');
+      list.innerHTML = '';
+    }
+
+    // [추가 1] 입력값 변경 시 자동완성 추천 목록 표시
+    document.getElementById('snackInput').addEventListener('input', function () {
+      const query = removeSpaces(this.value.trim()).toLowerCase();
+      const list = document.getElementById('autocompleteList');
+
+      if (!query) {
+        hideAutocomplete();
+        return;
+      }
+
+      const matches = snackData
+        .filter(item => removeSpaces(item.name).toLowerCase().includes(query))
+        .slice(0, 6); // 최대 6개까지만 표시
+
+      if (matches.length === 0) {
+        hideAutocomplete();
+        return;
+      }
+
+      list.innerHTML = matches.map(item => `
+        <div class="autocomplete-item" onclick="quickPick('${item.name.replace(/'/g, "\\'")}')">
+          <span>${item.name}</span>
+          <span class="autocomplete-cat">${item.category}</span>
+        </div>
+      `).join('');
+      list.classList.add('show');
+    });
+
+    // 입력창 바깥을 클릭하면 자동완성 목록 닫기
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.input-wrapper')) {
+        hideAutocomplete();
+      }
+    });
+
+    // [추가 2] 영양 성분 막대 그래프 업데이트 함수 (기준선 = 50% 위치)
+    function updateBar(barId, valId, value, threshold, unit) {
+      const bar = document.getElementById(barId);
+      const val = document.getElementById(valId);
+      // 기준값의 2배를 100%로 계산해 기준선이 항상 50%에 오도록 설정
+      const percent = Math.min((value / (threshold * 2)) * 100, 100);
+      bar.style.width = `${percent}%`;
+      bar.className = `bar-fill ${value >= threshold ? 'warn' : 'safe'}`;
+      val.textContent = `${value}${unit}`;
+    }
+
+    // 엔터키 입력 시 분석 실행
+    document.getElementById('snackInput').addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') {
+        hideAutocomplete();
+        analyzeSnack();
+      }
+    });
+
+    // 분석 버튼 클릭 시 실행
+    function analyzeSnack() {
+      hideAutocomplete();
+      const input = document.getElementById('snackInput').value.trim();
+      const normalizedInput = removeSpaces(input); // 띄어쓰기를 모두 제거한 입력값
+      const nameOnlyInput = normalizeName(input); // 띄어쓰기와 뒤의 용량(g, ml)을 제거한 입력값
+      const resultCard = document.getElementById('resultCard');
+      const nameDisplay = document.getElementById('snackNameDisplay');
+      const gradeBadge = document.getElementById('gradeBadge');
+      const gradeDesc = document.getElementById('gradeDesc');
+      const comboText = document.getElementById('comboText');
+      const nutritionBars = document.getElementById('nutritionBars');
+      const addCartBtn = document.getElementById('addCartBtn');
+
+      // 1. 공백을 무시하고 찾되, 없으면 용량(g, ml)을 뺀 이름으로 찾기
+      const found = snackData.find(item => removeSpaces(item.name) === normalizedInput) ||
+                    snackData.find(item => normalizeName(item.name) === nameOnlyInput);
+
+      // [규칙] 판단을 못 한 경우(목록에 없음) 추천하지 않음
+      if (!found) {
+        currentAnalyzedSnack = null;
+        resultCard.className = 'result-card';
+        nameDisplay.textContent = input ? input : '-';
+        gradeBadge.textContent = '?';
+        gradeBadge.className = 'grade-badge grade-none';
+        gradeDesc.textContent = '데이터에 없는 간식';
+        comboText.textContent = '판단할 수 없어 추천을 표시하지 않습니다.';
+        nutritionBars.classList.remove('show');
+        addCartBtn.style.display = 'none';
+        playSound('warn');
+        return;
+      }
+
+      currentAnalyzedSnack = found;
+
+      // 2. 규칙으로 점수 및 주의 항목 계산
+      const score = calcScore(found);
+      const reasons = [];
+      if (found.sugar >= 20) reasons.push(`당류 ${found.sugar}g`);
+      if (found.sodium >= 400) reasons.push(`나트륨 ${found.sodium}mg`);
+      if (found.sat_fat >= 3) reasons.push(`포화지방 ${found.sat_fat}g`);
+
+      // 3. 등급별 배경색 및 추천 문구 분기
+      let grade = '';
+      let gradeClass = '';
+      let cardBgClass = '';
+      let combo = '';
+
+      if (score === 0) {
+        // [추가 1] '높음'이면 초록 배경과 칭찬 문구
+        grade = '높음';
+        gradeClass = 'grade-high';
+        cardBgClass = 'bg-high';
+        combo = '참 잘했어요! 당류·나트륨·포화지방이 모두 적당한 훌륭한 선택이에요!';
+      } else if (score === 1) {
+        // [추가 2] '중간'이면 보라 배경, 같은 종류에서 당류가 더 낮은 간식 1개 추천
+        grade = '중간';
+        gradeClass = 'grade-mid';
+        cardBgClass = 'bg-mid';
+
+        const lowerSugarSameCat = snackData
+          .filter(item => item.category === found.category && item.name !== found.name && item.sugar < found.sugar)
+          .sort((a, b) => a.sugar - b.sugar);
+
+        if (lowerSugarSameCat.length > 0) {
+          const rec = lowerSugarSameCat[0];
+          combo = `같은 '${found.category}' 중에서 당류가 더 낮은 '${rec.name}'(당류 ${rec.sugar}g)을 추천해!`;
+        } else {
+          combo = `같은 '${found.category}' 중에서 이보다 당류가 낮은 간식은 없어요. 물과 함께 즐겨 봐!`;
+        }
+      } else {
+        // [추가 3] '주의'이면 분홍 배경, 대체 간식 2개 추천
+        grade = '주의';
+        gradeClass = 'grade-low';
+        cardBgClass = 'bg-low';
+
+        // 같은 종류에서 점수가 낮은(더 건강한) 간식을 우선 찾고, 부족하면 전체에서 0점 간식으로 채움
+        const sameCatBetter = snackData
+          .filter(item => item.category === found.category && item.name !== found.name && calcScore(item) < score)
+          .sort((a, b) => calcScore(a) - calcScore(b) || a.sugar - b.sugar);
+
+        const globalHigh = snackData
+          .filter(item => item.name !== found.name && calcScore(item) === 0 && !sameCatBetter.includes(item))
+          .sort((a, b) => a.sugar - b.sugar);
+
+        const picks = [...sameCatBetter, ...globalHigh].slice(0, 2);
+        combo = `대체 간식 추천: ① ${picks[0].name} ② ${picks[1].name}`;
+      }
+
+      // 4. 화면 업데이트
+      resultCard.className = `result-card ${cardBgClass}`;
+      nameDisplay.textContent = found.name;
+      gradeBadge.textContent = grade;
+      gradeBadge.className = `grade-badge ${gradeClass}`;
+      gradeDesc.textContent = score === 0
+        ? `주의 항목 0점! (당류 ${found.sugar}g · 나트륨 ${found.sodium}mg · 포화지방 ${found.sat_fat}g)`
+        : `주의 항목 ${score}점: ${reasons.join(', ')}`;
+      comboText.textContent = combo;
+
+      // 5. [추가 2] 영양 성분 막대 그래프 업데이트
+      updateBar('sugarBar', 'sugarVal', found.sugar, 20, 'g');
+      updateBar('sodiumBar', 'sodiumVal', found.sodium, 400, 'mg');
+      updateBar('satFatBar', 'satFatVal', found.sat_fat, 3, 'g');
+      nutritionBars.classList.add('show');
+      addCartBtn.style.display = 'block';
+      playSound(score === 0 ? 'success' : 'click');
+    }
+
+    // [추가 5, 8] 메인 탭 전환 함수
+    function switchMainTab(tabName) {
+      playSound('click');
+      const tabs = ['info', 'analyze', 'compare', 'cart', 'list', 'settings'];
+      tabs.forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById(`tab${cap}`).classList.toggle('active', t === tabName);
+        document.getElementById(`tabBtn${cap}`).classList.toggle('active', t === tabName);
+      });
+
+      if (tabName === 'list') {
+        renderSnackList();
+      } else if (tabName === 'compare') {
+        initCompareSelects();
+        renderCompare();
+      } else if (tabName === 'cart') {
+        renderCart();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // [추가 7] 테마 변경 함수 (라이트 / 다크)
+    function setTheme(theme) {
+      playSound('click');
+      const lightBtn = document.getElementById('themeLightBtn');
+      const darkBtn = document.getElementById('themeDarkBtn');
+      if (theme === 'dark') {
+        document.body.classList.add('dark-mode');
+        darkBtn.classList.add('active');
+        lightBtn.classList.remove('active');
+      } else {
+        document.body.classList.remove('dark-mode');
+        lightBtn.classList.add('active');
+        darkBtn.classList.remove('active');
+      }
+    }
+
+    // [추가 7] 글자 크기 변경 함수 (작게 / 보통 / 크게)
+    function setFontSize(size) {
+      playSound('click');
+      document.body.classList.remove('font-small', 'font-normal', 'font-large');
+      document.body.classList.add(`font-${size}`);
+
+      document.getElementById('fontSmallBtn').classList.toggle('active', size === 'small');
+      document.getElementById('fontNormalBtn').classList.toggle('active', size === 'normal');
+      document.getElementById('fontLargeBtn').classList.toggle('active', size === 'large');
+    }
+
+    // [추가 8] 효과음 (Web Audio API) 상태 및 재생 함수
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function setSound(enabled) {
+      soundEnabled = enabled;
+      document.getElementById('soundOnBtn').classList.toggle('active', enabled);
+      document.getElementById('soundOffBtn').classList.toggle('active', !enabled);
+      if (enabled) playSound('success');
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'success') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12); // G5
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'warn') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.linearRampToValueAtTime(180, now + 0.14);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.05);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        }
+      } catch (e) {
+        // 오디오 미지원 환경 무시
+      }
+    }
+
+    // [추가 8] 간식 2개 비교하기 기능
+    let compareInitialized = false;
+    function initCompareSelects() {
+      if (compareInitialized) return;
+      const selA = document.getElementById('compareSelectA');
+      const selB = document.getElementById('compareSelectB');
+      const options = snackData
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+        .map(item => `<option value="${item.name}">${item.name}</option>`)
+        .join('');
+      selA.innerHTML = options;
+      selB.innerHTML = options;
+      selA.value = '초코우유 190ml';
+      selB.value = '딸기우유 200ml';
+      compareInitialized = true;
+    }
+
+    function renderCompare() {
+      const a = snackData.find(item => item.name === document.getElementById('compareSelectA').value);
+      const b = snackData.find(item => item.name === document.getElementById('compareSelectB').value);
+      const container = document.getElementById('compareResult');
+      if (!a || !b) return;
+
+      const buildBox = (item, other) => {
+        const score = calcScore(item);
+        const gradeText = score === 0 ? '높음' : score === 1 ? '중간' : '주의';
+        const gradeClass = score === 0 ? 'high' : score === 1 ? 'mid' : 'low';
+        return `
+          <div class="compare-box">
+            <div class="compare-name">${item.name}</div>
+            <div><span class="list-item-grade ${gradeClass}">${gradeText}</span></div>
+            <div class="compare-stat ${item.sugar < other.sugar ? 'winner' : ''}">
+              <span>당류</span><span>${item.sugar}g</span>
+            </div>
+            <div class="compare-stat ${item.sodium < other.sodium ? 'winner' : ''}">
+              <span>나트륨</span><span>${item.sodium}mg</span>
+            </div>
+            <div class="compare-stat ${item.sat_fat < other.sat_fat ? 'winner' : ''}">
+              <span>포화지방</span><span>${item.sat_fat}g</span>
+            </div>
+          </div>
+        `;
+      };
+
+      container.innerHTML = buildBox(a, b) + buildBox(b, a);
+    }
+
+    // [추가 8] 오늘 먹은 간식 합계 계산기(장바구니) 기능
+    let currentAnalyzedSnack = null;
+    let cartItems = [];
+
+    function addCurrentSnackToCart() {
+      if (!currentAnalyzedSnack) return;
+      cartItems.push(currentAnalyzedSnack);
+      playSound('success');
+      const btn = document.getElementById('addCartBtn');
+      const orig = btn.textContent;
+      btn.textContent = `✅ 합계에 담았어요! (현재 ${cartItems.length}개)`;
+      setTimeout(() => { btn.textContent = orig; }, 1200);
+    }
+
+    function removeCartItem(index) {
+      playSound('click');
+      cartItems.splice(index, 1);
+      renderCart();
+    }
+
+    function clearCart() {
+      playSound('click');
+      cartItems = [];
+      renderCart();
+    }
+
+    function renderCart() {
+      const sugarSum = Math.round(cartItems.reduce((s, i) => s + i.sugar, 0) * 10) / 10;
+      const sodiumSum = Math.round(cartItems.reduce((s, i) => s + i.sodium, 0) * 10) / 10;
+      const satFatSum = Math.round(cartItems.reduce((s, i) => s + i.sat_fat, 0) * 10) / 10;
+
+      updateBar('cartSugarBar', 'cartSugarVal', sugarSum, 20, 'g');
+      updateBar('cartSodiumBar', 'cartSodiumVal', sodiumSum, 400, 'mg');
+      updateBar('cartSatFatBar', 'cartSatFatVal', satFatSum, 3, 'g');
+
+      document.getElementById('cartCount').textContent = cartItems.length;
+      const gradeEl = document.getElementById('cartTotalGrade');
+      if (cartItems.length === 0) {
+        gradeEl.textContent = '아직 담은 간식이 없어요.';
+      } else {
+        const sumScore = calcScore({ sugar: sugarSum, sodium: sodiumSum, sat_fat: satFatSum });
+        const label = sumScore === 0 ? '높음 (모두 적당해요!)' : sumScore === 1 ? '중간 (한 가지 주의!)' : '주의 (두 가지 이상 높아요!)';
+        gradeEl.textContent = `총 ${cartItems.length}개 합계 등급: ${label}`;
+      }
+
+      const listEl = document.getElementById('cartListContainer');
+      if (cartItems.length === 0) {
+        listEl.innerHTML = `<div class="settings-note">분석 탭에서 간식을 검색한 뒤 [합계에 담기]를 눌러보세요!</div>`;
+        return;
+      }
+      listEl.innerHTML = cartItems.map((item, idx) => `
+        <div class="cart-item">
+          <div class="list-item-info">
+            <div class="list-item-name">${item.name}</div>
+            <div class="list-item-meta">당류 ${item.sugar}g · 나트륨 ${item.sodium}mg · 포화지방 ${item.sat_fat}g</div>
+          </div>
+          <button class="cart-remove-btn" onclick="removeCartItem(${idx})">삭제</button>
+        </div>
+      `).join('');
+    }
+
+    // [추가 8] 진짜 '꿀조합' 랜덤 추천 버튼 기능
+    function generateRandomCombo() {
+      playSound('success');
+      const snacks = snackData.filter(item => item.category === '과자' || item.category === '빵');
+      const lowSugarDrinks = snackData.filter(item => (item.category === '음료' || item.category === '유제품') && item.sugar <= 10);
+
+      const pickSnack = snacks[Math.floor(Math.random() * snacks.length)];
+      const pickDrink = lowSugarDrinks[Math.floor(Math.random() * lowSugarDrinks.length)];
+
+      document.getElementById('randomComboResult').innerHTML =
+        `오늘의 꿀조합:<br><strong>${pickSnack.name}</strong> + <strong>${pickDrink.name}</strong><br>` +
+        `(합계 당류 ${(pickSnack.sugar + pickDrink.sugar).toFixed(1)}g · 포화지방 ${(pickSnack.sat_fat + pickDrink.sat_fat).toFixed(1)}g)`;
+    }
+
+    // [추가 3] 전체 간식 목록 필터/정렬 상태 (중복 선택 가능하도록 Set 사용)
+    let selectedCategories = new Set(); // 비어있으면 '전체'
+    let selectedGrades = new Set();     // 비어있으면 '전체 등급'
+    let currentListViewMode = 'list';   // 'list' | 'chart'
+    let currentChartMetric = 'sugar';   // 'sugar' | 'sodium' | 'sat_fat'
+
+    // [추가 9] 목록 뷰 모드 전환 (목록 <-> 막대그래프)
+    function setListViewMode(mode) {
+      playSound('click');
+      currentListViewMode = mode;
+      document.getElementById('viewListBtn').classList.toggle('active', mode === 'list');
+      document.getElementById('viewChartBtn').classList.toggle('active', mode === 'chart');
+      document.getElementById('chartMetricTabs').style.display = mode === 'chart' ? 'flex' : 'none';
+      document.getElementById('snackListContainer').style.display = mode === 'list' ? 'flex' : 'none';
+      document.getElementById('snackChartContainer').classList.toggle('show', mode === 'chart');
+      renderSnackList();
+    }
+
+    // [추가 9] 막대그래프 기준 성분 전환
+    function setChartMetric(metric) {
+      playSound('click');
+      currentChartMetric = metric;
+      document.getElementById('metricSugarBtn').classList.toggle('active', metric === 'sugar');
+      document.getElementById('metricSodiumBtn').classList.toggle('active', metric === 'sodium');
+      document.getElementById('metricSatFatBtn').classList.toggle('active', metric === 'sat_fat');
+      renderSnackList();
+    }
+
+    // 범주 선택 시 실행 (중복 선택 가능)
+    function selectCategory(category, btnEl) {
+      const allBtn = document.querySelector('#categoryTabs .cat-tab');
+      if (category === '전체') {
+        selectedCategories.clear();
+        document.querySelectorAll('.cat-tab').forEach(tab => tab.classList.remove('active'));
+        allBtn.classList.add('active');
+      } else {
+        allBtn.classList.remove('active');
+        if (selectedCategories.has(category)) {
+          selectedCategories.delete(category);
+          btnEl.classList.remove('active');
+        } else {
+          selectedCategories.add(category);
+          btnEl.classList.add('active');
+        }
+        // 아무것도 선택되지 않으면 자동으로 '전체' 활성화
+        if (selectedCategories.size === 0) {
+          allBtn.classList.add('active');
+        }
+      }
+      renderSnackList();
+    }
+
+    // [추가 4] 등급 선택 시 실행 (중복 선택 가능)
+    function selectGrade(grade, btnEl) {
+      const allBtn = document.querySelector('#gradeTabs .grade-tab[data-grade="전체"]');
+      if (grade === '전체') {
+        selectedGrades.clear();
+        document.querySelectorAll('.grade-tab').forEach(tab => tab.classList.remove('active'));
+        allBtn.classList.add('active');
+      } else {
+        allBtn.classList.remove('active');
+        if (selectedGrades.has(grade)) {
+          selectedGrades.delete(grade);
+          btnEl.classList.remove('active');
+        } else {
+          selectedGrades.add(grade);
+          btnEl.classList.add('active');
+        }
+        // 아무것도 선택되지 않으면 자동으로 '전체 등급' 활성화
+        if (selectedGrades.size === 0) {
+          allBtn.classList.add('active');
+        }
+      }
+      renderSnackList();
+    }
+
+    // 목록에서 간식 클릭 시 분석 탭으로 이동하며 바로 분석
+    function pickFromList(name) {
+      switchMainTab('analyze');
+      quickPick(name);
+    }
+
+    // 필터 및 정렬 조건에 맞게 목록 렌더링
+    function renderSnackList() {
+      const sortType = document.getElementById('sortSelect').value;
+      const container = document.getElementById('snackListContainer');
+
+      let filtered = selectedCategories.size === 0
+        ? [...snackData]
+        : snackData.filter(item => selectedCategories.has(item.category));
+
+      // [추가 4] 등급 필터 적용 (중복 선택 가능)
+      if (selectedGrades.size > 0) {
+        filtered = filtered.filter(item => {
+          const score = calcScore(item);
+          const gradeText = score === 0 ? '높음' : score === 1 ? '중간' : '주의';
+          return selectedGrades.has(gradeText);
+        });
+      }
+
+      if (sortType === 'name') {
+        filtered.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      } else if (sortType === 'sugar-asc') {
+        filtered.sort((a, b) => a.sugar - b.sugar);
+      } else if (sortType === 'sugar-desc') {
+        filtered.sort((a, b) => b.sugar - a.sugar);
+      } else if (sortType === 'sodium-asc') {
+        filtered.sort((a, b) => a.sodium - b.sodium);
+      } else if (sortType === 'satfat-asc') {
+        filtered.sort((a, b) => a.sat_fat - b.sat_fat);
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const score = calcScore(item);
+        const gradeText = score === 0 ? '높음' : score === 1 ? '중간' : '주의';
+        const gradeClass = score === 0 ? 'high' : score === 1 ? 'mid' : 'low';
+        return `
+          <div class="snack-list-item" onclick="pickFromList('${item.name.replace(/'/g, "\\'")}')">
+            <div class="list-item-info">
+              <div class="list-item-name">${item.name}</div>
+              <div class="list-item-meta">${item.category} · 당류 ${item.sugar}g · 나트륨 ${item.sodium}mg · 포화지방 ${item.sat_fat}g</div>
+            </div>
+            <span class="list-item-grade ${gradeClass}">${gradeText}</span>
+          </div>
+        `;
+      }).join('');
+
+      // [추가 9] 막대그래프 뷰 렌더링
+      const chartContainer = document.getElementById('snackChartContainer');
+      const threshold = currentChartMetric === 'sugar' ? 20 : currentChartMetric === 'sodium' ? 400 : 3;
+      const unit = currentChartMetric === 'sodium' ? 'mg' : 'g';
+      const maxVal = Math.max(threshold * 2, ...filtered.map(i => i[currentChartMetric]), 1);
+
+      chartContainer.innerHTML = filtered.map(item => {
+        const val = item[currentChartMetric];
+        const percent = Math.min((val / maxVal) * 100, 100);
+        const thresholdPercent = (threshold / maxVal) * 100;
+        const barClass = val >= threshold ? 'warn' : 'safe';
+        return `
+          <div class="list-chart-row" onclick="pickFromList('${item.name.replace(/'/g, "\\'")}')">
+            <div class="list-chart-header">
+              <span>${item.name}</span>
+              <span style="color: ${val >= threshold ? '#ec4899' : '#16a34a'};">${val}${unit}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill ${barClass}" style="width: ${percent}%;"></div>
+              <div class="bar-threshold" style="left: ${thresholdPercent}%;" title="기준 ${threshold}${unit}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스쿨 메이트</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 깔끔한 한글 폰트 (Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 아이콘용 Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f4f6f4;
+            min-height: 100vh;
+        }
+        /* 부드러운 탭 전환 애니메이션 */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="text-slate-700 antialiased p-4 md:p-8 flex justify-center items-start">
+
+    <!-- 메인 앱 컨테이너 -->
+    <div class="w-full max-w-2xl bg-white rounded-[2rem] shadow-sm border border-slate-200/70 overflow-hidden">
+        
+        <!-- 헤더 영역 -->
+        <header class="px-6 pt-6 pb-5 border-b border-slate-100">
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="text-emerald-600/80 text-xs font-medium mb-1">
+                        오늘도 무리하지 말고 천천히
+                    </p>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-800">스쿨 메이트</h1>
+                </div>
+                <div class="bg-emerald-50/70 px-3.5 py-2 rounded-2xl text-right border border-emerald-100/60">
+                    <p id="current-date" class="text-[11px] font-medium text-emerald-700/80">12월 20일</p>
+                    <p id="current-day" class="text-xs font-bold text-emerald-800">일요일</p>
+                </div>
+            </div>
+
+            <!-- 상단 한마디 배너 -->
+            <div class="mt-4 bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
+                <p id="quote-text" class="text-xs sm:text-sm text-slate-600 font-medium leading-snug">
+                    오늘 할 것만 딱 끝내고 편하게 쉬자.
+                </p>
+                <button onclick="changeQuote()" class="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition active:scale-95 shrink-0" title="다른 문구 보기">
+                    <i class="fa-solid fa-rotate-right text-xs"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- 네비게이션 탭 -->
+        <nav class="flex justify-around p-2.5 bg-slate-50/50 border-b border-slate-100 gap-1.5">
+            <button onclick="switchTab('todo')" id="tab-todo" class="tab-btn flex-1 py-2.5 px-2 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm">
+                <i class="fa-solid fa-check text-xs"></i> <span>할 일</span>
+            </button>
+            <button onclick="switchTab('timer')" id="tab-timer" class="tab-btn flex-1 py-2.5 px-2 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-1.5 text-slate-500 hover:bg-slate-200/60">
+                <i class="fa-regular fa-clock text-xs"></i> <span>타이머</span>
+            </button>
+            <button onclick="switchTab('dday')" id="tab-dday" class="tab-btn flex-1 py-2.5 px-2 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-1.5 text-slate-500 hover:bg-slate-200/60">
+                <i class="fa-regular fa-calendar text-xs"></i> <span>디데이</span>
+            </button>
+            <button onclick="switchTab('fun')" id="tab-fun" class="tab-btn flex-1 py-2.5 px-2 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-1.5 text-slate-500 hover:bg-slate-200/60">
+                <i class="fa-solid fa-mug-hot text-xs"></i> <span>간식</span>
+            </button>
+        </nav>
+
+        <!-- 콘텐츠 영역 -->
+        <main class="p-5 sm:p-6 min-h-[400px]">
+
+            <!-- 1. 오늘의 할 일 (숙제 / 준비물) 탭 -->
+            <section id="section-todo" class="fade-in">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-base font-bold text-slate-800">
+                        숙제 & 준비물
+                    </h2>
+                    <span id="todo-count" class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full">0개 남음</span>
+                </div>
+
+                <!-- 할 일 입력 폼 -->
+                <form onsubmit="addTodo(event)" class="flex gap-2 mb-5">
+                    <input type="text" id="todo-input" placeholder="할 일이나 준비물 편하게 적어줘" 
+                        class="flex-1 bg-slate-50 border border-slate-200/80 focus:border-emerald-400 focus:bg-white rounded-2xl px-4 py-3 text-sm outline-none transition">
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-5 py-3 rounded-2xl shadow-sm transition active:scale-95 shrink-0">
+                        추가
+                    </button>
+                </form>
+
+                <!-- 할 일 목록 -->
+                <ul id="todo-list" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
+                    <!-- JS로 항목들이 추가됨 -->
+                </ul>
+            </section>
+
+            <!-- 2. 집중 공부 타이머 탭 -->
+            <section id="section-timer" class="hidden fade-in text-center py-4">
+                <h2 class="text-base font-bold text-slate-800 mb-1">
+                    공부 타이머
+                </h2>
+                <p class="text-xs text-slate-400 mb-6">25분 공부하고 5분 쉬는 뽀모도로 방식</p>
+
+                <!-- 원형 타이머 디스플레이 -->
+                <div class="w-56 h-56 sm:w-60 sm:h-60 mx-auto rounded-full bg-emerald-50/40 border-4 border-emerald-100 flex flex-col items-center justify-center relative mb-6">
+                    <span id="timer-mode" class="text-[11px] font-bold text-emerald-700 bg-white border border-emerald-100 px-3.5 py-1 rounded-full mb-2">집중 모드</span>
+                    <div id="timer-display" class="text-5xl font-bold text-slate-800 tabular-nums tracking-tight">25:00</div>
+                </div>
+
+                <!-- 모드 선택 버튼 -->
+                <div class="flex justify-center gap-2 mb-6">
+                    <button onclick="setTimerMode(25, '집중 모드')" class="text-xs font-semibold px-4 py-2 rounded-2xl bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition">25분</button>
+                    <button onclick="setTimerMode(50, '집중 모드')" class="text-xs font-semibold px-4 py-2 rounded-2xl bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition">50분</button>
+                    <button onclick="setTimerMode(5, '휴식 모드')" class="text-xs font-semibold px-4 py-2 rounded-2xl bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition">5분 휴식</button>
+                </div>
+
+                <!-- 컨트롤 버튼 -->
+                <div class="flex justify-center gap-2.5">
+                    <button id="timer-start-btn" onclick="toggleTimer()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-7 py-3 rounded-2xl shadow-sm transition active:scale-95 flex items-center gap-2">
+                        <i class="fa-solid fa-play text-xs"></i> 시작
+                    </button>
+                    <button onclick="resetTimer()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold px-4 py-3 rounded-2xl transition active:scale-95">
+                        <i class="fa-solid fa-rotate-left text-sm"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3. 디데이 (D-Day) 카운터 탭 -->
+            <section id="section-dday" class="hidden fade-in">
+                <h2 class="text-base font-bold text-slate-800 mb-4">
+                    다가오는 날
+                </h2>
+
+                <!-- 디데이 추가 폼 -->
+                <form onsubmit="addDday(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-5">
+                    <input type="text" id="dday-title" placeholder="일정 이름" 
+                        class="bg-slate-50 border border-slate-200/80 focus:border-emerald-400 focus:bg-white rounded-2xl px-4 py-2.5 text-sm outline-none">
+                    <input type="date" id="dday-date" 
+                        class="bg-slate-50 border border-slate-200/80 focus:border-emerald-400 focus:bg-white rounded-2xl px-4 py-2.5 text-sm outline-none text-slate-600">
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-2xl shadow-sm transition active:scale-95">
+                        추가
+                    </button>
+                </form>
+
+                <!-- 디데이 카드 목록 -->
+                <div id="dday-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[280px] overflow-y-auto pr-1">
+                    <!-- JS로 카드가 추가됨 -->
+                </div>
+            </section>
+
+            <!-- 4. 쉬는 시간 (간식 추천) 탭 -->
+            <section id="section-fun" class="hidden fade-in text-center py-4">
+                <h2 class="text-base font-bold text-slate-800 mb-1">
+                    오늘 뭐 먹지
+                </h2>
+                <p class="text-xs text-slate-400 mb-6">편의점 갈 때 고민되면 하나 뽑아봐</p>
+
+                <div class="bg-emerald-50/40 border border-emerald-100 rounded-3xl p-8 mb-6">
+                    <div id="snack-emoji" class="text-5xl mb-3">🍜</div>
+                    <h3 id="snack-name" class="text-xl font-bold text-slate-800 mb-1">불닭볶음면 + 삼각김밥</h3>
+                    <p id="snack-desc" class="text-xs sm:text-sm text-slate-500">스트레스 받을 때 무난하게 최고인 조합</p>
+                </div>
+
+                <button onclick="pickRandomSnack()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-7 py-3 rounded-2xl shadow-sm transition active:scale-95 inline-flex items-center gap-2">
+                    <i class="fa-solid fa-shuffle text-xs"></i> 다시 뽑기
+                </button>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- 커스텀 알림 토스트 (alert 대체) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs sm:text-sm font-medium px-5 py-3 rounded-2xl shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-50">
+        알림 메시지
+    </div>
+
+    <script>
+        // --- 1. 초기화 및 날짜 표시 ---
+        const days = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+        const now = new Date();
+        document.getElementById('current-date').textContent = `${now.getMonth() + 1}월 ${now.getDate()}일`;
+        document.getElementById('current-day').textContent = days[now.getDay()];
+
+        // 담백하고 부드러운 한마디 목록
+        const quotes = [
+            "오늘 할 것만 딱 끝내고 편하게 쉬자.",
+            "딱 10분만 집중해 보면 생각보다 할 만함.",
+            "지금 틀린 건 시험 때 안 틀리면 되니까 괜찮아.",
+            "물 한 잔 마시고 잠깐 기지개 켜고 하자.",
+            "조금만 더 하면 오늘도 끝이야."
+        ];
+
+        function changeQuote() {
+            const randomIdx = Math.floor(Math.random() * quotes.length);
+            document.getElementById('quote-text').textContent = quotes[randomIdx];
+        }
+
+        // 커스텀 토스트 메시지 함수 (alert 대신 사용)
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2500);
+        }
+
+        // --- 2. 탭 전환 기능 ---
+        function switchTab(tabName) {
+            const sections = ['todo', 'timer', 'dday', 'fun'];
+            sections.forEach(sec => {
+                document.getElementById(`section-${sec}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${sec}`);
+                btn.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
+                btn.classList.add('text-slate-500', 'hover:bg-slate-200/60');
+            });
+
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('text-slate-500', 'hover:bg-slate-200/60');
+            activeBtn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
+        }
+
+        // --- 3. 오늘의 할 일 (LocalStorage 저장 유지) ---
+        let todos = JSON.parse(localStorage.getItem('schoolmate_todos')) || [
+            { id: 1, text: '영어 단어 20개 외우기', done: false },
+            { id: 2, text: '체육복 세탁해서 가방에 넣기', done: true }
+        ];
+
+        function renderTodos() {
+            const list = document.getElementById('todo-list');
+            list.innerHTML = '';
+            let remaining = 0;
+
+            todos.forEach(todo => {
+                if (!todo.done) remaining++;
+                const li = document.createElement('li');
+                li.className = `flex items-center justify-between p-3.5 rounded-2xl border transition ${
+                    todo.done ? 'bg-slate-50/70 border-slate-100 opacity-60' : 'bg-white border-slate-200/80 hover:border-emerald-200'
+                }`;
+                li.innerHTML = `
+                    <div class="flex items-center gap-3 flex-1 cursor-pointer" onclick="toggleTodo(${todo.id})">
+                        <div class="w-5 h-5 rounded-lg border flex items-center justify-center transition ${
+                            todo.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300'
+                        }">
+                            ${todo.done ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+                        </div>
+                        <span class="text-sm font-medium ${todo.done ? 'line-through text-slate-400' : 'text-slate-700'}">${todo.text}</span>
+                    </div>
+                    <button onclick="deleteTodo(${todo.id})" class="text-slate-300 hover:text-slate-500 p-1 rounded-lg transition">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                `;
+                list.appendChild(li);
+            });
+
+            document.getElementById('todo-count').textContent = `${remaining}개 남음`;
+            localStorage.setItem('schoolmate_todos', JSON.stringify(todos));
+        }
+
+        function addTodo(e) {
+            e.preventDefault();
+            const input = document.getElementById('todo-input');
+            const text = input.value.trim();
+            if (!text) return showToast('할 일을 입력해 줘!');
+
+            todos.unshift({ id: Date.now(), text, done: false });
+            input.value = '';
+            renderTodos();
+            showToast('추가됐어! 천천히 해 보자.');
+        }
+
+        function toggleTodo(id) {
+            todos = todos.map(t => t.id === id ? { ...t, done: !t.done } : t);
+            renderTodos();
+        }
+
+        function deleteTodo(id) {
+            todos = todos.filter(t => t.id !== id);
+            renderTodos();
+        }
+
+        // --- 4. 공부 타이머 기능 ---
+        let timerSeconds = 25 * 60;
+        let initialSeconds = 25 * 60;
+        let timerInterval = null;
+
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+            const secs = String(timerSeconds % 60).padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+        }
+
+        function setTimerMode(minutes, modeName) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            initialSeconds = minutes * 60;
+            timerSeconds = initialSeconds;
+            document.getElementById('timer-mode').textContent = modeName;
+            document.getElementById('timer-start-btn').innerHTML = '<i class="fa-solid fa-play text-xs"></i> 시작';
+            updateTimerDisplay();
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-start-btn');
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                btn.innerHTML = '<i class="fa-solid fa-play text-xs"></i> 계속';
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-pause text-xs"></i> 잠깐 멈춤';
+                timerInterval = setInterval(() => {
+                    if (timerSeconds > 0) {
+                        timerSeconds--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        btn.innerHTML = '<i class="fa-solid fa-play text-xs"></i> 시작';
+                        showToast('타이머 끝! 잠깐 쉬어.');
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerSeconds = initialSeconds;
+            document.getElementById('timer-start-btn').innerHTML = '<i class="fa-solid fa-play text-xs"></i> 시작';
+            updateTimerDisplay();
+        }
+
+        // --- 5. 디데이 (D-Day) 카운터 ---
+        let ddays = JSON.parse(localStorage.getItem('schoolmate_ddays_v2')) || [
+            { id: 1, title: '겨울방학식', date: '2027-01-11' },
+            { id: 2, title: '새학기 시작', date: '2027-03-02' }
+        ];
+
+        function calculateDday(targetDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const target = new Date(targetDate);
+            target.setHours(0, 0, 0, 0);
+            const diffTime = target - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            if (diffDays === 0) return 'D-Day';
+            if (diffDays > 0) return `D-${diffDays}`;
+            return `D+${Math.abs(diffDays)}`;
+        }
+
+        function renderDdays() {
+            const list = document.getElementById('dday-list');
+            list.innerHTML = '';
+
+            ddays.forEach(item => {
+                const ddayText = calculateDday(item.date);
+                const card = document.createElement('div');
+                card.className = 'bg-white border border-slate-200/80 rounded-2xl p-4 flex items-center justify-between hover:border-emerald-200 transition';
+                card.innerHTML = `
+                    <div>
+                        <p class="text-[11px] text-slate-400 font-medium">${item.date}</p>
+                        <h3 class="text-sm font-bold text-slate-800">${item.title}</h3>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-base font-bold text-emerald-600">${ddayText}</span>
+                        <button onclick="deleteDday(${item.id})" class="text-slate-300 hover:text-slate-500 transition">
+                            <i class="fa-solid fa-xmark text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+            localStorage.setItem('schoolmate_ddays_v2', JSON.stringify(ddays));
+        }
+
+        function addDday(e) {
+            e.preventDefault();
+            const title = document.getElementById('dday-title').value.trim();
+            const date = document.getElementById('dday-date').value;
+            if (!title || !date) return showToast('제목이랑 날짜를 다 적어줘!');
+
+            ddays.push({ id: Date.now(), title, date });
+            document.getElementById('dday-title').value = '';
+            document.getElementById('dday-date').value = '';
+            renderDdays();
+            showToast('디데이 추가 완료!');
+        }
+
+        function deleteDday(id) {
+            ddays = ddays.filter(d => d.id !== id);
+            renderDdays();
+        }
+
+        // --- 6. 쉬는 시간 간식 추천 ---
+        const snacks = [
+            { emoji: '🍜', name: '불닭볶음면 + 삼각김밥', desc: '스트레스 받을 때 무난하게 최고인 조합' },
+            { emoji: '🍦', name: '월드콘 / 붕어싸만코', desc: '달달하고 시원하게 당 충전하기 좋음' },
+            { emoji: '🥟', name: '편의점 핫바 + 쿨피스', desc: '학원 가기 전 출출할 때 딱 좋음' },
+            { emoji: '🍫', name: '가나 초콜릿 + 바나나우유', desc: '집중력 떨어질 때 잠 깨기 좋음' },
+            { emoji: '🍿', name: '포카칩 + 탄산수', desc: '바삭하게 씹으면서 쉬기 딱임' }
+        ];
+
+        function pickRandomSnack() {
+            const pick = snacks[Math.floor(Math.random() * snacks.length)];
+            document.getElementById('snack-emoji').textContent = pick.emoji;
+            document.getElementById('snack-name').textContent = pick.name;
+            document.getElementById('snack-desc').textContent = pick.desc;
+        }
+
+        // 초기 렌더링 실행
+        renderTodos();
+        renderDdays();
+    </script>
+</body>
+</html>

@@ -117,37 +117,36 @@
             <ellipse cx="100" cy="108" rx="58" ry="60" fill="#A9D6F5"/>
             <!-- 얼굴 -->
             <path d="M58 92 C58 64 90 58 100 66 C110 58 142 64 142 92 C142 116 124 128 100 128 C76 128 58 116 58 92 Z" fill="#FFF7E8"/>
-            <!-- 눈 -->
-            <circle cx="81" cy="92" r="7.5" fill="#3D2C2E"/>
-            <circle cx="78.5" cy="89.5" r="2.5" fill="#FFFFFF"/>
-            <circle cx="119" cy="92" r="7.5" fill="#3D2C2E"/>
-            <circle cx="116.5" cy="89.5" r="2.5" fill="#FFFFFF"/>
-            <!-- 볼터치 -->
-            <ellipse cx="69" cy="103" rx="8" ry="5" fill="#FFABAB" opacity="0.7"/>
-            <ellipse cx="131" cy="103" rx="8" ry="5" fill="#FFABAB" opacity="0.7"/>
-            <!-- 코 & 입 -->
-            <ellipse cx="100" cy="98" rx="4" ry="2.8" fill="#5A4644"/>
-            <path d="M91 104 Q100 112 109 104" stroke="#5A4644" stroke-width="3" stroke-linecap="round" fill="none"/>
-            <!-- 셔츠 소매 -->
-            <ellipse cx="52" cy="112" rx="14" ry="18" fill="#FFFFFF"/>
-            <!-- 앞치마 -->
-            <path d="M56 118 L144 118 L140 162 C118 172 82 172 60 162 Z" fill="#1F3B63"/>
-            <!-- 앞치마 끈 -->
-            <path d="M46 104 Q60 122 72 122" stroke="#1F3B63" stroke-width="6" fill="none" stroke-linecap="round"/>
-            <path d="M154 104 Q140 122 128 122" stroke="#1F3B63" stroke-width="6" fill="none" stroke-linecap="round"/>
-            <!-- 앞치마 글씨 -->
-            <text x="100" y="140" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800" font-family="sans-serif">포포</text>
-            <text x="100" y="157" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800" font-family="sans-serif">편의점</text>
-            <!-- 앞치마 배지 -->
-            <circle cx="132" cy="116" r="10" fill="#FFF7E8" stroke="#2D5DA1" stroke-width="2"/>
-            <path d="M126 115 L132 109 L138 115" stroke="#2D5DA1" stroke-width="2" fill="none" stroke-linejoin="round"/>
-            <path d="M128 117 Q132 121 136 117" stroke="#2D5DA1" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-            <!-- 오른팔 + 과자 봉지 -->
-            <g transform="translate(46, 114) rotate(-14)">
-              <rect x="0" y="0" width="24" height="32" rx="4" fill="#FFA726" stroke="#E65100" stroke-width="1.5"/>
-              <circle cx="12" cy="16" r="6" fill="#FFE082"/>
+            <!-- 포포 표정 그룹 (기본: 웃는 얼굴) -->
+            <g id="popoFace">
+              <!-- 눈 -->
+              <circle cx="81" cy="92" r="7.5" fill="#3D2C2E"/>
+              <circle cx="78.5" cy="89.5" r="2.5" fill="#FFFFFF"/>
+              <circle cx="119" cy="92" r="7.5" fill="#3D2C2E"/>
+              <circle cx="116.5" cy="89.5" r="2.5" fill="#FFFFFF"/>
+              <!-- 볼터치 -->
+              <ellipse cx="69" cy="103" rx="8" ry="5" fill="#FFABAB" opacity="0.7"/>
+              <ellipse cx="131" cy="103" rx="8" ry="5" fill="#FFABAB" opacity="0.7"/>
+              <!-- 코 & 입 -->
+              <ellipse cx="100" cy="98" rx="4" ry="2.8" fill="#5A4644"/>
+              <path d="M91 104 Q100 112 109 104" stroke="#5A4644" stroke-width="3" stroke-linecap="round" fill="none"/>
             </g>
-            <ellipse cx="46" cy="134" rx="14" ry="10" fill="#F9EBD7"/>
+            <!-- 셔츠 소매 -->
+            <path d="M52 104 Q40 120 50 134 L66 122 Z" fill="#FFFFFF"/>
+            <path d="M148 104 Q160 120 150 134 L134 122 Z" fill="#FFFFFF"/>
+            <!-- 짙은 남색 앞치마 -->
+            <path d="M62 114 Q100 126 138 114 L144 156 Q100 174 56 156 Z" fill="#23395D"/>
+            <path d="M62 114 L58 104 L68 106 L72 117 Z" fill="#23395D"/>
+            <path d="M138 114 L142 104 L132 106 L128 117 Z" fill="#23395D"/>
+            <!-- 앞치마 글씨 -->
+            <text x="100" y="138" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="900" font-family="sans-serif">포포</text>
+            <text x="100" y="153" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="900" font-family="sans-serif">편의점</text>
+            <!-- 오른팔 & 과자 봉지 -->
+            <path d="M52 118 Q36 130 48 142 L68 134 Z" fill="#F9EBD7"/>
+            <rect x="46" y="114" width="22" height="28" rx="4" transform="rotate(-12 57 128)" fill="#FF9F43" stroke="#E58E26" stroke-width="1.5"/>
+            <circle cx="57" cy="128" r="5" fill="#FFE082"/>
+            <!-- 앞치마 배지 -->
+            <circle cx="128" cy="126" r="8" fill="#FFE082" stroke="#FFFFFF" stroke-width="1.5"/>
           </svg>
         </div>
         <h1 class="text-2xl sm:text-[26px] font-extrabold text-[#5A3E4B] tracking-tight mb-1.5">
@@ -167,21 +166,27 @@
           <span>🔍</span> 간식 입력하기
         </h2>
 
-        <!-- 간식 이름 입력칸 + [분석] 버튼 -->
-        <div class="flex gap-2 mb-3.5">
-          <input 
-            type="text" 
-            id="snackInput" 
-            placeholder="예: 라면, 초코파이, 삼각김밥"
-            class="flex-1 min-w-0 px-4 py-3.5 text-base sm:text-[17px] bg-white border-2 border-[#FFD1DC] rounded-2xl outline-none focus:border-[#FF9AA2] transition-colors"
-            onkeydown="if(event.key === 'Enter') analyzeSnack()"
-          >
-          <button 
-            onclick="analyzeSnack()" 
-            class="px-5 py-3.5 bg-[#FFB7B2] hover:bg-[#FF9AA2] active:scale-95 text-white font-extrabold text-base sm:text-[17px] rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
-          >
-            분석
-          </button>
+        <!-- 간식 이름 입력칸 + [분석] 버튼 + 자동완성 목록 -->
+        <div class="relative mb-3.5">
+          <div class="flex gap-2">
+            <input 
+              type="text" 
+              id="snackInput" 
+              autocomplete="off"
+              placeholder="예: 라면, 초코파이, 삼각김밥"
+              class="flex-1 min-w-0 px-4 py-3.5 text-base sm:text-[17px] bg-white border-2 border-[#FFD1DC] rounded-2xl outline-none focus:border-[#FF9AA2] transition-colors"
+              oninput="showAutocomplete(this.value)"
+              onkeydown="if(event.key === 'Enter') { hideAutocomplete(); analyzeSnack(); }"
+            >
+            <button 
+              onclick="hideAutocomplete(); analyzeSnack();" 
+              class="px-5 py-3.5 bg-[#FFB7B2] hover:bg-[#FF9AA2] active:scale-95 text-white font-extrabold text-base sm:text-[17px] rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            >
+              분석
+            </button>
+          </div>
+          <!-- 자동완성 드롭다운 목록 -->
+          <div id="autocompleteList" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border-2 border-[#FFD1DC] rounded-2xl shadow-lg max-h-52 overflow-y-auto z-30"></div>
         </div>
 
         <!-- 간식 자동 이미지(왼쪽) + 5단계 영양 온도계(오른쪽) 나란히 배치 -->
@@ -256,13 +261,28 @@
       <!-- 3. 결과 영역 (분석 버튼 클릭 시 표시) -->
       <section id="resultSection" class="hidden flex-col gap-4">
         
+        <!-- 결과 화면 상단: 학습용 참고 정보 문구 -->
+        <div class="text-center animate-fade-in-up">
+          <span class="inline-block bg-slate-100 text-slate-600 text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full border border-slate-200">
+            ℹ️ 학습용 참고 정보 (입력값은 어디에도 저장되지 않습니다)
+          </span>
+        </div>
+
         <!-- 간식 이름과 등급을 크게 보여주는 등급 박스 (등급별 배경색 자동 변경) -->
         <div id="gradeBox" class="bg-white border-[3px] border-[#FFD1DC] rounded-[20px] p-5 text-center animate-fade-in-up shadow-xs transition-colors duration-300">
           <div id="resultSnackName" class="text-2xl font-extrabold text-[#5A3E4B] mb-1">간식 이름</div>
-          <div id="resultGrade" class="text-3xl font-black my-1.5">등급</div>
+          <div id="resultGrade" class="text-2xl sm:text-3xl font-black my-2 leading-tight">등급</div>
           <div id="resultScoreDesc" class="text-sm sm:text-[15px] font-medium text-gray-600 mt-1"></div>
           <!-- 추가된 등급별 칭찬 / 대체 간식 추천 문구 -->
           <div id="gradeAdvice" class="mt-3 text-sm sm:text-[15px] font-bold leading-relaxed rounded-xl p-3 bg-white/80"></div>
+          <!-- 장바구니 담기 버튼 -->
+          <button 
+            id="addToCartBtn" 
+            onclick="addCurrentToCart()" 
+            class="hidden mt-3 w-full py-2.5 bg-white/95 hover:bg-white active:scale-[0.98] text-[#5C5470] font-extrabold text-sm sm:text-[15px] rounded-xl border-2 border-[#E6E6FA] shadow-xs transition-all cursor-pointer"
+          >
+            🛒 이 간식 장바구니에 담기
+          </button>
         </div>
 
         <!-- 음식의 성분(영양소): 연두색 파스텔 카드 (2x2 그리드) -->
@@ -295,6 +315,28 @@
         <h3 id="comboText" class="text-lg sm:text-[21px] font-extrabold text-[#4A3B5C] leading-snug">
           간식을 입력하고 [분석] 버튼을 눌러주세요!
         </h3>
+      </section>
+
+      <!-- 4-1. 나만의 매점 장바구니 영역 -->
+      <section id="cartSection" class="bg-[#F8FAFC] border-2 border-[#CBD5E1] rounded-[22px] p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-lg sm:text-[19px] font-bold text-[#475569] flex items-center gap-1.5">
+            <span>🛒</span> 나만의 매점 장바구니
+            <span id="cartCount" class="text-xs font-extrabold bg-[#E2E8F0] text-[#475569] px-2 py-0.5 rounded-full">0</span>
+          </h2>
+          <button onclick="clearCart()" class="text-xs font-bold text-slate-400 hover:text-rose-500 transition-colors cursor-pointer">
+            비우기
+          </button>
+        </div>
+
+        <div id="cartItems" class="flex flex-wrap gap-2 text-sm text-slate-500 mb-3">
+          <span class="w-full text-center py-2">분석한 간식을 담아 총 영양소를 계산해 보세요!</span>
+        </div>
+
+        <div id="cartSummary" class="hidden border-t-2 border-dashed border-slate-200 pt-3">
+          <div id="cartTotals" class="grid grid-cols-2 gap-2 text-center mb-2.5"></div>
+          <div id="cartAdvice" class="text-xs sm:text-sm font-bold text-[#4A3B5C] bg-white p-2.5 rounded-xl border border-slate-200 leading-relaxed"></div>
+        </div>
       </section>
 
       <!-- 5. 맨 아래 안내 문구 -->
@@ -475,6 +517,192 @@
       };
     });
 
+    // 현재 분석된 간식 및 장바구니 상태 (저장하지 않고 메모리에만 임시 유지)
+    let currentAnalyzedItem = null;
+    let cart = [];
+
+    /**
+     * 포포 표정 업데이트 함수
+     * mood: 'happy' (기본/높음), 'think' (중간), 'worry' (균형을 맞추면 좋아요), 'question' (데이터 없음)
+     */
+    function updatePopoMood(mood) {
+      const face = document.getElementById('popoFace');
+      if (!face) return;
+
+      if (mood === 'happy') {
+        face.innerHTML = `
+          <circle cx="81" cy="92" r="7.5" fill="#3D2C2E"/>
+          <circle cx="78.5" cy="89.5" r="2.5" fill="#FFFFFF"/>
+          <circle cx="119" cy="92" r="7.5" fill="#3D2C2E"/>
+          <circle cx="116.5" cy="89.5" r="2.5" fill="#FFFFFF"/>
+          <ellipse cx="69" cy="103" rx="8.5" ry="5.5" fill="#FF9AA2" opacity="0.8"/>
+          <ellipse cx="131" cy="103" rx="8.5" ry="5.5" fill="#FF9AA2" opacity="0.8"/>
+          <ellipse cx="100" cy="98" rx="4" ry="2.8" fill="#5A4644"/>
+          <path d="M89 103 Q100 115 111 103" stroke="#5A4644" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+        `;
+      } else if (mood === 'think') {
+        face.innerHTML = `
+          <circle cx="81" cy="92" r="7" fill="#3D2C2E"/>
+          <circle cx="79" cy="90" r="2" fill="#FFFFFF"/>
+          <path d="M112 91 Q119 86 126 91" stroke="#3D2C2E" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+          <ellipse cx="69" cy="103" rx="7.5" ry="4.5" fill="#FFABAB" opacity="0.6"/>
+          <ellipse cx="131" cy="103" rx="7.5" ry="4.5" fill="#FFABAB" opacity="0.6"/>
+          <ellipse cx="100" cy="98" rx="4" ry="2.8" fill="#5A4644"/>
+          <path d="M93 107 Q100 105 107 107" stroke="#5A4644" stroke-width="3" stroke-linecap="round" fill="none"/>
+        `;
+      } else if (mood === 'worry') {
+        face.innerHTML = `
+          <path d="M74 92 L86 88" stroke="#3D2C2E" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M126 92 L114 88" stroke="#3D2C2E" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="81" cy="95" r="6" fill="#3D2C2E"/>
+          <circle cx="119" cy="95" r="6" fill="#3D2C2E"/>
+          <ellipse cx="69" cy="104" rx="7" ry="4.5" fill="#FFABAB" opacity="0.5"/>
+          <ellipse cx="131" cy="104" rx="7" ry="4.5" fill="#FFABAB" opacity="0.5"/>
+          <ellipse cx="100" cy="99" rx="3.8" ry="2.5" fill="#5A4644"/>
+          <path d="M92 109 Q100 103 108 109" stroke="#5A4644" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M138 78 Q144 88 138 92 Q132 88 138 78 Z" fill="#60A5FA"/>
+        `;
+      } else {
+        face.innerHTML = `
+          <circle cx="81" cy="92" r="6.5" fill="#3D2C2E"/>
+          <circle cx="119" cy="92" r="6.5" fill="#3D2C2E"/>
+          <ellipse cx="100" cy="98" rx="4" ry="2.8" fill="#5A4644"/>
+          <circle cx="100" cy="107" r="3.5" stroke="#5A4644" stroke-width="2.5" fill="none"/>
+        `;
+      }
+    }
+
+    /**
+     * 자동완성 드롭다운 표시 함수
+     */
+    function showAutocomplete(query) {
+      const listEl = document.getElementById('autocompleteList');
+      const trimmed = query.trim();
+
+      if (!trimmed) {
+        hideAutocomplete();
+        return;
+      }
+
+      const matches = snackData
+        .filter(item => item.name.toLowerCase().includes(trimmed.toLowerCase()))
+        .slice(0, 8);
+
+      if (matches.length === 0) {
+        listEl.innerHTML = `<div class="px-4 py-3 text-sm font-semibold text-slate-400">일치하는 간식이 없어요</div>`;
+        listEl.classList.remove('hidden');
+        return;
+      }
+
+      listEl.innerHTML = matches.map(item => `
+        <button 
+          type="button" 
+          onclick="selectFromAutocomplete('${item.name.replace(/'/g, "\\'")}')"
+          class="w-full text-left px-4 py-2.5 hover:bg-[#FFF5F7] active:bg-[#FFE4E6] flex items-center justify-between border-b border-slate-100 last:border-b-0 transition-colors cursor-pointer"
+        >
+          <span class="font-bold text-[#4A3B5C] text-sm sm:text-base">${item.emoji} ${item.name}</span>
+          <span class="text-xs font-semibold text-slate-400">${item.category}</span>
+        </button>
+      `).join('');
+      listEl.classList.remove('hidden');
+    }
+
+    function hideAutocomplete() {
+      const listEl = document.getElementById('autocompleteList');
+      if (listEl) listEl.classList.add('hidden');
+    }
+
+    function selectFromAutocomplete(name) {
+      document.getElementById('snackInput').value = name;
+      hideAutocomplete();
+      analyzeSnack();
+    }
+
+    // 바깥 영역 클릭 시 자동완성 닫기
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#snackInput') && !e.target.closest('#autocompleteList')) {
+        hideAutocomplete();
+      }
+    });
+
+    /**
+     * 장바구니에 현재 간식 추가
+     */
+    function addCurrentToCart() {
+      if (!currentAnalyzedItem) return;
+      cart.push(currentAnalyzedItem);
+      renderCart();
+      showMessage(`🛒 '${currentAnalyzedItem.name}'을(를) 장바구니에 담았어요!`);
+    }
+
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function renderCart() {
+      const countEl = document.getElementById('cartCount');
+      const itemsEl = document.getElementById('cartItems');
+      const summaryEl = document.getElementById('cartSummary');
+      const totalsEl = document.getElementById('cartTotals');
+      const adviceEl = document.getElementById('cartAdvice');
+
+      countEl.innerText = cart.length;
+
+      if (cart.length === 0) {
+        itemsEl.innerHTML = `<span class="w-full text-center py-2">분석한 간식을 담아 총 영양소를 계산해 보세요!</span>`;
+        summaryEl.classList.add('hidden');
+        return;
+      }
+
+      itemsEl.innerHTML = cart.map((item, idx) => `
+        <span class="inline-flex items-center gap-1.5 bg-white border border-slate-200 text-[#475569] font-bold px-3 py-1.5 rounded-full shadow-xs">
+          <span>${item.emoji} ${item.name}</span>
+          <button onclick="removeFromCart(${idx})" class="text-slate-400 hover:text-rose-500 font-black cursor-pointer" aria-label="삭제">×</button>
+        </span>
+      `).join('');
+
+      const sumSugar = cart.reduce((acc, i) => acc + i.sugar, 0);
+      const sumSodium = cart.reduce((acc, i) => acc + i.sodium, 0);
+      const sumSatFat = cart.reduce((acc, i) => acc + i.satFat, 0);
+      const sumProtein = cart.reduce((acc, i) => acc + i.protein, 0);
+
+      totalsEl.innerHTML = `
+        <div class="bg-white p-2 rounded-xl border border-slate-200">
+          <span class="block text-[11px] font-semibold text-slate-500">총 당류</span>
+          <strong class="text-sm sm:text-base text-[#334155]">${sumSugar.toFixed(1)}g</strong>
+        </div>
+        <div class="bg-white p-2 rounded-xl border border-slate-200">
+          <span class="block text-[11px] font-semibold text-slate-500">총 나트륨</span>
+          <strong class="text-sm sm:text-base text-[#334155]">${Math.round(sumSodium)}mg</strong>
+        </div>
+        <div class="bg-white p-2 rounded-xl border border-slate-200">
+          <span class="block text-[11px] font-semibold text-slate-500">총 포화지방</span>
+          <strong class="text-sm sm:text-base text-[#334155]">${sumSatFat.toFixed(1)}g</strong>
+        </div>
+        <div class="bg-white p-2 rounded-xl border border-slate-200">
+          <span class="block text-[11px] font-semibold text-slate-500">총 단백질</span>
+          <strong class="text-sm sm:text-base text-[#334155]">${sumProtein.toFixed(1)}g</strong>
+        </div>
+      `;
+
+      let adviceMsg = "👍 포포: 장바구니 조합이 꽤 괜찮아! 물도 챙겨 마시면 완벽해!";
+      if (sumSodium >= 1200) {
+        adviceMsg = "💦 포포: 나트륨 합계가 꽤 높아! 국물은 남기고 시원한 물이나 우유를 같이 마시자!";
+      } else if (sumSugar >= 35) {
+        adviceMsg = "🍬 포포: 달콤한 간식이 많이 담겼어! 다음 간식은 담백한 견과류나 우유 어때?";
+      } else if (sumSatFat >= 10) {
+        adviceMsg = "🥛 포포: 포화지방이 조금 높네! 과일이나 플레인 요거트랑 균형을 맞춰봐!";
+      }
+      adviceEl.innerText = adviceMsg;
+      summaryEl.classList.remove('hidden');
+    }
+
     /**
      * 간식 이미지 카드(이모지 + 이름 + 파스텔 배경) 업데이트 함수
      */
@@ -582,9 +810,11 @@
       const pairBox = document.getElementById('pairBox');
       const comboBanner = document.getElementById('comboBanner');
       const comboText = document.getElementById('comboText');
+      const addToCartBtn = document.getElementById('addToCartBtn');
 
       // 1. 데이터에서 이름이 정확히 같은 줄 찾기
       const found = snackData.find(item => item.name === input);
+      currentAnalyzedItem = found || null;
 
       // 결과 섹션 표시
       resultSection.classList.remove('hidden');
@@ -595,6 +825,8 @@
         pageBody.style.backgroundColor = '#F1F5F9';
         updatePhotoBox(null, input);
         updateThermometer(0, '데이터 없음', '#CBD5E1');
+        updatePopoMood('question');
+        addToCartBtn.classList.add('hidden');
         gradeBox.className = "bg-slate-50 border-[3px] border-slate-300 rounded-[20px] p-5 text-center animate-fade-in-up shadow-xs transition-colors duration-300";
         resultSnackName.innerText = input;
         resultGrade.innerText = "데이터에 없는 간식";
@@ -613,9 +845,10 @@
       updatePhotoBox(found);
       gradeAdvice.classList.remove('hidden');
       comboBanner.classList.remove('hidden');
+      addToCartBtn.classList.remove('hidden');
 
-      // 2. 규칙으로 점수 계산 및 등급/온도계 5단계 정하기
-      // 당류 20g 이상, 나트륨 400mg 이상, 포화지방 3g 이상일 때마다 각각 1점
+      // 2. 규칙으로 점수 계산 및 등급 정하기
+      // 당류 20g↑, 나트륨 400mg↑, 포화지방 3g↑ 각각 1점
       let score = 0;
       const details = [];
 
@@ -669,6 +902,7 @@
       if (score === 0) {
         // [추가 1] '높음'이면 초록 배경과 칭찬 문구
         pageBody.style.backgroundColor = '#E8F5E9';
+        updatePopoMood('happy');
         gradeBox.className = "bg-[#DCFCE7] border-[3px] border-[#86EFAC] rounded-[20px] p-5 text-center animate-fade-in-up shadow-xs transition-colors duration-300";
         gradeText = "등급: 높음";
         gradeColorClass = "text-emerald-700";
@@ -677,6 +911,7 @@
       } else if (score === 1) {
         // [추가 2] '중간'이면 보라 배경, 같은 종류에서 당류가 더 낮은 간식 1개 추천
         pageBody.style.backgroundColor = '#F3E8FF';
+        updatePopoMood('think');
         gradeBox.className = "bg-[#F3E8FF] border-[3px] border-[#D8B4FE] rounded-[20px] p-5 text-center animate-fade-in-up shadow-xs transition-colors duration-300";
         gradeText = "등급: 중간";
         gradeColorClass = "text-purple-700";
@@ -693,10 +928,11 @@
           gradeAdvice.innerText = `💜 포포: 같은 종류(${found.category})에서 당류가 가장 낮은 편이야! 물이랑 같이 맛있게 먹어봐!`;
         }
       } else {
-        // [추가 3] '낮음'이면 분홍 배경, 대체 간식 2개 추천
+        // [추가 3] '균형을 맞추면 좋아요'(기존 낮음)이면 분홍 배경, 대체 간식 2개 추천
         pageBody.style.backgroundColor = '#FCE7F3';
+        updatePopoMood('worry');
         gradeBox.className = "bg-[#FCE7F3] border-[3px] border-[#F9A8D4] rounded-[20px] p-5 text-center animate-fade-in-up shadow-xs transition-colors duration-300";
-        gradeText = "등급: 낮음";
+        gradeText = "등급: 균형을 맞추면 좋아요";
         gradeColorClass = "text-pink-700";
         gradeAdvice.className = "mt-3 text-sm sm:text-[15px] font-bold leading-relaxed rounded-xl p-3 bg-white/85 text-pink-900";
 
@@ -714,10 +950,10 @@
         gradeAdvice.innerText = `💗 포포: 이건 조금 아쉬워! 대신 이런 간식은 어때? 포포의 추천: ${altNames}`;
       }
 
-      // 간식 이름과 등급을 크게 보여 주기
+      // 간식 이름과 등급을 색뿐 아니라 글자로도 크게 보여 주기
       resultSnackName.innerText = found.name;
       resultGrade.innerText = gradeText;
-      resultGrade.className = `text-3xl font-black my-1.5 ${gradeColorClass}`;
+      resultGrade.className = `text-2xl sm:text-3xl font-black my-2 leading-tight ${gradeColorClass}`;
       resultScoreDesc.innerText = details.length > 0
         ? `총 ${score}점 (${details.join(", ")})`
         : "총 0점 (기준 초과 항목 없음)";

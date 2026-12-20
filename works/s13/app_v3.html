@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 매점 꿀조합 팩토리</title>
+  <style>
+    /* 기본 리셋 및 폰트 설정 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background-color: #e8f7ff; /* 부드러운 하늘색 배경 */
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    /* 모바일 화면 프레임 */
+    .app-container {
+      width: 100%;
+      max-width: 420px;
+      background-color: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.25);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 1. 맨 위 : 앱 이름과 한 줄 설명 */
+    header {
+      background: linear-gradient(135deg, #38bdf8, #4ade80); /* 하늘색 -> 연두색 그라데이션 */
+      color: #ffffff;
+      padding: 28px 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    header p {
+      font-size: 16px;
+      font-weight: 500;
+      opacity: 0.95;
+    }
+
+    /* 메인 콘텐츠 영역 */
+    main {
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 2. 입력 : 간식 이름 입력칸 + 분석 버튼 */
+    .input-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-section label {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0284c7;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-group input {
+      flex: 1;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: 600;
+      border: 3px solid #7dd3fc;
+      border-radius: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-group input:focus {
+      border-color: #22c55e;
+    }
+
+    .input-group button {
+      padding: 0 24px;
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      background-color: #22c55e; /* 선명한 연두색 */
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.1s, background-color 0.2s;
+      white-space: nowrap;
+    }
+
+    .input-group button:hover {
+      background-color: #16a34a;
+    }
+
+    .input-group button:active {
+      transform: scale(0.96);
+    }
+
+    /* 빠른 선택 태그 (편의 기능) */
+    .quick-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .tag-btn {
+      background-color: #e0f2fe;
+      color: #0369a1;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tag-btn:hover {
+      background-color: #bae6fd;
+    }
+
+    /* 3. 결과 : 간식 이름과 영양 등급 영역 */
+    .result-card {
+      background-color: #f0f9ff;
+      border: 3px solid #bae6fd;
+      border-radius: 22px;
+      padding: 24px 16px;
+      text-align: center;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* [추가] 등급별 카드 배경색 */
+    .result-card.bg-high {
+      background-color: #dcfce7; /* 초록 배경 */
+      border-color: #4ade80;
+    }
+    .result-card.bg-mid {
+      background-color: #f3e8ff; /* 보라 배경 */
+      border-color: #c084fc;
+    }
+    .result-card.bg-low {
+      background-color: #fce7f3; /* 분홍 배경 */
+      border-color: #f472b6;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0369a1;
+      margin-bottom: 10px;
+    }
+
+    .result-card.bg-high .section-title { color: #15803d; }
+    .result-card.bg-mid .section-title { color: #7e22ce; }
+    .result-card.bg-low .section-title { color: #be185d; }
+
+    .snack-name-display {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 6px;
+      word-break: keep-all;
+    }
+
+    .grade-badge {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background-color: #e2e8f0;
+      color: #64748b;
+      font-size: 40px;
+      font-weight: 900;
+      margin: 8px 0 12px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+      transition: all 0.3s ease;
+    }
+
+    /* 등급별 배지 색상 */
+    .grade-high { background-color: #22c55e; color: #ffffff; } /* 높음 */
+    .grade-mid  { background-color: #a855f7; color: #ffffff; } /* 중간 */
+    .grade-low  { background-color: #ec4899; color: #ffffff; } /* 낮음 */
+    .grade-none { background-color: #e2e8f0; color: #64748b; font-size: 36px; } /* 없음 */
+
+    .grade-desc {
+      font-size: 17px;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    /* 4. 추천 : 꿀조합 문구 영역 */
+    .recommend-card {
+      background-color: #f0fdf4;
+      border: 3px solid #bbf7d0;
+      border-radius: 22px;
+      padding: 22px 18px;
+      text-align: center;
+    }
+
+    .recommend-card .section-title {
+      color: #15803d;
+    }
+
+    .combo-text {
+      font-size: 19px;
+      font-weight: 800;
+      color: #166534;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    /* 하단 안내 */
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: #64748b;
+      padding: 0 16px 20px;
+      line-height: 1.5;
+    }
+
+    .disclaimer {
+      margin-top: 6px;
+      font-weight: 700;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 1. 맨 위 : 앱 이름과 한 줄 설명 -->
+    <header>
+      <h1>AI 매점 꿀조합 팩토리</h1>
+      <p>오늘 먹을 매점 간식, 영양과 맛을 한 번에!</p>
+    </header>
+
+    <main>
+      <!-- 2. 입력 : 간식 이름 입력칸, [분석] 버튼 -->
+      <section class="input-section">
+        <label for="snackInput">어떤 간식을 먹을까?</label>
+        <div class="input-group">
+          <input type="text" id="snackInput" placeholder="예: 새우깡 90g, 초코우유 190ml" />
+          <button id="analyzeBtn" onclick="analyzeSnack()">분석</button>
+        </div>
+        <div class="quick-tags">
+          <button class="tag-btn" onclick="quickPick('새우깡 90g')">#새우깡 90g</button>
+          <button class="tag-btn" onclick="quickPick('초코우유 190ml')">#초코우유 190ml</button>
+          <button class="tag-btn" onclick="quickPick('신라면컵 65g')">#신라면컵 65g</button>
+          <button class="tag-btn" onclick="quickPick('딸기우유 200ml')">#딸기우유 200ml</button>
+          <button class="tag-btn" onclick="quickPick('포카칩오리지널 66g')">#포카칩오리지널 66g</button>
+        </div>
+      </section>
+
+      <!-- 3. 결과 : 간식 이름과 영양 등급을 크게 보여 주는 영역 -->
+      <section id="resultCard" class="result-card">
+        <div class="section-title">📊 AI 영양 등급</div>
+        <div id="snackNameDisplay" class="snack-name-display">-</div>
+        <div id="gradeBadge" class="grade-badge grade-none">?</div>
+        <p id="gradeDesc" class="grade-desc">간식 이름을 정확히 입력하고 [분석]을 눌러줘!</p>
+      </section>
+
+      <!-- 4. 추천 : 꿀조합 / 대체 간식 추천 영역 -->
+      <section class="recommend-card">
+        <div class="section-title">🍯 오늘의 간식 추천</div>
+        <p id="comboText" class="combo-text">여기에서 간식에 맞는 추천을 알려줄게!</p>
+      </section>
+    </main>
+
+    <footer>
+      <div>* 규칙: 당류 20g↑, 나트륨 400mg↑, 포화지방 3g↑ 각 1점 (0점=높음, 1점=중간, 2점↑=낮음)</div>
+      <div class="disclaimer">학습용 참고 정보이며 의학적 판단이 아닙니다</div>
+    </footer>
+  </div>
+
+  <script>
+    // snack_labeled.csv 전체 데이터 (131개, category 포함)
+    const snackData = [
+      {"name": "새우깡 90g", "category": "과자", "sugar": 5.0, "sodium": 610.0, "sat_fat": 8.0},
+      {"name": "포카칩오리지널 66g", "category": "과자", "sugar": 0.9, "sodium": 253.0, "sat_fat": 9.0},
+      {"name": "감자깡 75g", "category": "과자", "sugar": 4.0, "sodium": 475.0, "sat_fat": 4.5},
+      {"name": "양파링 오리지널 80g", "category": "과자", "sugar": 5.0, "sodium": 550.0, "sat_fat": 6.0},
+      {"name": "꼬깔콘고소한맛 67g", "category": "과자", "sugar": 2.2, "sodium": 380.0, "sat_fat": 8.0},
+      {"name": "오징어땅콩고추장마요맛 92g", "category": "과자", "sugar": 18.4, "sodium": 644.0, "sat_fat": 6.1},
+      {"name": "홈런볼 커스타드 41g", "category": "과자", "sugar": 14.0, "sodium": 90.0, "sat_fat": 5.0},
+      {"name": "칸쵸 54g", "category": "과자", "sugar": 17.0, "sodium": 155.0, "sat_fat": 7.0},
+      {"name": "빼빼로 54g", "category": "과자", "sugar": 15.0, "sodium": 250.0, "sat_fat": 7.0},
+      {"name": "초코송이 36g", "category": "과자", "sugar": 15.0, "sodium": 80.0, "sat_fat": 6.0},
+      {"name": "고래밥볶음양념맛 46g", "category": "과자", "sugar": 5.0, "sodium": 320.0, "sat_fat": 3.5},
+      {"name": "꿀꽈배기 90g", "category": "과자", "sugar": 21.0, "sodium": 230.0, "sat_fat": 8.0},
+      {"name": "바나나킥 75g", "category": "과자", "sugar": 37.0, "sodium": 100.0, "sat_fat": 1.7},
+      {"name": "인디안밥 83g", "category": "과자", "sugar": 3.3, "sodium": 620.0, "sat_fat": 7.0},
+      {"name": "조청유과 96g", "category": "과자", "sugar": 24.0, "sodium": 250.0, "sat_fat": 11.0},
+      {"name": "참크래커 56g", "category": "과자", "sugar": 1.0, "sodium": 390.0, "sat_fat": 4.4},
+      {"name": "쿠크다스화이트토르테 72g", "category": "과자", "sugar": 28.0, "sodium": 150.0, "sat_fat": 15.0},
+      {"name": "초코파이 40g", "category": "과자", "sugar": 15.0, "sodium": 105.0, "sat_fat": 4.5},
+      {"name": "몽쉘 딸기 32g", "category": "과자", "sugar": 9.0, "sodium": 65.0, "sat_fat": 6.0},
+      {"name": "허니버터칩 60g", "category": "과자", "sugar": 3.0, "sodium": 230.0, "sat_fat": 7.0},
+      {"name": "수미칩오리지널 85g", "category": "과자", "sugar": 6.0, "sodium": 368.0, "sat_fat": 7.7},
+      {"name": "도리토스나쵸치즈맛 84g", "category": "과자", "sugar": 3.9, "sodium": 504.0, "sat_fat": 6.4},
+      {"name": "치토스매콤달콤한맛 64g", "category": "과자", "sugar": 2.0, "sodium": 530.0, "sat_fat": 8.0},
+      {"name": "케이준눈을감자 56g", "category": "과자", "sugar": 1.9, "sodium": 410.0, "sat_fat": 7.8},
+      {"name": "프링글스오리지날 53g", "category": "과자", "sugar": 0.0, "sodium": 249.0, "sat_fat": 6.5},
+      {"name": "카라멜콘땅콩 24g", "category": "과자", "sugar": 7.0, "sodium": 40.0, "sat_fat": 2.0},
+      {"name": "죠리퐁 74g", "category": "과자", "sugar": 23.0, "sodium": 120.0, "sat_fat": 4.4},
+      {"name": "마이쮸사과 44g", "category": "과자", "sugar": 24.8, "sodium": 10.0, "sat_fat": 3.9},
+      {"name": "왕꿈틀이 67g", "category": "과자", "sugar": 12.0, "sodium": 20.0, "sat_fat": 0.0},
+      {"name": "새콤달콤포도 29g", "category": "과자", "sugar": 16.3, "sodium": 0.0, "sat_fat": 2.9},
+      {"name": "목캔디 허브민트 38g", "category": "과자", "sugar": 28.0, "sodium": 0.0, "sat_fat": 0.0},
+      {"name": "자유시간아몬드 36g", "category": "과자", "sugar": 17.0, "sodium": 65.0, "sat_fat": 3.5},
+      {"name": "자유시간 36g", "category": "과자", "sugar": 19.0, "sodium": 55.0, "sat_fat": 4.0},
+      {"name": "프레첼솔티카라멜맛 80g", "category": "과자", "sugar": 21.0, "sodium": 340.0, "sat_fat": 6.0},
+      {"name": "쌀과자 90g", "category": "과자", "sugar": 27.0, "sodium": 30.0, "sat_fat": 0.0},
+      {"name": "맛동산 프레첼맛 90g", "category": "과자", "sugar": 17.0, "sodium": 490.0, "sat_fat": 4.8},
+      {"name": "코카콜라 300ml", "category": "음료", "sugar": 32.0, "sodium": 9.0, "sat_fat": 0.0},
+      {"name": "코카-콜라 제로제로 350ml", "category": "음료", "sugar": 0.0, "sodium": 21.0, "sat_fat": 0.0},
+      {"name": "펩시 245ml", "category": "음료", "sugar": 27.0, "sodium": 5.0, "sat_fat": 0.0},
+      {"name": "칠성사이다 355ml", "category": "음료", "sugar": 37.7, "sodium": 7.0, "sat_fat": 0.0},
+      {"name": "칠성사이다제로 250ml", "category": "음료", "sugar": 0.1, "sodium": 10.0, "sat_fat": 0.0},
+      {"name": "스프라이트 250ml", "category": "음료", "sugar": 30.0, "sodium": 25.0, "sat_fat": 0.0},
+      {"name": "환타오렌지향 355ml", "category": "음료", "sugar": 48.0, "sodium": 11.0, "sat_fat": 0.0},
+      {"name": "밀키스 250ml", "category": "음료", "sugar": 31.0, "sodium": 129.0, "sat_fat": 0.0},
+      {"name": "포카리스웨트 이온워터 500ml", "category": "음료", "sugar": 12.0, "sodium": 270.0, "sat_fat": 0.0},
+      {"name": "게토레이오렌지향 600ml", "category": "음료", "sugar": 36.0, "sodium": 270.0, "sat_fat": 0.0},
+      {"name": "파워에이드퍼플스톰 600ml", "category": "음료", "sugar": 16.0, "sodium": 318.0, "sat_fat": 0.0},
+      {"name": "토레타! 500ml", "category": "음료", "sugar": 20.0, "sodium": 290.0, "sat_fat": 0.0},
+      {"name": "데미소다자몽 250ml", "category": "음료", "sugar": 26.0, "sodium": 0.0, "sat_fat": 0.0},
+      {"name": "델몬트오렌지 400ml", "category": "음료", "sugar": 37.0, "sodium": 16.0, "sat_fat": 0.0},
+      {"name": "미닛메이드쿠우오렌지 300ml", "category": "음료", "sugar": 16.0, "sodium": 45.0, "sat_fat": 0.0},
+      {"name": "쌕쌕오렌지 238ml", "category": "음료", "sugar": 15.0, "sodium": 26.0, "sat_fat": 0.0},
+      {"name": "포도봉봉 340ml", "category": "음료", "sugar": 44.0, "sodium": 61.0, "sat_fat": 0.0},
+      {"name": "아침햇살 180ml", "category": "음료", "sugar": 13.0, "sodium": 14.0, "sat_fat": 2.3},
+      {"name": "비락식혜 238ml", "category": "음료", "sugar": 12.0, "sodium": 10.0, "sat_fat": 0.0},
+      {"name": "비타500골드 100ml", "category": "음료", "sugar": 11.0, "sodium": 20.0, "sat_fat": 0.0},
+      {"name": "레쓰비마일드 200ml", "category": "음료", "sugar": 13.7, "sodium": 98.0, "sat_fat": 0.0},
+      {"name": "조지아맥스커피 240ml", "category": "음료", "sugar": 20.0, "sodium": 96.0, "sat_fat": 1.3},
+      {"name": "칸타타아메리카노 275ml", "category": "음료", "sugar": 10.0, "sodium": 129.0, "sat_fat": 0.0},
+      {"name": "가벼운매력옥수수수염차 500ml", "category": "음료", "sugar": 0.0, "sodium": 15.0, "sat_fat": 0.0},
+      {"name": "트레비레몬 500ml", "category": "음료", "sugar": 0.0, "sodium": 15.0, "sat_fat": 0.0},
+      {"name": "씨그램플레인 350ml", "category": "음료", "sugar": 0.0, "sodium": 11.0, "sat_fat": 0.0},
+      {"name": "베지밀고칼슘두유 190ml", "category": "음료", "sugar": 8.0, "sodium": 160.0, "sat_fat": 1.5},
+      {"name": "남양진콩두유 190ml", "category": "음료", "sugar": 6.0, "sodium": 190.0, "sat_fat": 1.7},
+      {"name": "아몬드브리즈 오리지널 190ml", "category": "음료", "sugar": 5.1, "sodium": 116.0, "sat_fat": 0.2},
+      {"name": "핫식스 250ml", "category": "음료", "sugar": 29.0, "sodium": 70.0, "sat_fat": 0.0},
+      {"name": "몬스터 에너지 355ml", "category": "음료", "sugar": 41.0, "sodium": 273.0, "sat_fat": 0.0},
+      {"name": "쿨피스복숭아 350ml", "category": "음료", "sugar": 30.0, "sodium": 140.0, "sat_fat": 0.4},
+      {"name": "립톤아이스티복숭아 500ml", "category": "음료", "sugar": 40.0, "sodium": 25.0, "sat_fat": 0.0},
+      {"name": "빅단팥빵 100g", "category": "빵", "sugar": 29.0, "sodium": 320.0, "sat_fat": 3.4},
+      {"name": "정통크림빵 75g", "category": "빵", "sugar": 15.0, "sodium": 210.0, "sat_fat": 6.0},
+      {"name": "완듀소보로 100g", "category": "빵", "sugar": 20.0, "sodium": 340.0, "sat_fat": 6.0},
+      {"name": "화끈소시지빵 120g", "category": "빵", "sugar": 12.0, "sodium": 810.0, "sat_fat": 7.0},
+      {"name": "하이하이소시지피자빵 105g", "category": "빵", "sugar": 13.0, "sodium": 420.0, "sat_fat": 4.5},
+      {"name": "초코구움도넛 40g", "category": "빵", "sugar": 12.0, "sodium": 110.0, "sat_fat": 2.7},
+      {"name": "버터구움도넛 40g", "category": "빵", "sugar": 13.0, "sodium": 100.0, "sat_fat": 3.2},
+      {"name": "플레인머핀 75g", "category": "빵", "sugar": 22.0, "sodium": 200.0, "sat_fat": 1.8},
+      {"name": "초코머핀 75g", "category": "빵", "sugar": 17.0, "sodium": 250.0, "sat_fat": 2.6},
+      {"name": "빵부장 소금빵 55g", "category": "빵", "sugar": 12.0, "sodium": 300.0, "sat_fat": 6.0},
+      {"name": "보름달 88g", "category": "빵", "sugar": 28.0, "sodium": 140.0, "sat_fat": 5.0},
+      {"name": "마들렌 15g", "category": "빵", "sugar": 4.0, "sodium": 15.0, "sat_fat": 2.7},
+      {"name": "핫마요 소시지빵 100g", "category": "빵", "sugar": 5.0, "sodium": 660.0, "sat_fat": 6.8},
+      {"name": "신라면 120g", "category": "간편식", "sugar": 4.0, "sodium": 1790.0, "sat_fat": 9.0},
+      {"name": "신라면컵 65g", "category": "간편식", "sugar": 3.0, "sodium": 1290.0, "sat_fat": 5.0},
+      {"name": "진라면(순한맛) 120g", "category": "간편식", "sugar": 4.0, "sodium": 1780.0, "sat_fat": 8.0},
+      {"name": "진라면Cup순한맛 65g", "category": "간편식", "sugar": 3.0, "sodium": 1170.0, "sat_fat": 3.5},
+      {"name": "육개장 86g", "category": "간편식", "sugar": 3.0, "sodium": 1590.0, "sat_fat": 7.0},
+      {"name": "불닭볶음면 140g", "category": "간편식", "sugar": 7.0, "sodium": 1280.0, "sat_fat": 8.0},
+      {"name": "컵불닭볶음면 70g", "category": "간편식", "sugar": 6.0, "sodium": 630.0, "sat_fat": 5.0},
+      {"name": "안성탕면 125g", "category": "간편식", "sugar": 3.0, "sodium": 1790.0, "sat_fat": 9.0},
+      {"name": "컵누들 우동맛 38.1g", "category": "간편식", "sugar": 3.0, "sodium": 890.0, "sat_fat": 0.0},
+      {"name": "왕뚜껑컵 65g", "category": "간편식", "sugar": 3.0, "sodium": 1050.0, "sat_fat": 4.3},
+      {"name": "튀김우동컵 62g", "category": "간편식", "sugar": 4.0, "sodium": 1200.0, "sat_fat": 5.0},
+      {"name": "갈비삼각 101g", "category": "간편식", "sugar": 2.4, "sodium": 394.0, "sat_fat": 0.8},
+      {"name": "콘치즈삼각 101g", "category": "간편식", "sugar": 3.9, "sodium": 765.0, "sat_fat": 1.3},
+      {"name": "게딱지삼각 101g", "category": "간편식", "sugar": 0.7, "sodium": 559.0, "sat_fat": 0.8},
+      {"name": "참치김밥 252g", "category": "간편식", "sugar": 7.9, "sodium": 1129.0, "sat_fat": 3.7},
+      {"name": "근본김밥 220g", "category": "간편식", "sugar": 3.5, "sodium": 750.0, "sat_fat": 1.8},
+      {"name": "햄치즈샌드위치 189g", "category": "간편식", "sugar": 5.0, "sodium": 1030.0, "sat_fat": 4.6},
+      {"name": "클럽9샌드위치 175g", "category": "간편식", "sugar": 7.0, "sodium": 1220.0, "sat_fat": 4.5},
+      {"name": "오징어버거 209g", "category": "간편식", "sugar": 17.0, "sodium": 1252.0, "sat_fat": 6.1},
+      {"name": "더블버거 277g", "category": "간편식", "sugar": 19.5, "sodium": 1357.0, "sat_fat": 7.7},
+      {"name": "미트칠리핫도그 181g", "category": "간편식", "sugar": 11.0, "sodium": 910.0, "sat_fat": 9.0},
+      {"name": "딥치즈핫도그 175g", "category": "간편식", "sugar": 11.0, "sodium": 940.0, "sat_fat": 11.0},
+      {"name": "더블샌드위치 205g", "category": "간편식", "sugar": 14.9, "sodium": 691.0, "sat_fat": 4.7},
+      {"name": "바나나맛우유 200ml", "category": "유제품", "sugar": 20.0, "sodium": 60.0, "sat_fat": 3.5},
+      {"name": "연세 바나나맛우유 190ml", "category": "유제품", "sugar": 18.0, "sodium": 61.0, "sat_fat": 3.0},
+      {"name": "초코우유 190ml", "category": "유제품", "sugar": 25.0, "sodium": 110.0, "sat_fat": 1.3},
+      {"name": "딸기우유 200ml", "category": "유제품", "sugar": 17.0, "sodium": 90.0, "sat_fat": 2.2},
+      {"name": "연세우유 190ml", "category": "유제품", "sugar": 9.5, "sodium": 95.0, "sat_fat": 4.8},
+      {"name": "요플레 플레인 85g", "category": "유제품", "sugar": 4.8, "sodium": 60.0, "sat_fat": 1.7},
+      {"name": "불가리스 사과 150ml", "category": "유제품", "sugar": 11.0, "sodium": 86.0, "sat_fat": 2.6},
+      {"name": "헬리코박터 프로젝트 윌(Will) 오리지날 150ml", "category": "유제품", "sugar": 13.0, "sodium": 90.0, "sat_fat": 2.7},
+      {"name": "비요뜨크런치볼 143g", "category": "유제품", "sugar": 19.0, "sodium": 100.0, "sat_fat": 5.0},
+      {"name": "비요뜨후르트링 136g", "category": "유제품", "sugar": 15.0, "sodium": 105.0, "sat_fat": 3.0},
+      {"name": "액티비아 컵 사과 150g", "category": "유제품", "sugar": 17.0, "sodium": 60.0, "sat_fat": 1.2},
+      {"name": "딸기요거트 80g", "category": "유제품", "sugar": 11.0, "sodium": 50.0, "sat_fat": 1.2},
+      {"name": "하루견과 베리스윗 25g", "category": "과일·견과", "sugar": 4.2, "sodium": 2.0, "sat_fat": 1.1},
+      {"name": "하루한줌 980 견과믹스 25g", "category": "과일·견과", "sugar": 4.2, "sodium": 1.0, "sat_fat": 1.3},
+      {"name": "카라멜솔티드아몬드 20g", "category": "과일·견과", "sugar": 3.0, "sodium": 110.0, "sat_fat": 1.2},
+      {"name": "체다치즈맛아몬드 20g", "category": "과일·견과", "sugar": 1.0, "sodium": 140.0, "sat_fat": 0.8},
+      {"name": "허니버터아몬드 18g", "category": "과일·견과", "sugar": 3.0, "sodium": 35.0, "sat_fat": 1.3},
+      {"name": "한줌견과 원데이 프리미엄 20g", "category": "과일·견과", "sugar": 4.0, "sodium": 0.0, "sat_fat": 1.1},
+      {"name": "화이트 치즈 아몬드 20g", "category": "과일·견과", "sugar": 6.0, "sodium": 35.0, "sat_fat": 4.9},
+      {"name": "사과칩 15g", "category": "과일·견과", "sugar": 10.0, "sodium": 9.0, "sat_fat": 0.0},
+      {"name": "동결건조딸기 18g", "category": "과일·견과", "sugar": 13.6, "sodium": 2.0, "sat_fat": 0.0},
+      {"name": "군고구마 말랭이 50g", "category": "과일·견과", "sugar": 6.0, "sodium": 129.0, "sat_fat": 0.0},
+      {"name": "감말랭이 50g", "category": "과일·견과", "sugar": 3.7, "sodium": 2.0, "sat_fat": 0.0},
+      {"name": "츄앤리얼군밤 80g", "category": "과일·견과", "sugar": 7.0, "sodium": 0.0, "sat_fat": 0.0},
+      {"name": "건망고 35g", "category": "과일·견과", "sugar": 22.0, "sodium": 44.0, "sat_fat": 0.2},
+      {"name": "더연바나나칩 25g", "category": "과일·견과", "sugar": 13.5, "sodium": 0.0, "sat_fat": 0.0}
+    ];
+
+    // 점수 계산 함수 (당류 20g↑, 나트륨 400mg↑, 포화지방 3g↑ 각 1점)
+    function calcScore(item) {
+      let score = 0;
+      if (item.sugar >= 20) score += 1;
+      if (item.sodium >= 400) score += 1;
+      if (item.sat_fat >= 3) score += 1;
+      return score;
+    }
+
+    // 빠른 선택 태그 클릭 시 실행
+    function quickPick(name) {
+      document.getElementById('snackInput').value = name;
+      analyzeSnack();
+    }
+
+    // 엔터키 입력 시 분석 실행
+    document.getElementById('snackInput').addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') {
+        analyzeSnack();
+      }
+    });
+
+    // 분석 버튼 클릭 시 실행
+    function analyzeSnack() {
+      const input = document.getElementById('snackInput').value.trim();
+      const resultCard = document.getElementById('resultCard');
+      const nameDisplay = document.getElementById('snackNameDisplay');
+      const gradeBadge = document.getElementById('gradeBadge');
+      const gradeDesc = document.getElementById('gradeDesc');
+      const comboText = document.getElementById('comboText');
+
+      // 1. 입력한 이름과 정확히 같은 줄 찾기
+      const found = snackData.find(item => item.name === input);
+
+      // [규칙] 판단을 못 한 경우(목록에 없음) 추천하지 않음
+      if (!found) {
+        resultCard.className = 'result-card';
+        nameDisplay.textContent = input ? input : '-';
+        gradeBadge.textContent = '?';
+        gradeBadge.className = 'grade-badge grade-none';
+        gradeDesc.textContent = '데이터에 없는 간식';
+        comboText.textContent = '판단할 수 없어 추천을 표시하지 않습니다.';
+        return;
+      }
+
+      // 2. 규칙으로 점수 및 주의 항목 계산
+      const score = calcScore(found);
+      const reasons = [];
+      if (found.sugar >= 20) reasons.push(`당류 ${found.sugar}g`);
+      if (found.sodium >= 400) reasons.push(`나트륨 ${found.sodium}mg`);
+      if (found.sat_fat >= 3) reasons.push(`포화지방 ${found.sat_fat}g`);
+
+      // 3. 등급별 배경색 및 추천 문구 분기
+      let grade = '';
+      let gradeClass = '';
+      let cardBgClass = '';
+      let combo = '';
+
+      if (score === 0) {
+        // [추가 1] '높음'이면 초록 배경과 칭찬 문구
+        grade = '높음';
+        gradeClass = 'grade-high';
+        cardBgClass = 'bg-high';
+        combo = '참 잘했어요! 당류·나트륨·포화지방이 모두 적당한 훌륭한 선택이에요!';
+      } else if (score === 1) {
+        // [추가 2] '중간'이면 보라 배경, 같은 종류에서 당류가 더 낮은 간식 1개 추천
+        grade = '중간';
+        gradeClass = 'grade-mid';
+        cardBgClass = 'bg-mid';
+
+        const lowerSugarSameCat = snackData
+          .filter(item => item.category === found.category && item.name !== found.name && item.sugar < found.sugar)
+          .sort((a, b) => a.sugar - b.sugar);
+
+        if (lowerSugarSameCat.length > 0) {
+          const rec = lowerSugarSameCat[0];
+          combo = `같은 '${found.category}' 중에서 당류가 더 낮은 '${rec.name}'(당류 ${rec.sugar}g)을 추천해!`;
+        } else {
+          combo = `같은 '${found.category}' 중에서 이보다 당류가 낮은 간식은 없어요. 물과 함께 즐겨 봐!`;
+        }
+      } else {
+        // [추가 3] '낮음'이면 분홍 배경, 대체 간식 2개 추천
+        grade = '낮음';
+        gradeClass = 'grade-low';
+        cardBgClass = 'bg-low';
+
+        // 같은 종류에서 점수가 낮은(더 건강한) 간식을 우선 찾고, 부족하면 전체에서 0점 간식으로 채움
+        const sameCatBetter = snackData
+          .filter(item => item.category === found.category && item.name !== found.name && calcScore(item) < score)
+          .sort((a, b) => calcScore(a) - calcScore(b) || a.sugar - b.sugar);
+
+        const globalHigh = snackData
+          .filter(item => item.name !== found.name && calcScore(item) === 0 && !sameCatBetter.includes(item))
+          .sort((a, b) => a.sugar - b.sugar);
+
+        const picks = [...sameCatBetter, ...globalHigh].slice(0, 2);
+        combo = `대체 간식 추천: ① ${picks[0].name} ② ${picks[1].name}`;
+      }
+
+      // 4. 화면 업데이트
+      resultCard.className = `result-card ${cardBgClass}`;
+      nameDisplay.textContent = found.name;
+      gradeBadge.textContent = grade;
+      gradeBadge.className = `grade-badge ${gradeClass}`;
+      gradeDesc.textContent = score === 0
+        ? `주의 항목 0점! (당류 ${found.sugar}g · 나트륨 ${found.sodium}mg · 포화지방 ${found.sat_fat}g)`
+        : `주의 항목 ${score}점: ${reasons.join(', ')}`;
+      comboText.textContent = combo;
+    }
+  </script>
+</body>
+</html>

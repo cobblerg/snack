@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 매점 꿀조합 팩토리 미니 게임</title>
+    <style>
+        :root {
+            --bg-color: #FFF5F7;
+            --card-bg: #FFFFFF;
+            --primary: #FFB5C2;
+            --primary-hover: #FFA2B3;
+            --text-main: #4A4A4A;
+            --text-sub: #888888;
+            --border-radius: 20px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Malgun Gothic', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .mobile-container {
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 25px rgba(255, 181, 194, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+        }
+
+        /* 1. 헤더 영역 */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 20px;
+            color: #FF6B8B;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        /* 게임 상단 정보바 */
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            background-color: #FFF0F3;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #D65A76;
+            margin-bottom: 20px;
+        }
+
+        /* 라운드 설정 화면 영역 */
+        .setup-section {
+            background-color: #F8F9FA;
+            border-radius: 16px;
+            padding: 24px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 2px dashed #E9ECEF;
+        }
+
+        .setup-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #4A4A4A;
+            margin-bottom: 14px;
+        }
+
+        .round-select-group {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .round-chip {
+            padding: 8px 14px;
+            background-color: #FFFFFF;
+            border: 2px solid #FFE3E7;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .round-chip.selected {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .start-game-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .start-game-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* 2. 게임 퀴즈 카드 영역 */
+        .quiz-card {
+            background-color: #F8F9FA;
+            border-radius: 16px;
+            padding: 24px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 2px dashed #E9ECEF;
+        }
+
+        .quiz-title {
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+        }
+
+        .quiz-item-name {
+            font-size: 22px;
+            font-weight: bold;
+            color: #4A4A4A;
+            margin-bottom: 12px;
+        }
+
+        .quiz-category {
+            font-size: 12px;
+            background: #FFE3E7;
+            color: #FF6B8B;
+            padding: 4px 10px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        /* 3. 선택 버튼 영역 */
+        .choice-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .choice-btn {
+            padding: 14px;
+            background-color: #FFFFFF;
+            color: var(--text-main);
+            border: 2px solid #FFE3E7;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .choice-btn:hover {
+            background-color: #FFF0F3;
+            border-color: var(--primary);
+        }
+
+        .choice-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* 4. 결과 피드백 영역 */
+        .feedback-section {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFF3CD 100%);
+            border-radius: 16px;
+            padding: 16px;
+            border: 2px solid #FFEBAA;
+            margin-bottom: 16px;
+            display: none;
+            text-align: center;
+        }
+
+        .feedback-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #D48806;
+            margin-bottom: 6px;
+        }
+
+        .feedback-content {
+            font-size: 13px;
+            color: #594200;
+            line-height: 1.5;
+            white-space: pre-line;
+            margin-bottom: 12px;
+        }
+
+        .next-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: none;
+        }
+
+        .next-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* 의학적 판단 아님 안내 문구 스타일 */
+        .medical-notice {
+            font-size: 11px;
+            color: var(--text-sub);
+            text-align: center;
+            margin-top: auto;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="mobile-container">
+        <!-- 1. 헤더 영역 -->
+        <header>
+            <h1>✨ 매점 간식 영양 등급 퀴즈 게임</h1>
+            <p>제시된 간식의 영양 균형 등급(높음/중간/낮음)을 맞혀보세요!</p>
+        </header>
+
+        <!-- 게임 상태 정보 (점수 및 라운드) -->
+        <div class="game-info" id="gameInfoBar" style="display: none;">
+            <span id="roundText">라운드: 1 / 5</span>
+            <div>
+                <span id="scoreText">점수: 0점</span> | 
+                <span id="highScoreText" style="color: #FF477E;">최고: 0점</span>
+            </div>
+        </div>
+
+        <!-- 라운드 선택 설정 화면 -->
+        <div class="setup-section" id="setupSection">
+            <div class="setup-title">플레이할 라운드 수를 선택해주세요 (5~15)</div>
+            <div class="round-select-group" id="roundSelectGroup">
+                <!-- 동적으로 생성되거나 직접 배치 -->
+                <button type="button" class="round-chip selected" onclick="selectRounds(5)">5개</button>
+                <button type="button" class="round-chip" onclick="selectRounds(7)">7개</button>
+                <button type="button" class="round-chip" onclick="selectRounds(10)">10개</button>
+                <button type="button" class="round-chip" onclick="selectRounds(12)">12개</button>
+                <button type="button" class="round-chip" onclick="selectRounds(15)">15개</button>
+            </div>
+            <button type="button" class="start-game-btn" onclick="startQuizGame()">게임 시작하기 🚀</button>
+        </div>
+
+        <!-- 2. 퀴즈 카드 영역 -->
+        <div class="quiz-card" id="quizCard" style="display: none;">
+            <div class="quiz-title">다음 간식의 영양 균형 등급은?</div>
+            <div class="quiz-item-name" id="quizItemName">포카칩오리지널 66g</div>
+            <div class="quiz-category" id="quizCategory">과자 감자칩</div>
+        </div>
+
+        <!-- 3. 등급 선택 버튼 영역 -->
+        <div class="choice-section" id="choiceSection" style="display: none;">
+            <button type="button" class="choice-btn" onclick="checkAnswer('높음')">🌱 높음 (영양 균형 좋음)</button>
+            <button type="button" class="choice-btn" onclick="checkAnswer('중간')">🍇 중간 (일반적인 간식)</button>
+            <button type="button" class="choice-btn" onclick="checkAnswer('낮음')">🌸 낮음 (주의 필요 / 가끔씩!)</button>
+        </div>
+
+        <!-- 4. 정답 피드백 및 추천 영역 -->
+        <div class="feedback-section" id="feedbackSection">
+            <div class="feedback-title" id="feedbackTitle">정답입니다! 🎉</div>
+            <div class="feedback-content" id="feedbackContent">
+                설명 및 대체 추천 문구가 여기에 표시됩니다.
+            </div>
+        </div>
+
+        <button type="button" class="next-btn" id="nextBtn" onclick="nextQuiz()">다음 문제로 ➡️</button>
+
+        <!-- 의학적 판단 아님 안내 문구 -->
+        <div class="medical-notice" style="margin-top: 20px;">
+            학습용 참고 정보이며 의학적 판단이 아닙니다.
+        </div>
+    </div>
+
+    <script>
+        // 전체 간식 퀴즈 데이터베이스
+        const snackDatabase = [
+            { name: '새우깡 90g', level: '낮음', category: '과자 스낵' },
+            { name: '포카칩오리지널 66g', level: '중간', category: '과자 감자칩' },
+            { name: '고래밥볶음양념맛 46g', level: '높음', category: '과자 스낵' },
+            { name: '참크래커 56g', level: '높음', category: '과자 크래커' },
+            { name: '허니버터칩 60g', level: '높음', category: '과자 감자칩' },
+            { name: '코카-콜라 제로제로 350ml', level: '높음', category: '음료 탄산 제로' },
+            { name: '칠성사이다제로 250ml', level: '높음', category: '음료 탄산 제로' },
+            { name: '가벼운매력옥수수수염차 500ml', level: '높음', category: '음료 차' },
+            { name: '트레비레몬 500ml', level: '높음', category: '음료 탄산수' },
+            { name: '마들렌 15g', level: '높음', category: '빵 디저트' },
+            { name: '핫마요 소시지빵 100g', level: '높음', category: '빵 조리빵' },
+            { name: '신라면 120g', level: '높음', category: '라면' },
+            { name: '갈비삼각 101g', level: '높음', category: '간편식 삼각김밥' },
+            { name: '요플레 플레인 85g', level: '높음', category: '유제품 요거트' },
+            { name: '하루견과 베리스윗 25g', level: '높음', category: '견과류' },
+            { name: '감자깡 75g', level: '중간', category: '과자 스낵' },
+            { name: '초코파이 40g', level: '중간', category: '빵 파이' },
+            { name: '포카리스웨트 이온워터 500ml', level: '중간', category: '음료 이온' },
+            { name: '레쓰비마일드 200ml', level: '중간', category: '음료 커피' },
+            { name: '참치김밥 252g', level: '중간', category: '간편식 김밥' },
+            { name: '바나나맛우유 200ml', level: '중간', category: '유제품 우유' },
+            { name: '꿀꽈배기 90g', level: '낮음', category: '과자 스낵' },
+            { name: '바나나킥 75g', level: '낮음', category: '과자 스낵' },
+            { name: '코카콜라 300ml', level: '낮음', category: '음료 탄산' },
+            { name: '빅단팥빵 100g', level: '낮음', category: '빵' },
+            { name: '건망고 35g', level: '낮음', category: '과일 건조 망고' }
+        ];
+
+        let currentRound = 1;
+        let score = 0;
+        let totalRounds = 5; // 기본값 5개
+        let highScore = localStorage.getItem('snackQuizHighScore') || 0; 
+        let currentQuizItem = null;
+        let quizPool = [];
+
+        // 라운드 선택 함수
+        function selectRounds(rounds) {
+            totalRounds = rounds;
+            const chips = document.querySelectorAll('.round-chip');
+            chips.forEach(chip => {
+                if (chip.textContent.includes(rounds + '개')) {
+                    chip.classList.add('selected');
+                } else {
+                    chip.classList.remove('selected');
+                }
+            });
+        }
+
+        // 게임 시작 버튼 클릭 시
+        function startQuizGame() {
+            document.getElementById('setupSection').style.display = 'none';
+            document.getElementById('gameInfoBar').style.display = 'flex';
+            document.getElementById('quizCard').style.display = 'block';
+            document.getElementById('choiceSection').style.display = 'flex';
+            
+            initGame();
+        }
+
+        // 게임 초기화 및 첫 라운드 설정
+        function initGame() {
+            currentRound = 1;
+            score = 0;
+            document.getElementById('highScoreText').textContent = `최고: ${highScore}점`;
+            
+            // 데이터베이스에서 선택한 라운드 수만큼 무작위 추출 (데이터가 부족하면 전체 길이만큼)
+            const count = Math.min(totalRounds, snackDatabase.length);
+            quizPool = [...snackDatabase].sort(() => Math.random() - 0.5).slice(0, count);
+            totalRounds = quizPool.length; // 실제 문제 수 반영
+            
+            loadQuiz();
+        }
+
+        // 퀴즈 불러오기
+        function loadQuiz() {
+            if (currentRound > totalRounds) {
+                showGameOver();
+                return;
+            }
+
+            document.getElementById('roundText').textContent = `라운드: ${currentRound} / ${totalRounds}`;
+            document.getElementById('scoreText').textContent = `점수: ${score}점`;
+
+            currentQuizItem = quizPool[currentRound - 1];
+
+            document.getElementById('quizItemName').textContent = currentQuizItem.name;
+            document.getElementById('quizCategory').textContent = currentQuizItem.category;
+
+            // UI 초기화
+            document.getElementById('feedbackSection').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('choiceSection').style.display = 'flex';
+        }
+
+        // 정답 체크
+        function checkAnswer(selectedLevel) {
+            const isCorrect = (selectedLevel === currentQuizItem.level);
+            
+            const feedbackSection = document.getElementById('feedbackSection');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackContent = document.getElementById('feedbackContent');
+            const choiceSection = document.getElementById('choiceSection');
+            const nextBtn = document.getElementById('nextBtn');
+
+            choiceSection.style.display = 'none';
+            feedbackSection.style.display = 'block';
+            nextBtn.style.display = 'block';
+
+            if (isCorrect) {
+                score += 20;
+                feedbackTitle.textContent = '정답입니다! 🎉 (+20점)';
+            } else {
+                feedbackTitle.textContent = `아쉽네요! 정답은 [${currentQuizItem.level}] 입니다. 😅`;
+            }
+
+            document.getElementById('scoreText').textContent = `점수: ${score}점`;
+
+            // 개별 안내 및 추천 문구 반영
+            let detailMsg = '';
+            if (currentQuizItem.level === '낮음') {
+                detailMsg = `⚠️ [${currentQuizItem.name}]은(는) 당류나 나트륨 비중이 높은 편이므로 가끔씩 먹는 것이 좋겠네요!\n   👉 대체 간식 추천: 그릭 요거트와 블루베리 또는 삶은 계란`;
+            } else if (currentQuizItem.level === '중간') {
+                detailMsg = `💡 [${currentQuizItem.name}]은(는) 무난하지만, 당류나 칼로리를 더 낮추고 싶다면 [무가당 두유]나 [구운 감자칩] 같은 대안을 고려해 보세요.`;
+            } else {
+                detailMsg = `✨ [${currentQuizItem.name}]은(는) 신선함과 영양 균형이 훌륭해요! 시원한 물이나 차와 함께 가볍게 즐겨보세요.`;
+            }
+
+            feedbackContent.textContent = detailMsg;
+        }
+
+        // 다음 문제 진행
+        function nextQuiz() {
+            currentRound++;
+            loadQuiz();
+        }
+
+        // 게임 종료 화면
+        function showGameOver() {
+            // 하이스코어 갱신 체크
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('snackQuizHighScore', highScore);
+            }
+            document.getElementById('highScoreText').textContent = `최고: ${highScore}점`;
+
+            document.getElementById('quizCard').innerHTML = `
+                <div class="quiz-title">게임 종료! 🏆</div>
+                <div class="quiz-item-name">최종 점수: ${score}점 (최고: ${highScore}점)</div>
+                <div class="quiz-category" style="margin-top: 8px;">정말 수고했어요!</div>
+            `;
+            document.getElementById('choiceSection').style.display = 'none';
+            document.getElementById('feedbackSection').style.display = 'none';
+            
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.style.display = 'block';
+            nextBtn.textContent = '다시 도전하기 🔄';
+            
+            // 기존 이벤트 중복 방지를 위해 onclick을 새로 재할당
+            nextBtn.onclick = function() {
+                // 퀴즈 카드 원복
+                document.getElementById('quizCard').innerHTML = `
+                    <div class="quiz-title">다음 간식의 영양 균형 등급은?</div>
+                    <div class="quiz-item-name" id="quizItemName">포카칩오리지널 66g</div>
+                    <div class="quiz-category" id="quizCategory">과자 감자칩</div>
+                `;
+                document.getElementById('quizCard').style.display = 'none';
+                document.getElementById('gameInfoBar').style.display = 'none';
+                
+                // 설정 화면 다시 보이기
+                document.getElementById('setupSection').style.display = 'block';
+                
+                // 버튼 상태 원래대로 복구
+                nextBtn.style.display = 'none';
+                nextBtn.textContent = '다음 문제로 ➡️';
+                nextBtn.onclick = nextQuiz;
+            };
+        }
+    </script>
+</body>
+</html>

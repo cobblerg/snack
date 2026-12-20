@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 매점 꿀조합 팩토리</title>
+    <style>
+        /* 모바일 화면 및 파스텔톤 스타일 */
+        body {
+            background-color: #E8F0FE; /* 파스텔 블루 배경 */
+            transition: background-color 0.5s ease; /* 전체 화면 배경색 전환 효과 */
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            color: #333;
+        }
+
+        .app-container {
+            background-color: #FFFFFF;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            color: #FF8BA7; /* 파스텔 핑크 */
+            margin: 0 0 10px 0;
+            word-break: keep-all;
+        }
+
+        .header p {
+            font-size: 1rem;
+            color: #666;
+            margin: 0 0 25px 0;
+            word-break: keep-all;
+            line-height: 1.4;
+        }
+
+        /* 바나나 이모지 캐릭터 스타일 */
+        .banana-emoji {
+            font-size: 4rem;
+            margin-bottom: 10px;
+            display: inline-block;
+            animation: float 2s ease-in-out infinite;
+            cursor: pointer;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 2px solid #FFE2E2;
+            border-radius: 12px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #FF8BA7;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: white;
+            background-color: #FFB3C6;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(255, 179, 198, 0.4);
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+            background-color: #FF8BA7;
+        }
+
+        .result-area {
+            display: none; /* 분석 전에는 숨김 */
+            background-color: #F8F9FA;
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 20px;
+            animation: fadeIn 0.5s ease-in-out;
+            text-align: left;
+        }
+
+        /* 전체 화면(body) 등급별 배경색 및 이스터에그 애니메이션 */
+        body.bg-high { background-color: #E8F5E9 !important; } /* 초록 배경 */
+        body.bg-mid { background-color: #F3E5F5 !important; }  /* 보라 배경 */
+        body.bg-low { background-color: #FCE4EC !important; }  /* 분홍 배경 */
+        body.bg-none { background-color: #E8F0FE !important; } /* 기본 파스텔 블루 배경 */
+        
+        body.easter-egg-mode {
+            background: linear-gradient(45deg, #ff9a9e, #fad0c4, #ffd1ff, #a1c4fd) !important;
+            background-size: 400% 400% !important;
+            animation: rainbowBG 6s ease infinite !important;
+        }
+
+        @keyframes rainbowBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .result-notice {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .snack-name-display {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 12px;
+            word-break: keep-all;
+        }
+
+        .grade-display {
+            font-size: 1.6rem;
+            font-weight: 900;
+            margin: 10px 0 15px 0;
+            text-align: center;
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.7);
+            word-break: keep-all;
+        }
+
+        .grade-high { color: #2D6A4F; }
+        .grade-mid { color: #6A0DAD; }
+        .grade-low { color: #D90429; }
+        .grade-none { color: #A0A0A0; font-size: 1.3rem !important; }
+        .grade-easter { color: #FF4500; font-size: 1.5rem !important; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+
+        .recommendation {
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #444;
+            word-break: keep-all;
+            margin-top: 10px;
+        }
+
+        .disclaimer {
+            font-size: 0.8rem;
+            color: #999;
+            margin-top: 25px;
+            word-break: keep-all;
+            text-align: center;
+        }
+
+        /* 바나나 월드 전체화면 오버레이 스타일 */
+        #bananaWorldModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #1d2671, #c33764);
+            z-index: 9999;
+            color: white;
+            flex-direction: column;
+            box-sizing: border-box;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .banana-world-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid rgba(255,255,255,0.2);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .banana-world-header h2 {
+            margin: 0;
+            font-size: 1.8rem;
+            color: #FFE156;
+        }
+
+        .close-world-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .banana-world-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .mine-clicker-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .big-banana-btn {
+            font-size: 5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            animation: float 2s infinite ease-in-out;
+            margin: 15px 0;
+            display: inline-block;
+        }
+
+        .inventory-box {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            width: 100%;
+        }
+
+        .inventory-item {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .shop-box {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .shop-btn {
+            background: #2ed573;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .shop-btn:disabled {
+            background: #747d8c;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+            100% { transform: translateY(0px); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <!-- 바나나 이모지 캐릭터 (클릭하면 바나나 월드로 이동!) -->
+            <div class="banana-emoji" onclick="openBananaWorld()" title="바나나 월드로 이동!">🍌</div>
+            <h1>AI 매점 꿀조합 팩토리 🏭</h1>
+            <p>내가 고른 간식의 영양 등급과 찰떡궁합 꿀조합을 찾아봐요!</p>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="snackInput" placeholder="간식 이름 (예: 새우깡)" onkeypress="if(event.keyCode==13) analyzeSnack();" autocomplete="off">
+            <button onclick="analyzeSnack()">분석하기 🔍</button>
+        </div>
+
+        <div class="result-area" id="resultArea">
+            <div class="result-notice">📋 학습용 참고 정보</div>
+            <div class="snack-name-display" id="displayName"></div>
+            <div class="grade-display" id="gradeDisplay"></div>
+            <div class="recommendation" id="recommendation"></div>
+        </div>
+
+        <div class="disclaimer">
+            ※ 본 결과는 학습용 참고 정보이며 의학적 판단이 아닙니다.
+        </div>
+    </div>
+
+    <!-- 바나나 월드 전체화면 모달 -->
+    <div id="bananaWorldModal">
+        <div class="banana-world-header">
+            <h2>🍌 바나나 월드 (채굴장) ⛏️</h2>
+            <button class="close-world-btn" onclick="closeBananaWorld()">돌아가기 🚪</button>
+        </div>
+        <div class="banana-world-content">
+            <div class="mine-clicker-card">
+                <p style="margin:0; font-size:1.1rem;">현재 곡괭이 파워: <b id="pickPower">1</b> | 보유 바나나: <b id="bananaCount">0</b>개</p>
+                <button class="big-banana-btn" onclick="mineBanana()">🍌</button>
+                <p style="margin:0; color:#ddd; font-size:0.9rem;">바나나를 터치하여 채굴하세요!</p>
+            </div>
+
+            <div style="width:100%;">
+                <h3 style="margin:0 0 10px 0; font-size:1.2rem;">📦 과일 인벤토리</h3>
+                <div class="inventory-box">
+                    <div class="inventory-item"><span>🍎 사과</span><span id="invApple">0개</span></div>
+                    <div class="inventory-item"><span>🍇 포도</span><span id="invGrape">0개</span></div>
+                    <div class="inventory-item"><span>🍓 딸기</span><span id="invStrawberry">0개</span></div>
+                    <div class="inventory-item"><span>🍍 파인애플</span><span id="invPineapple">0개</span></div>
+                </div>
+            </div>
+
+            <div style="width:100%;">
+                <h3 style="margin:0 0 10px 0; font-size:1.2rem;">🛠️ 곡괭이 업그레이드 상점</h3>
+                <div class="shop-box" id="shopContainer">
+                    <!-- 동적 생성되는 상점 버튼들 -->
+                </div>
+            </div>
+
+            <div style="width:100%; margin-top: 10px;">
+                <h3 style="margin:0 0 10px 0; font-size:1.2rem;">⚡ 자동 채굴 시스템 (오토클리커)</h3>
+                <div class="shop-box" id="autoClickerShop">
+                    <!-- 오토클리커 구매 및 업그레이드 버튼 -->
+                </div>
+            </div>
+
+            <div style="width:100%; margin-top: 10px;">
+                <h3 style="margin:0 0 10px 0; font-size:1.2rem;">🤖 매크로 시스템 (초당 5,000클릭)</h3>
+                <div class="shop-box" id="macroSystemShop">
+                    <!-- 매크로 시스템 잠금해제 버튼 -->
+                </div>
+            </div>
+
+            <div style="width:100%; margin-top: 10px;">
+                <h3 style="margin:0 0 10px 0; font-size:1.2rem;">💥 바나나 폭발 시스템 (10만개)</h3>
+                <div class="shop-box" id="explosionSystemShop">
+                    <!-- 바나나 폭발 버튼 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 바나나 폭발 이펙트 캔버스 -->
+    <canvas id="explosionCanvas" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; z-index:10000; pointer-events:none;"></canvas>
+
+    <script>
+        // CSV 형식의 간식 데이터
+        const csvData = `새우깡 90g,과자,5,610,8,6
+포카칩오리지널 66g,과자,0.9,253,9,4.4
+감자깡 75g,과자,4,475,4.5,5
+양파링 오리지널 80g,과자,5,550,6,2.8
+꼬깔콘고소한맛 67g,과자,2.2,380,8,3.1
+오징어땅콩고추장마요맛 92g,과자,18.4,644,6.1,9.2
+홈런볼 커스타드 41g,과자,14,90,5,3
+칸쵸 54g,과자,17,155,7,3.5
+빼빼로 54g,과자,15,250,7,5
+초코송이 36g,과자,15,80,6,2
+고래밥볶음양념맛 46g,과자,5,320,3.5,4
+꿀꽈배기 90g,과자,21,230,8,2.8
+바나나킥 75g,과자,37,100,1.7,3
+인디안밥 83g,과자,3.3,620,7,5
+조청유과 96g,과자,24,250,11,2.4
+참크래커 56g,과자,1,390,4.4,5
+쿠크다스화이트토르테 72g,과자,28,150,15,4
+초코파이 40g,과자,15,105,4.5,2
+몽쉘 딸기 32g,과자,9,65,6,2.2
+허니버터칩 60g,과자,3,230,7,3
+수미칩오리지널 85g,과자,6,368,7.7,5.7
+도리토스나쵸치즈맛 84g,과자,3.9,504,6.4,6.2
+치토스매콤달콤한맛 64g,과자,2,530,8,3.7
+케이준눈을감자 56g,과자,1.9,410,7.8,3.7
+프링글스오리지날 53g,과자,0,249,6.5,2.7
+카라멜콘땅콩 24g,과자,7,40,2,1
+죠리퐁 74g,과자,23,120,4.4,3
+마이쮸사과 44g,과자,24.8,10,3.9,0.7
+왕꿈틀이 67g,과자,12,20,0,4
+새콤달콤포도 29g,과자,16.3,0,2.9,0
+목캔디 허브민트 38g,과자,28,0,0,0
+자유시간아몬드 36g,과자,17,65,3.5,3
+자유시간 36g,과자,19,55,4,3
+프레첼솔티카라멜맛 80g,과자,21,340,6,3
+쌀과자 90g,과자,27,30,0,6
+맛동산 프레첼맛 90g,과자,17,490,4.8,7
+코카콜라 300ml,음료,32,9,0,0
+코카-콜라 제로제로 350ml,음료,0,21,0,0
+펩시 245ml,음료,27,5,0,0
+칠성사이다 355ml,음료,37.7,7,0,0
+칠성사이다제로 250ml,음료,0.1,10,0,0
+스프라이트 250ml,음료,30,25,0,0.8
+환타오렌지향 355ml,음료,48,11,0,0
+밀키스 250ml,음료,31,129,0,1
+포카리스웨트 이온워터 500ml,음료,12,270,0,0
+게토레이오렌지향 600ml,음료,36,270,0,0
+파워에이드퍼플스톰 600ml,음료,16,318,0,0
+토레타! 500ml,음료,20,290,0,0.8
+데미소다자몽 250ml,음료,26,0,0,0
+델몬트오렌지 400ml,음료,37,16,0,2
+미닛메이드쿠우오렌지 300ml,음료,16,45,0,0
+쌕쌕오렌지 238ml,음료,15,26,0,0
+포도봉봉 340ml,음료,44,61,0,0
+아침햇살 180ml,음료,13,14,2.3,0
+비락식혜 238ml,음료,12,10,0,0
+비타500골드 100ml,음료,11,20,0,0
+레쓰비마일드 200ml,음료,13.7,98,0,1.1
+조지아맥스커피 240ml,음료,20,96,1.3,2
+칸타타아메리카노 275ml,음료,10,129,0,0.7
+가벼운매력옥수수수염차 500ml,음료,0,15,0,0
+트레비레몬 500ml,음료,0,15,0,0
+씨그램플레인 350ml,음료,0,11,0,0
+베지밀고칼슘두유 190ml,음료,8,160,1.5,6
+남양진콩두유 190ml,음료,6,190,1.7,6
+아몬드브리즈 오리지널 190ml,음료,5.1,116,0.2,1
+핫식스 250ml,음료,29,70,0,0
+몬스터 에너지 355ml,음료,41,273,0,1
+쿨피스복숭아 350ml,음료,30,140,0.4,0
+립톤아이스티복숭아 500ml,음료,40,25,0,0
+빅단팥빵 100g,빵,29,320,3.4,7
+정통크림빵 75g,빵,15,210,6,6
+완듀소보로 100g,빵,20,340,6,5
+화끈소시지빵 120g,빵,12,810,7,8
+하이하이소시지피자빵 105g,빵,13,420,4.5,6
+초코구움도넛 40g,빵,12,110,2.7,2
+버터구움도넛 40g,빵,13,100,3.2,2
+플레인머핀 75g,빵,22,200,1.8,3
+초코머핀 75g,빵,17,250,2.6,4
+빵부장 소금빵 55g,빵,12,300,6,3
+보름달 88g,빵,28,140,5,4
+마들렌 15g,빵,4,15,2.7,1
+핫마요 소시지빵 100g,빵,5,660,6.8,9.5
+신라면 120g,간편식,4,1790,9,10
+신라면컵 65g,간편식,3,1290,5,5
+진라면(순한맛) 120g,간편식,4,1780,8,12
+진라면Cup순한맛 65g,간편식,3,1170,3.5,7
+육개장 86g,간편식,3,1590,7,7
+불닭볶음면 140g,간편식,7,1280,8,12
+컵불닭볶음면 70g,간편식,6,630,5,6
+안성탕면 125g,간편식,3,1790,9,3
+컵누들 우동맛 38.1g,간편식,3,890,0,2
+왕뚜껑컵 65g,간편식,3,1050,4.3,5
+튀김우동컵 62g,간편식,4,1200,5,4
+갈비삼각 101g,간편식,2.4,394,0.8,6
+콘치즈삼각 101g,간편식,3.9,765,1.3,4.1
+게딱지삼각 101g,간편식,0.7,559,0.8,3.9
+참치김밥 252g,간편식,7.9,1129,3.7,19.4
+근본김밥 220g,간편식,3.5,750,1.8,10.4
+햄치즈샌드위치 189g,간편식,5,1030,4.6,16
+클럽9샌드위치 175g,간편식,7,1220,4.5,23
+오징어버거 209g,간편식,17,1252,6.1,15.8
+더블버거 277g,간편식,19.5,1357,7.7,31.7
+미트칠리핫도그 181g,간편식,11,910,9,13
+딥치즈핫도그 175g,간편식,11,940,11,12
+더블샌드위치 205g,간편식,14.9,691,4.7,9.8
+바나나맛우유 200ml,유제품,20,60,3.5,4
+연세 바나나맛우유 190ml,유제품,18,61,3,4.5
+초코우유 190ml,유제품,25,110,1.3,4
+딸기우유 200ml,유제품,17,90,2.2,4
+연세우유 190ml,유제품,9.5,95,4.8,5.7
+요플레 플레인 85g,유제품,4.8,60,1.7,3
+불가리스 사과 150ml,유제품,11,86,2.6,5
+헬리코박터 프로젝트 윌(Will) 오리지날 150ml,유제품,13,90,2.7,5
+비요뜨크런치볼 143g,유제품,19,100,5,7
+비요뜨후르트링 136g,유제품,15,105,3,6
+액티비아 컵 사과 150g,유제품,17,60,1.2,5
+딸기요거트 80g,유제품,11,50,1.2,2.2
+하루견과 베리스윗 25g,과일·견과,4.2,2,1.1,5
+하루한줌 980 견과믹스 25g,과일·견과,4.2,1,1.3,4.4
+카라멜솔티드아몬드 20g,과일·견과,3,110,1.2,4
+체다치즈맛아몬드 20g,과일·견과,1,140,0.8,5
+허니버터아몬드 18g,과일·견과,3,35,1.3,4
+한줌견과 원데이 프리미엄 20g,과일·견과,4,0,1.1,3
+화이트 치즈 아몬드 20g,과일·견과,6,35,4.9,3
+사과칩 15g,과일·견과,10,9,0,0.2
+동결건조딸기 18g,과일·견과,13.6,2,0,0.4
+군고구마 말랭이 50g,과일·견과,6,129,0,1
+감말랭이 50g,과일·견과,3.7,2,0,2.3
+츄앤리얼군밤 80g,과일·견과,7,0,0,3
+건망고 35g,과일·견과,22,44,0.2,0.8
+더연바나나칩 25g,과일·견과,13.5,0,0,1`;
+
+        const snacks = csvData.trim().split('\n').map(row => {
+            const cols = row.split(',');
+            return {
+                name: cols[0],
+                category: cols[1],
+                sugar: parseFloat(cols[2]),
+                sodium: parseFloat(cols[3]),
+                satFat: parseFloat(cols[4]),
+                protein: parseFloat(cols[5])
+            };
+        });
+
+        // 바나나 월드 게임 상태 변수
+        let bananaWorld = {
+            bananas: 0,
+            pickPower: 1,
+            autoClickerLevel: 0, // 0: 잠김, 1이상: 초당 자동 클릭 횟수
+            macroUnlocked: false, // 매크로 시스템 잠금해제 여부
+            inventory: {
+                apple: 0,
+                grape: 0,
+                strawberry: 0,
+                pineapple: 0
+            },
+            shopItems: [
+                { id: 'applePick', name: '사과 곡괭이 (파워 +1)', cost: 10, type: 'power', val: 1, reqFruit: 'apple', fruitCost: 5 },
+                { id: 'grapePick', name: '포도 곡괭이 (파워 +3)', cost: 50, type: 'power', val: 3, reqFruit: 'grape', fruitCost: 5 },
+                { id: 'strawberryPick', name: '딸기 곡괭이 (파워 +7)', cost: 150, type: 'power', val: 7, reqFruit: 'strawberry', fruitCost: 5 },
+                { id: 'pineapplePick', name: '파인애플 곡괭이 (파워 +15)', cost: 400, type: 'power', val: 15, reqFruit: 'pineapple', fruitCost: 5 }
+            ]
+        };
+
+        // 오토클리커 및 매크로 루프 실행 (곡괭이 파워를 곱하여 반영)
+        setInterval(() => {
+            if (document.getElementById('bananaWorldModal').style.display === 'flex') {
+                let clicksPerSec = 0;
+                if (bananaWorld.autoClickerLevel > 0) {
+                    clicksPerSec += bananaWorld.autoClickerLevel;
+                }
+                if (bananaWorld.macroUnlocked) {
+                    clicksPerSec += 5000;
+                }
+
+                if (clicksPerSec > 0) {
+                    // 곡괭이 파워(pickPower)를 반영하여 바나나 획득
+                    bananaWorld.bananas += clicksPerSec * bananaWorld.pickPower;
+
+                    // 다양한 과일 드랍 확률 분기 처리 (사과, 포도, 딸기, 파인애플 모두 정상 획득 가능)
+                    const rand = Math.random();
+                    if (rand < 0.4) {
+                        bananaWorld.inventory.apple += 1;
+                    } else if (rand < 0.65) {
+                        bananaWorld.inventory.grape += 1;
+                    } else if (rand < 0.82) {
+                        bananaWorld.inventory.strawberry += 1;
+                    } else if (rand < 0.90) {
+                        bananaWorld.inventory.pineapple += 1;
+                    }
+
+                    updateBananaWorldUI();
+                }
+            }
+        }, 1000);
+
+        function openBananaWorld() {
+            document.getElementById('bananaWorldModal').style.display = 'flex';
+            updateBananaWorldUI();
+        }
+
+        function closeBananaWorld() {
+            document.getElementById('bananaWorldModal').style.display = 'none';
+        }
+
+        function mineBanana() {
+            bananaWorld.bananas += bananaWorld.pickPower;
+            
+            // 다양한 과일 드랍 확률 수정 (사과, 포도, 딸기, 파인애플 모두 공정하게 등장)
+            const rand = Math.random();
+            if (rand < 0.4) {
+                bananaWorld.inventory.apple += 1;
+            } else if (rand < 0.65) {
+                bananaWorld.inventory.grape += 1;
+            } else if (rand < 0.82) {
+                bananaWorld.inventory.strawberry += 1;
+            } else if (rand < 0.90) {
+                bananaWorld.inventory.pineapple += 1;
+            }
+
+            updateBananaWorldUI();
+        }
+
+        function buyPickaxe(index) {
+            const item = bananaWorld.shopItems[index];
+            const fruitCount = bananaWorld.inventory[item.reqFruit];
+
+            if (bananaWorld.bananas >= item.cost && fruitCount >= item.fruitCost) {
+                bananaWorld.bananas -= item.cost;
+                bananaWorld.inventory[item.reqFruit] -= item.fruitCost;
+                bananaWorld.pickPower += item.val;
+                
+                item.cost = Math.floor(item.cost * 1.5);
+                item.fruitCost += 3;
+
+                updateBananaWorldUI();
+            }
+        }
+
+        function upgradeAutoClicker() {
+            if (bananaWorld.autoClickerLevel === 0) {
+                if (bananaWorld.bananas >= 50) {
+                    bananaWorld.bananas -= 50;
+                    bananaWorld.autoClickerLevel = 1;
+                    updateBananaWorldUI();
+                }
+            } else {
+                const nextCost = bananaWorld.autoClickerLevel * 40;
+                if (bananaWorld.bananas >= nextCost) {
+                    bananaWorld.bananas -= nextCost;
+                    bananaWorld.autoClickerLevel += 1;
+                    updateBananaWorldUI();
+                }
+            }
+        }
+
+        function unlockMacroSystem() {
+            if (!bananaWorld.macroUnlocked && bananaWorld.bananas >= 5000) {
+                bananaWorld.bananas -= 5000;
+                bananaWorld.macroUnlocked = true;
+                updateBananaWorldUI();
+            }
+        }
+
+        function triggerBananaExplosion() {
+            if (bananaWorld.bananas >= 100000) {
+                bananaWorld.bananas -= 100000;
+                updateBananaWorldUI();
+                
+                // 폭발 이펙트 실행
+                const canvas = document.getElementById('explosionCanvas');
+                canvas.style.display = 'block';
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+
+                let particles = [];
+                for (let i = 0; i < 300; i++) {
+                    particles.push({
+                        x: canvas.width / 2,
+                        y: canvas.height / 2,
+                        vx: (Math.random() - 0.5) * 25,
+                        vy: (Math.random() - 0.5) * 25,
+                        size: Math.random() * 20 + 10,
+                        color: ['#FFE156', '#ff4757', '#2ed573', '#3b82f6', '#ffffff'][Math.floor(Math.random() * 5)],
+                        alpha: 1,
+                        text: ['🍌', '💥', '✨', '🔥'][Math.floor(Math.random() * 4)]
+                    });
+                }
+
+                let animFrame = requestAnimationFrame(function drawExplosion() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    let active = false;
+
+                    particles.forEach(p => {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.2; // 중력 효과
+                        p.alpha -= 0.015;
+
+                        if (p.alpha > 0) {
+                            active = true;
+                            ctx.save();
+                            ctx.globalAlpha = p.alpha;
+                            ctx.font = `${p.size}px sans-serif`;
+                            ctx.fillText(p.text, p.x, p.y);
+                            ctx.restore();
+                        }
+                    });
+
+                    if (active) {
+                        animFrame = requestAnimationFrame(drawExplosion);
+                    } else {
+                        cancelAnimationFrame(animFrame);
+                        canvas.style.display = 'none';
+                    }
+                });
+            }
+        }
+
+        function updateBananaWorldUI() {
+            document.getElementById('bananaCount').innerText = bananaWorld.bananas;
+            document.getElementById('pickPower').innerText = bananaWorld.pickPower;
+
+            document.getElementById('invApple').innerText = bananaWorld.inventory.apple + '개';
+            document.getElementById('invGrape').innerText = bananaWorld.inventory.grape + '개';
+            document.getElementById('invStrawberry').innerText = bananaWorld.inventory.strawberry + '개';
+            document.getElementById('invPineapple').innerText = bananaWorld.inventory.pineapple + '개';
+
+            const shopContainer = document.getElementById('shopContainer');
+            shopContainer.innerHTML = '';
+
+            bananaWorld.shopItems.forEach((item, idx) => {
+                const fruitNames = { apple: '사과', grape: '포도', strawberry: '딸기', pineapple: '파인애플' };
+                const canBuy = bananaWorld.bananas >= item.cost && bananaWorld.inventory[item.reqFruit] >= item.fruitCost;
+
+                const btn = document.createElement('button');
+                btn.className = 'shop-btn';
+                btn.disabled = !canBuy;
+                btn.innerHTML = `<span>${item.name}</span> <span>🍌 ${item.cost}개 & ${fruitNames[item.reqFruit]} ${item.fruitCost}개</span>`;
+                btn.onclick = () => buyPickaxe(idx);
+                shopContainer.appendChild(btn);
+            });
+
+            // 오토클리커 상점 UI 업데이트
+            const autoClickerShop = document.getElementById('autoClickerShop');
+            autoClickerShop.innerHTML = '';
+
+            const autoBtn = document.createElement('button');
+            autoBtn.className = 'shop-btn';
+            
+            if (bananaWorld.autoClickerLevel === 0) {
+                autoBtn.disabled = bananaWorld.bananas < 50;
+                autoBtn.innerHTML = `<span>⚡ 오토클리커 잠금해제 (초당 1클릭 x 곡괭이 파워)</span> <span>🍌 50개</span>`;
+            } else {
+                const upgradeCost = bananaWorld.autoClickerLevel * 40;
+                autoBtn.disabled = bananaWorld.bananas < upgradeCost;
+                autoBtn.innerHTML = `<span>⚡ 오토클리커 속도 강화 (현재 초당 ${bananaWorld.autoClickerLevel}클릭 x 파워)</span> <span>🍌 ${upgradeCost}개</span>`;
+            }
+            autoBtn.onclick = upgradeAutoClicker;
+            autoClickerShop.appendChild(autoBtn);
+
+            // 매크로 시스템 상점 UI 업데이트
+            const macroSystemShop = document.getElementById('macroSystemShop');
+            macroSystemShop.innerHTML = '';
+
+            const macroBtn = document.createElement('button');
+            macroBtn.className = 'shop-btn';
+            if (!bananaWorld.macroUnlocked) {
+                macroBtn.disabled = bananaWorld.bananas < 5000;
+                macroBtn.innerHTML = `<span>🤖 매크로 시스템 잠금해제 (초당 5,000클릭 x 곡괭이 파워)</span> <span>🍌 5,000개</span>`;
+                macroBtn.onclick = unlockMacroSystem;
+            } else {
+                macroBtn.disabled = true;
+                macroBtn.style.background = '#3b82f6';
+                macroBtn.innerHTML = `<span>🤖 매크로 시스템 활성화됨 (초당 5,000클릭 x 파워 폭발 중!)</span> <span>MAX</span>`;
+            }
+            macroSystemShop.appendChild(macroBtn);
+
+            // 바나나 폭발 시스템 상점 UI 업데이트
+            const explosionSystemShop = document.getElementById('explosionSystemShop');
+            explosionSystemShop.innerHTML = '';
+
+            const explosionBtn = document.createElement('button');
+            explosionBtn.className = 'shop-btn';
+            explosionBtn.disabled = bananaWorld.bananas < 100000;
+            explosionBtn.style.background = '#ff4757';
+            explosionBtn.innerHTML = `<span>💥 메가 바나나 폭발 발사하기 (화면 전체 폭발 이펙트)</span> <span>🍌 100,000개</span>`;
+            explosionBtn.onclick = triggerBananaExplosion;
+            explosionSystemShop.appendChild(explosionBtn);
+        }
+
+        function getPenaltyPoints(snack) {
+            let points = 0;
+            if (snack.sugar >= 20) points++;
+            if (snack.sodium >= 400) points++;
+            if (snack.satFat >= 3) points++;
+            return points;
+        }
+
+        function triggerEasterEgg(keyword) {
+            const resultArea = document.getElementById('resultArea');
+            const displayName = document.getElementById('displayName');
+            const gradeDisplay = document.getElementById('gradeDisplay');
+            const recommendation = document.getElementById('recommendation');
+
+            resultArea.style.display = 'block';
+            recommendation.style.display = 'block';
+            document.body.className = "easter-egg-mode";
+
+            let eggTitle = "🎉 이스터에그!!!!! 🎉";
+            let eggGrade = "이딴걸 먹을려하다니! 👑";
+            let eggTip = "💡 이런걸 놀러온 당신은 운이 두배 ! 🍀✨";
+
+            if (keyword === "김O윤") {
+                eggGrade = "잘생긴 남자 획득 ! 👑";
+                eggTip = "💡 <b>김O윤님 발견!</b> 얼굴이 빛난다✨";
+            } else if (keyword === "지O현") {
+                eggGrade = "레전드 돼지!!!!";
+                eggTip = "💡 <b>안돼!지O현이야!</b> 매점의 모든 과자를 먹어버린다!!!🥓";
+            } else if (keyword === "문O민") {
+                eggGrade = "세계최강선배!";
+                eggTip = "💡 <b>문O민님 환영합니다!</b> 으아아앗 너무 강하다아아앗!!!⚒️⚒️⚒️⚒️⚒️⚒️💖";
+            } else if (keyword === "민트초코") {
+                eggGrade = "세계최고 역작  ! 🌿🍫";
+                eggTip = "💡 <b>민트초코!!!!!!!!!!!!!!</b>!";
+            } else if (keyword === "선생님") {
+                eggGrade = "짱이다 ! 🏆";
+                eggTip = "💡 <b>선생님 방문을 환영합니다!</b> 학생들의 건강한 간식 생활을 지도해주셔서 감사합니다! 🍎📚";
+            } else if (keyword === "공룡") {
+                eggGrade = "크아아앙! 🦖";
+                eggTip = "💡 <b>내 안의 공룡이 나와버려</b> 왈왈아오르!! 아르르르르르르를 🦖🦖🦖🦖🦖";
+            }
+
+            displayName.innerText = eggTitle;
+            gradeDisplay.innerText = eggGrade;
+            gradeDisplay.className = "grade-display grade-easter";
+            recommendation.innerHTML = eggTip;
+        }
+
+        function analyzeSnack() {
+            const inputField = document.getElementById('snackInput');
+            const input = inputField.value.trim();
+            const resultArea = document.getElementById('resultArea');
+            const displayName = document.getElementById('displayName');
+            const gradeDisplay = document.getElementById('gradeDisplay');
+            const recommendation = document.getElementById('recommendation');
+
+            if (!input) return;
+
+            const easterEggKeywords = ["김O윤", "지O현", "문O민", "민트초코", "선생님", "공룡"];
+            if (easterEggKeywords.includes(input)) {
+                triggerEasterEgg(input);
+                inputField.value = '';
+                return;
+            }
+
+            let searchKeyword = input.replace(/\s+/g, '').toLowerCase();
+            searchKeyword = searchKeyword.replace(/삼각김밥/g, '삼각');
+            searchKeyword = searchKeyword.replace(/컵라면/g, '컵');
+
+            const snack = snacks.find(s => s.name.replace(/\s+/g, '').toLowerCase().includes(searchKeyword));
+            
+            resultArea.style.display = 'block';
+            document.body.classList.remove('bg-high', 'bg-mid', 'bg-low', 'bg-none', 'easter-egg-mode');
+
+            if (!snack) {
+                document.body.classList.add('bg-none');
+                displayName.innerText = "앗, 이런! 😭";
+                gradeDisplay.innerText = "데이터에 없는 간식";
+                gradeDisplay.className = "grade-display grade-none";
+                recommendation.style.display = 'none';
+                return;
+            }
+
+            recommendation.style.display = 'block';
+
+            let penaltyPoints = getPenaltyPoints(snack);
+
+            let gradeText = "";
+            let gradeClass = "";
+            let tip = "";
+
+            if (penaltyPoints === 0) {
+                document.body.classList.add('bg-high');
+                gradeText = "영양 등급: 높음 🟢";
+                gradeClass = "grade-display grade-high";
+                tip = `💡 <b>최고예요!</b> 건강한 ${snack.category} 간식을 고른 스스로를 칭찬해 주세요! 👏✨`;
+
+            } else if (penaltyPoints === 1) {
+                document.body.classList.add('bg-mid');
+                gradeText = "영양 등급: 중간 🟡";
+                gradeClass = "grade-display grade-mid";
+                
+                const betterSnacks = snacks.filter(s => 
+                    s.category === snack.category && 
+                    s.sugar < snack.sugar && 
+                    s.name !== snack.name
+                );
+
+                if (betterSnacks.length > 0) {
+                    tip = `💡 <b>조금 아쉽다면?</b> 당류가 더 낮은 <b>[${betterSnacks[0].name}]</b>(은)는 어때요? 😋`;
+                } else {
+                    tip = "💡 무난한 선택이에요! 양을 잘 조절해서 맛있게 드세요! 🥛";
+                }
+
+            } else {
+                document.body.classList.add('bg-low');
+                gradeText = "영양 등급: 낮음 🔴";
+                gradeClass = "grade-display grade-low";
+                
+                const altSnacks = snacks.filter(s => 
+                    s.category === snack.category && 
+                    getPenaltyPoints(s) < penaltyPoints && 
+                    s.name !== snack.name
+                );
+
+                if (altSnacks.length >= 2) {
+                    tip = `💡 <b>더 건강한 선택!</b> <b>[${altSnacks[0].name}]</b> 또는 <b>[${altSnacks[1].name}]</b>(으)로 바꿔보는 건 어떨까요? 🤔`;
+                } else if (altSnacks.length === 1) {
+                    tip = `💡 <b>더 건강한 선택!</b> <b>[${altSnacks[0].name}]</b>(으)로 바꿔보는 건 어떨까요? 🤔`;
+                } else {
+                    tip = "💡 자극적인 간식이에요! 양을 절반으로 줄이거나 친구와 나눠 먹어볼까요? 🤫";
+                }
+            }
+
+            displayName.innerText = `[${snack.category}] ${snack.name}`;
+            gradeDisplay.innerText = gradeText;
+            gradeDisplay.className = gradeClass;
+            recommendation.innerHTML = tip;
+
+            inputField.value = '';
+        }
+    </script>
+</body>
+</html>
