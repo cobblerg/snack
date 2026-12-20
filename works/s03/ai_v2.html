@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 매점 꿀조합 팩토리</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 한글 친화적인 둥근 폰트 (Gowun Dodum) 및 기본 폰트 설정 -->
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background-color: #FFF5F7; /* 부드러운 파스텔 핑크 배경 */
+            transition: background-color 0.5s ease;
+        }
+        .font-title {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 그래프 애니메이션 */
+        .bar-fill {
+            transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        /* 등장 애니메이션 */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:items-center p-4 sm:p-6">
+
+    <!-- 모바일 화면 비율의 메인 컨테이너 -->
+    <main class="w-full max-w-md bg-white rounded-3xl shadow-xl border-4 border-amber-100 overflow-hidden">
+        
+        <!-- 1. 맨 위: 앱 이름과 한 줄 설명 (쿠폰이 테마 적용) -->
+        <header class="bg-gradient-to-r from-amber-200 via-orange-200 to-yellow-200 p-6 text-center relative overflow-hidden">
+            <div class="inline-block bg-white/80 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-bold text-amber-800 mb-3 border border-amber-300/60 shadow-sm">
+                🏪 편의점 VIP 도우미 쿠폰이
+            </div>
+            <!-- 쿠폰이 캐릭터 (배경 없는 인라인 SVG 일러스트) -->
+            <div class="flex justify-center mb-2">
+                <svg viewBox="0 0 220 220" class="w-40 h-40 drop-shadow-xl" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="컵라면 모자를 쓴 편의점 너구리 캐릭터 쿠폰이">
+                    <!-- 꼬리 (줄무늬 너구리 꼬리) -->
+                    <g transform="translate(135, 140) rotate(-18)">
+                        <ellipse cx="32" cy="18" rx="34" ry="18" fill="#c2591a"/>
+                        <path d="M18 1 Q26 18 18 35" stroke="#3b2314" stroke-width="8" fill="none" stroke-linecap="round"/>
+                        <path d="M36 0 Q44 18 36 36" stroke="#3b2314" stroke-width="8" fill="none" stroke-linecap="round"/>
+                        <ellipse cx="58" cy="18" rx="10" ry="12" fill="#3b2314"/>
+                    </g>
+
+                    <!-- 다리와 신발 -->
+                    <rect x="86" y="182" width="16" height="16" rx="6" fill="#3b2314"/>
+                    <rect x="118" y="182" width="16" height="16" rx="6" fill="#3b2314"/>
+                    <ellipse cx="92" cy="200" rx="14" ry="7" fill="#4b5563"/>
+                    <ellipse cx="128" cy="200" rx="14" ry="7" fill="#4b5563"/>
+                    <path d="M80 202 Q92 206 104 202" stroke="#ffffff" stroke-width="2.5" fill="none"/>
+                    <path d="M116 202 Q128 206 140 202" stroke="#ffffff" stroke-width="2.5" fill="none"/>
+
+                    <!-- 몸통 (남색 VIP 점퍼 + 줄무늬 앞치마) -->
+                    <path d="M72 135 Q110 128 148 135 L154 182 Q110 190 66 182 Z" fill="#1e3a5f"/>
+                    <!-- 줄무늬 앞치마 -->
+                    <path d="M74 166 L146 166 L150 185 Q110 192 70 185 Z" fill="#4b5563"/>
+                    <path d="M84 166 L81 186 M96 166 L94 187 M108 166 L108 188 M120 166 L122 187 M132 166 L135 186" stroke="#d1d5db" stroke-width="2"/>
+                    <!-- 점퍼 금색 지퍼 및 라인 -->
+                    <line x1="110" y1="133" x2="110" y2="166" stroke="#f59e0b" stroke-width="3"/>
+                    <path d="M70 164 Q110 170 150 164" stroke="#f59e0b" stroke-width="3" fill="none"/>
+                    <!-- 명찰 (쿠폰이) -->
+                    <rect x="118" y="143" width="24" height="12" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                    <text x="130" y="152" font-size="6.5" font-weight="bold" fill="#78350f" text-anchor="middle">쿠폰이</text>
+                    <!-- VIP 로고 -->
+                    <text x="91" y="151" font-size="8" font-weight="bold" fill="#fde047" text-anchor="middle">VIP</text>
+
+                    <!-- 왼팔 (VIP 카드 들고 있음) -->
+                    <path d="M76 138 Q56 144 50 156" stroke="#1e3a5f" stroke-width="14" stroke-linecap="round" fill="none"/>
+                    <circle cx="48" cy="158" r="8" fill="#d97736"/>
+                    <!-- 황금 VIP 카드 -->
+                    <g transform="translate(14, 128) rotate(-14)">
+                        <rect x="0" y="0" width="42" height="28" rx="4" fill="#fbbf24" stroke="#fef08a" stroke-width="1.5"/>
+                        <rect x="4" y="5" width="12" height="9" rx="1.5" fill="#fef08a"/>
+                        <text x="27" y="18" font-size="9" font-weight="bold" fill="#78350f" text-anchor="middle">VIP</text>
+                        <text x="21" y="24" font-size="4.5" font-weight="bold" fill="#92400e" text-anchor="middle">CVS FAMILY</text>
+                    </g>
+
+                    <!-- 오른팔 -->
+                    <path d="M144 138 Q162 146 156 164" stroke="#1e3a5f" stroke-width="14" stroke-linecap="round" fill="none"/>
+                    <circle cx="154" cy="164" r="8" fill="#d97736"/>
+
+                    <!-- 귀 -->
+                    <g>
+                        <circle cx="72" cy="72" r="14" fill="#c2591a"/>
+                        <circle cx="72" cy="72" r="8" fill="#fde68a"/>
+                        <circle cx="148" cy="72" r="14" fill="#c2591a"/>
+                        <circle cx="148" cy="72" r="8" fill="#fde68a"/>
+                    </g>
+
+                    <!-- 얼굴 -->
+                    <ellipse cx="110" cy="102" rx="44" ry="36" fill="#d97736"/>
+                    <!-- 밝은 털 볼/입 주변 -->
+                    <ellipse cx="110" cy="112" rx="34" ry="24" fill="#fff7ed"/>
+                    <!-- 너구리 눈가 무늬 -->
+                    <ellipse cx="90" cy="96" rx="15" ry="12" fill="#5c2d16" transform="rotate(-10 90 96)"/>
+                    <ellipse cx="130" cy="96" rx="15" ry="12" fill="#5c2d16" transform="rotate(10 130 96)"/>
+                    <!-- 눈 -->
+                    <circle cx="91" cy="97" r="7" fill="#1f1410"/>
+                    <circle cx="88.5" cy="94.5" r="2.5" fill="#ffffff"/>
+                    <circle cx="129" cy="97" r="7" fill="#1f1410"/>
+                    <circle cx="126.5" cy="94.5" r="2.5" fill="#ffffff"/>
+                    <!-- 볼터치 -->
+                    <ellipse cx="77" cy="111" rx="7" ry="4" fill="#fca5a5" opacity="0.7"/>
+                    <ellipse cx="143" cy="111" rx="7" ry="4" fill="#fca5a5" opacity="0.7"/>
+                    <!-- 코와 웃는 입 -->
+                    <ellipse cx="110" cy="107" rx="5.5" ry="4" fill="#3b2314"/>
+                    <path d="M98 116 Q110 128 122 116 Q110 119 98 116 Z" fill="#dc2626"/>
+                    <path d="M98 115 Q110 127 122 115" stroke="#3b2314" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+                    <!-- 컵라면 모자 -->
+                    <g transform="translate(0, -4)">
+                        <!-- 김이 모락모락 -->
+                        <path d="M95 30 Q90 22 96 14" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.8"/>
+                        <path d="M110 26 Q115 18 109 10" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.8"/>
+                        <path d="M125 30 Q120 22 126 14" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.8"/>
+                        <!-- 김 토핑 -->
+                        <polygon points="122,22 134,19 138,38 125,40" fill="#1f2937"/>
+                        <polygon points="135,23 145,25 142,41 132,39" fill="#111827"/>
+                        <!-- 컵라면 몸통 -->
+                        <path d="M74 44 L146 44 L139 76 Q110 82 81 76 Z" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
+                        <!-- 노란 띠 -->
+                        <path d="M76 54 L144 54 L142 68 Q110 73 78 68 Z" fill="#fde047"/>
+                        <text x="110" y="65" font-size="11" font-weight="bold" fill="#7f1d1d" text-anchor="middle">쿠폰면</text>
+                        <!-- 면발과 윗면 -->
+                        <ellipse cx="110" cy="44" rx="37" ry="11" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+                        <ellipse cx="110" cy="43" rx="32" ry="8" fill="#f59e0b"/>
+                        <!-- 꼬불꼬불 면발 -->
+                        <path d="M84 44 Q90 38 96 44 T108 44 T120 44 T132 44" stroke="#fef08a" stroke-width="2.5" fill="none"/>
+                        <path d="M88 47 Q95 42 102 47 T116 47 T128 47" stroke="#fde047" stroke-width="2" fill="none"/>
+                        <!-- 삶은 달걀 -->
+                        <ellipse cx="115" cy="40" rx="8" ry="5.5" fill="#ffffff" transform="rotate(-10 115 40)"/>
+                        <circle cx="116" cy="40" r="3.5" fill="#facc15"/>
+                        <!-- 파 토핑 -->
+                        <circle cx="96" cy="42" r="2.2" fill="#22c55e"/>
+                        <circle cx="101" cy="45" r="2" fill="#16a34a"/>
+                    </g>
+                </svg>
+            </div>
+            <h1 class="font-title text-3xl sm:text-4xl text-amber-900 tracking-wide drop-shadow-sm">
+                쿠폰이의 매점 분석소
+            </h1>
+            <p class="text-amber-950/80 text-base sm:text-lg mt-2 font-bold">
+                "VIP 친구들, 오늘도 맛있고 건강하게 간식 골라봐요! 🍜✨"
+            </p>
+        </header>
+
+        <div class="p-6 space-y-6">
+            
+            <!-- 2. 입력: 간식 이름 입력칸, [분석] 버튼 -->
+            <section aria-label="간식 입력">
+                <label for="snackInput" class="block text-lg font-bold text-gray-700 mb-2">
+                    오늘 고른 매점 간식은 무엇인가요?
+                </label>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input 
+                        type="text" 
+                        id="snackInput" 
+                        list="snackList"
+                        placeholder="예: 새우깡 90g, 신라면 120g" 
+                        class="flex-1 px-4 py-4 text-lg rounded-2xl border-2 border-amber-200 focus:border-amber-400 focus:outline-none bg-amber-50/50 text-gray-800 placeholder-gray-400 transition"
+                    >
+                    <!-- 입력 편의를 위한 자동완성 목록 -->
+                    <datalist id="snackList"></datalist>
+                    <button 
+                        id="analyzeBtn" 
+                        class="font-title px-6 py-4 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xl rounded-2xl shadow-md transition cursor-pointer whitespace-nowrap"
+                    >
+                        분석 🔍
+                    </button>
+                </div>
+
+                <!-- 빠른 선택 버튼 (데이터에 있는 실제 간식 이름으로 업데이트) -->
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <span class="text-sm text-gray-500 self-center mr-1">인기 검색:</span>
+                    <button type="button" class="quick-btn text-sm bg-pink-100 hover:bg-pink-200 text-pink-700 px-3 py-1.5 rounded-full font-bold transition">새우깡 90g</button>
+                    <button type="button" class="quick-btn text-sm bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1.5 rounded-full font-bold transition">포카칩오리지널 66g</button>
+                    <button type="button" class="quick-btn text-sm bg-yellow-100 hover:bg-yellow-200 text-yellow-700 px-3 py-1.5 rounded-full font-bold transition">초코우유 190ml</button>
+                    <button type="button" class="quick-btn text-sm bg-green-100 hover:bg-green-200 text-green-700 px-3 py-1.5 rounded-full font-bold transition">신라면 120g</button>
+                    <button type="button" class="quick-btn text-sm bg-purple-100 hover:bg-purple-200 text-purple-700 px-3 py-1.5 rounded-full font-bold transition">왕꿈틀이 67g</button>
+                </div>
+            </section>
+
+            <!-- 안내 메시지 박스 (alert 대신 사용) -->
+            <div id="msgBox" class="hidden bg-amber-50 border-2 border-amber-200 text-amber-800 px-4 py-3 rounded-2xl text-center font-bold text-base">
+                간식 이름을 먼저 입력해 주세요! 쿠폰이가 바로 찾아드릴게요! 🍜
+            </div>
+
+            <!-- 3. 결과 & 4. 추천 문 영역 (처음엔 숨김) -->
+            <div id="resultSection" class="hidden space-y-6">
+                
+                <!-- 3. 결과: 간식 이름과 등급 크게 표시 & 영양소 그래프 (등급에 따라 배경색 변경) -->
+                <section id="resultCard" class="bg-blue-50/70 rounded-3xl p-5 border-2 border-blue-100 transition-colors duration-300">
+                    <!-- 간식 이름과 등급을 크게 보여주는 영역 -->
+                    <div id="resultHeaderBorder" class="text-center mb-5 pb-4 border-b-2 border-blue-100">
+                        <p id="snackCategory" class="text-sm font-bold text-blue-600 mb-1">카테고리</p>
+                        <h2 id="snackNameTitle" class="font-title text-3xl text-blue-900 mb-3 break-keep">
+                            간식 이름
+                        </h2>
+                        <div class="flex justify-center items-center gap-2">
+                            <span id="gradeBadge" class="font-title text-3xl px-8 py-2 rounded-2xl shadow-md text-white bg-green-400">
+                                높음
+                            </span>
+                        </div>
+                        <p id="ruleScoreText" class="text-xs font-bold text-gray-500 mt-3">
+                            감점 요인: 없음 (0점)
+                        </p>
+                    </div>
+
+                    <p class="text-sm font-bold text-gray-600 mb-3">📊 기준치 대비 주의 영양소 (당류·나트륨·포화지방)</p>
+
+                    <!-- 영양소 막대 그래프 (당류, 나트륨, 포화지방 규칙 기준) -->
+                    <div class="space-y-3 text-base font-bold text-gray-700">
+                        <!-- 당류 (기준 20g) -->
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span>🍬 당류 (기준 20g)</span>
+                                <span id="sugarVal">0g</span>
+                            </div>
+                            <div class="w-full bg-white h-4 rounded-full overflow-hidden shadow-inner">
+                                <div id="sugarBar" class="bar-fill bg-pink-400 h-full rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <!-- 나트륨 (기준 400mg) -->
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span>🧂 나트륨 (기준 400mg)</span>
+                                <span id="sodiumVal">0mg</span>
+                            </div>
+                            <div class="w-full bg-white h-4 rounded-full overflow-hidden shadow-inner">
+                                <div id="sodiumBar" class="bar-fill bg-yellow-400 h-full rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <!-- 포화지방 (기준 3g) -->
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span>🧈 포화지방 (기준 3g)</span>
+                                <span id="satFatVal">0g</span>
+                            </div>
+                            <div class="w-full bg-white h-4 rounded-full overflow-hidden shadow-inner">
+                                <div id="satFatBar" class="bar-fill bg-orange-400 h-full rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. 추천 문: 등급별 칭찬 문구 또는 대체 간식 추천 -->
+                <section id="recommendSection" class="bg-yellow-50 rounded-3xl p-5 border-2 border-yellow-200 shadow-sm transition-colors duration-300">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span id="recommendIcon" class="text-2xl">🍜</span>
+                        <h3 id="recommendTitle" class="font-title text-xl text-yellow-800">쿠폰이의 한마디</h3>
+                    </div>
+                    <p id="comboText" class="text-base sm:text-lg text-gray-800 leading-relaxed font-bold">
+                        추천 문구가 여기에 표시됩니다.
+                    </p>
+                    <!-- 추천 간식 목록이 들어갈 영역 -->
+                    <div id="recommendList" class="mt-3 space-y-2 hidden"></div>
+                </section>
+
+            </div>
+        </div>
+
+        <!-- 맨 아래 고정 안내 문구 -->
+        <footer class="bg-gray-50 border-t border-gray-100 py-4 px-6 text-center">
+            <p class="text-xs sm:text-sm font-bold text-gray-400">
+                학습용 참고 정보이며 의학적 판단이 아닙니다
+            </p>
+        </footer>
+    </main>
+
+    <script>
+        // 제공된 간식 데이터 (CSV 원본 형식: name,category,sugar_g,sodium_mg,sat_fat_g,protein_g)
+        const rawSnackData = `name,category,sugar_g,sodium_mg,sat_fat_g,protein_g
+새우깡 90g,과자,5,610,8,6
+포카칩오리지널 66g,과자,0.9,253,9,4.4
+감자깡 75g,과자,4,475,4.5,5
+양파링 오리지널 80g,과자,5,550,6,2.8
+꼬깔콘고소한맛 67g,과자,2.2,380,8,3.1
+오징어땅콩고추장마요맛 92g,과자,18.4,644,6.1,9.2
+홈런볼 커스타드 41g,과자,14,90,5,3
+칸쵸 54g,과자,17,155,7,3.5
+빼빼로 54g,과자,15,250,7,5
+초코송이 36g,과자,15,80,6,2
+고래밥볶음양념맛 46g,과자,5,320,3.5,4
+꿀꽈배기 90g,과자,21,230,8,2.8
+바나나킥 75g,과자,37,100,1.7,3
+인디안밥 83g,과자,3.3,620,7,5
+조청유과 96g,과자,24,250,11,2.4
+참크래커 56g,과자,1,390,4.4,5
+쿠크다스화이트토르테 72g,과자,28,150,15,4
+초코파이 40g,과자,15,105,4.5,2
+몽쉘 딸기 32g,과자,9,65,6,2.2
+허니버터칩 60g,과자,3,230,7,3
+수미칩오리지널 85g,과자,6,368,7.7,5.7
+도리토스나쵸치즈맛 84g,과자,3.9,504,6.4,6.2
+치토스매콤달콤한맛 64g,과자,2,530,8,3.7
+케이준눈을감자 56g,과자,1.9,410,7.8,3.7
+프링글스오리지날 53g,과자,0,249,6.5,2.7
+카라멜콘땅콩 24g,과자,7,40,2,1
+죠리퐁 74g,과자,23,120,4.4,3
+마이쮸사과 44g,과자,24.8,10,3.9,0.7
+왕꿈틀이 67g,과자,12,20,0,4
+새콤달콤포도 29g,과자,16.3,0,2.9,0
+목캔디 허브민트 38g,과자,28,0,0,0
+자유시간아몬드 36g,과자,17,65,3.5,3
+자유시간 36g,과자,19,55,4,3
+프레첼솔티카라멜맛 80g,과자,21,340,6,3
+쌀과자 90g,과자,27,30,0,6
+맛동산 프레첼맛 90g,과자,17,490,4.8,7
+코카콜라 300ml,음료,32,9,0,0
+코카-콜라 제로제로 350ml,음료,0,21,0,0
+펩시 245ml,음료,27,5,0,0
+칠성사이다 355ml,음료,37.7,7,0,0
+칠성사이다제로 250ml,음료,0.1,10,0,0
+스프라이트 250ml,음료,30,25,0,0.8
+환타오렌지향 355ml,음료,48,11,0,0
+밀키스 250ml,음료,31,129,0,1
+포카리스웨트 이온워터 500ml,음료,12,270,0,0
+게토레이오렌지향 600ml,음료,36,270,0,0
+파워에이드퍼플스톰 600ml,음료,16,318,0,0
+토레타! 500ml,음료,20,290,0,0.8
+데미소다자몽 250ml,음료,26,0,0,0
+델몬트오렌지 400ml,음료,37,16,0,2
+미닛메이드쿠우오렌지 300ml,음료,16,45,0,0
+쌕쌕오렌지 238ml,음료,15,26,0,0
+포도봉봉 340ml,음료,44,61,0,0
+아침햇살 180ml,음료,13,14,2.3,0
+비락식혜 238ml,음료,12,10,0,0
+비타500골드 100ml,음료,11,20,0,0
+레쓰비마일드 200ml,음료,13.7,98,0,1.1
+조지아맥스커피 240ml,음료,20,96,1.3,2
+칸타타아메리카노 275ml,음료,10,129,0,0.7
+가벼운매력옥수수수염차 500ml,음료,0,15,0,0
+트레비레몬 500ml,음료,0,15,0,0
+씨그램플레인 350ml,음료,0,11,0,0
+베지밀고칼슘두유 190ml,음료,8,160,1.5,6
+남양진콩두유 190ml,음료,6,190,1.7,6
+아몬드브리즈 오리지널 190ml,음료,5.1,116,0.2,1
+핫식스 250ml,음료,29,70,0,0
+몬스터 에너지 355ml,음료,41,273,0,1
+쿨피스복숭아 350ml,음료,30,140,0.4,0
+립톤아이스티복숭아 500ml,음료,40,25,0,0
+빅단팥빵 100g,빵,29,320,3.4,7
+정통크림빵 75g,빵,15,210,6,6
+완듀소보로 100g,빵,20,340,6,5
+화끈소시지빵 120g,빵,12,810,7,8
+하이하이소시지피자빵 105g,빵,13,420,4.5,6
+초코구움도넛 40g,빵,12,110,2.7,2
+버터구움도넛 40g,빵,13,100,3.2,2
+플레인머핀 75g,빵,22,200,1.8,3
+초코머핀 75g,빵,17,250,2.6,4
+빵부장 소금빵 55g,빵,12,300,6,3
+보름달 88g,빵,28,140,5,4
+마들렌 15g,빵,4,15,2.7,1
+핫마요 소시지빵 100g,빵,5,660,6.8,9.5
+신라면 120g,간편식,4,1790,9,10
+신라면컵 65g,간편식,3,1290,5,5
+진라면(순한맛) 120g,간편식,4,1780,8,12
+진라면Cup순한맛 65g,간편식,3,1170,3.5,7
+육개장 86g,간편식,3,1590,7,7
+불닭볶음면 140g,간편식,7,1280,8,12
+컵불닭볶음면 70g,간편식,6,630,5,6
+안성탕면 125g,간편식,3,1790,9,3
+컵누들 우동맛 38.1g,간편식,3,890,0,2
+왕뚜껑컵 65g,간편식,3,1050,4.3,5
+튀김우동컵 62g,간편식,4,1200,5,4
+갈비삼각 101g,간편식,2.4,394,0.8,6
+콘치즈삼각 101g,간편식,3.9,765,1.3,4.1
+게딱지삼각 101g,간편식,0.7,559,0.8,3.9
+참치김밥 252g,간편식,7.9,1129,3.7,19.4
+근본김밥 220g,간편식,3.5,750,1.8,10.4
+햄치즈샌드위치 189g,간편식,5,1030,4.6,16
+클럽9샌드위치 175g,간편식,7,1220,4.5,23
+오징어버거 209g,간편식,17,1252,6.1,15.8
+더블버거 277g,간편식,19.5,1357,7.7,31.7
+미트칠리핫도그 181g,간편식,11,910,9,13
+딥치즈핫도그 175g,간편식,11,940,11,12
+더블샌드위치 205g,간편식,14.9,691,4.7,9.8
+바나나맛우유 200ml,유제품,20,60,3.5,4
+연세 바나나맛우유 190ml,유제품,18,61,3,4.5
+초코우유 190ml,유제품,25,110,1.3,4
+딸기우유 200ml,유제품,17,90,2.2,4
+연세우유 190ml,유제품,9.5,95,4.8,5.7
+요플레 플레인 85g,유제품,4.8,60,1.7,3
+불가리스 사과 150ml,유제품,11,86,2.6,5
+헬리코박터 프로젝트 윌(Will) 오리지날 150ml,유제품,13,90,2.7,5
+비요뜨크런치볼 143g,유제품,19,100,5,7
+비요뜨후르트링 136g,유제품,15,105,3,6
+액티비아 컵 사과 150g,유제품,17,60,1.2,5
+딸기요거트 80g,유제품,11,50,1.2,2.2
+하루견과 베리스윗 25g,과일·견과,4.2,2,1.1,5
+하루한줌 980 견과믹스 25g,과일·견과,4.2,1,1.3,4.4
+카라멜솔티드아몬드 20g,과일·견과,3,110,1.2,4
+체다치즈맛아몬드 20g,과일·견과,1,140,0.8,5
+허니버터아몬드 18g,과일·견과,3,35,1.3,4
+한줌견과 원데이 프리미엄 20g,과일·견과,4,0,1.1,3
+화이트 치즈 아몬드 20g,과일·견과,6,35,4.9,3
+사과칩 15g,과일·견과,10,9,0,0.2
+동결건조딸기 18g,과일·견과,13.6,2,0,0.4
+군고구마 말랭이 50g,과일·견과,6,129,0,1
+감말랭이 50g,과일·견과,3.7,2,0,2.3
+츄앤리얼군밤 80g,과일·견과,7,0,0,3
+건망고 35g,과일·견과,22,44,0.2,0.8
+더연바나나칩 25g,과일·견과,13.5,0,0,1`;
+
+        // CSV 문자열을 객체 배열로 파싱
+        const snackDatabase = rawSnackData.trim().split('\n').slice(1).map(line => {
+            const [name, category, sugar_g, sodium_mg, sat_fat_g, protein_g] = line.split(',');
+            return {
+                name: name.trim(),
+                category: category.trim(),
+                sugar_g: parseFloat(sugar_g),
+                sodium_mg: parseFloat(sodium_mg),
+                sat_fat_g: parseFloat(sat_fat_g),
+                protein_g: parseFloat(protein_g)
+            };
+        });
+
+        // 자동완성 datalist 채우기
+        const snackList = document.getElementById('snackList');
+        snackDatabase.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.name;
+            snackList.appendChild(option);
+        });
+
+        // DOM 요소 가져오기
+        const snackInput = document.getElementById('snackInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const msgBox = document.getElementById('msgBox');
+        const resultSection = document.getElementById('resultSection');
+        const resultCard = document.getElementById('resultCard');
+        const resultHeaderBorder = document.getElementById('resultHeaderBorder');
+        
+        const snackCategory = document.getElementById('snackCategory');
+        const snackNameTitle = document.getElementById('snackNameTitle');
+        const gradeBadge = document.getElementById('gradeBadge');
+        const ruleScoreText = document.getElementById('ruleScoreText');
+        
+        const sugarVal = document.getElementById('sugarVal');
+        const sodiumVal = document.getElementById('sodiumVal');
+        const satFatVal = document.getElementById('satFatVal');
+        
+        const sugarBar = document.getElementById('sugarBar');
+        const sodiumBar = document.getElementById('sodiumBar');
+        const satFatBar = document.getElementById('satFatBar');
+        
+        const recommendSection = document.getElementById('recommendSection');
+        const recommendIcon = document.getElementById('recommendIcon');
+        const recommendTitle = document.getElementById('recommendTitle');
+        const comboText = document.getElementById('comboText');
+        const recommendList = document.getElementById('recommendList');
+        const quickBtns = document.querySelectorAll('.quick-btn');
+
+        // 안내 메시지 표시 함수 (판단 못 한 경우 결과와 추천 숨김)
+        function showMessage(text) {
+            msgBox.textContent = text;
+            msgBox.classList.remove('hidden');
+            resultSection.classList.add('hidden');
+            recommendList.innerHTML = '';
+            recommendList.classList.add('hidden');
+        }
+
+        // 추천 간식 버튼(칩) 생성 함수
+        function renderRecommendButtons(items, btnClass) {
+            recommendList.innerHTML = '';
+            if (!items || items.length === 0) {
+                recommendList.classList.add('hidden');
+                return;
+            }
+            items.forEach(rec => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full text-left px-4 py-3 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex justify-between items-center cursor-pointer active:scale-95 ${btnClass}`;
+                btn.innerHTML = `
+                    <span>${rec.name}</span>
+                    <span class="text-xs opacity-80">당류 ${rec.sugar_g}g · 나트륨 ${rec.sodium_mg}mg</span>
+                `;
+                // 클릭 시 해당 간식을 바로 분석
+                btn.addEventListener('click', () => {
+                    snackInput.value = rec.name;
+                    analyzeSnack();
+                });
+                recommendList.appendChild(btn);
+            });
+            recommendList.classList.remove('hidden');
+        }
+
+        // 분석 실행 함수
+        function analyzeSnack() {
+            const rawName = snackInput.value.trim();
+
+            // 1. 빈 입력 처리 (판단 불가 -> 추천하지 않음)
+            if (!rawName) {
+                showMessage('간식 이름을 먼저 입력해 주세요! 쿠폰이가 바로 찾아드릴게요! 🍜');
+                return;
+            }
+
+            // 2. 데이터에서 이름이 정확히 같은 줄 찾기
+            const item = snackDatabase.find(snack => snack.name === rawName);
+
+            // [예외] 목록에 없으면 '데이터에 없는 간식'이라 알림 (판단 불가 -> 추천하지 않음)
+            if (!item) {
+                showMessage('데이터에 없는 간식이에요! 정확한 이름으로 다시 입력해 주세요! 😢');
+                return;
+            }
+            msgBox.classList.add('hidden');
+
+            // 3. 규칙으로 등급 정하기
+            // 당류 20g 이상, 나트륨 400mg 이상, 포화지방 3g 이상 각각 1점
+            let score = 0;
+            const reasons = [];
+
+            if (item.sugar_g >= 20) {
+                score += 1;
+                reasons.push('당류 20g↑');
+            }
+            if (item.sodium_mg >= 400) {
+                score += 1;
+                reasons.push('나트륨 400mg↑');
+            }
+            if (item.sat_fat_g >= 3) {
+                score += 1;
+                reasons.push('포화지방 3g↑');
+            }
+
+            // 0점=높음, 1점=중간, 2점↑=낮음
+            let gradeLabel = '';
+            let badgeColor = '';
+            let tipMessage = '';
+            let recs = [];
+
+            if (score === 0) {
+                // [추가 1] '높음'이면 초록 배경과 칭찬 문구 (쿠폰이 말투)
+                gradeLabel = '높음';
+                badgeColor = 'bg-green-500';
+                resultCard.className = 'bg-green-100/80 rounded-3xl p-5 border-2 border-green-300 transition-colors duration-300';
+                resultHeaderBorder.className = 'text-center mb-5 pb-4 border-b-2 border-green-200';
+                snackCategory.className = 'text-sm font-bold text-green-700 mb-1';
+                snackNameTitle.className = 'font-title text-3xl text-green-900 mb-3 break-keep';
+
+                recommendSection.className = 'bg-green-50 rounded-3xl p-5 border-2 border-green-200 shadow-sm transition-colors duration-300';
+                recommendIcon.textContent = '🌟';
+                recommendTitle.className = 'font-title text-xl text-green-800';
+                recommendTitle.textContent = 'VIP다운 최고의 선택이에요!';
+                tipMessage = `"${item.name}"은(는) 당류·나트륨·포화지방 모두 기준치 미만이에요! 쿠폰이가 아주 칭찬해요! 👏`;
+                renderRecommendButtons([], '');
+
+            } else if (score === 1) {
+                // [추가 2] '중간'이면 보라 배경, 같은 종류에서 당류가 더 낮은 간식 1개를 추천 (쿠폰이 말투)
+                gradeLabel = '중간';
+                badgeColor = 'bg-purple-500';
+                resultCard.className = 'bg-purple-100/80 rounded-3xl p-5 border-2 border-purple-300 transition-colors duration-300';
+                resultHeaderBorder.className = 'text-center mb-5 pb-4 border-b-2 border-purple-200';
+                snackCategory.className = 'text-sm font-bold text-purple-700 mb-1';
+                snackNameTitle.className = 'font-title text-3xl text-purple-900 mb-3 break-keep';
+
+                recommendSection.className = 'bg-purple-50 rounded-3xl p-5 border-2 border-purple-200 shadow-sm transition-colors duration-300';
+                recommendIcon.textContent = '💡';
+                recommendTitle.className = 'font-title text-xl text-purple-800';
+                recommendTitle.textContent = '쿠폰이의 가벼운 추천!';
+
+                // 같은 종류(category)에서 현재 간식보다 당류(sugar_g)가 낮은 간식 1개 찾기 (당류 낮은 순)
+                const lowerSugarCandidates = snackDatabase
+                    .filter(s => s.category === item.category && s.name !== item.name && s.sugar_g < item.sugar_g)
+                    .sort((a, b) => a.sugar_g - b.sugar_g);
+
+                if (lowerSugarCandidates.length > 0) {
+                    recs = [lowerSugarCandidates[0]];
+                    tipMessage = `"${item.name}"은(는) ${reasons.join(', ')} 수치가 기준을 조금 넘었어요. 다음에는 같은 '${item.category}' 중 당류가 더 낮은 이 간식과 번갈아 즐겨 보는 건 어떨까요? 😊`;
+                } else {
+                    tipMessage = `"${item.name}"은(는) ${reasons.join(', ')} 수치가 기준을 조금 넘었지만, 같은 '${item.category}' 중에서는 당류가 가장 낮은 편이에요! 물이나 흰 우유와 함께해 보세요.`;
+                }
+                renderRecommendButtons(recs, 'bg-white border-purple-200 hover:bg-purple-100 text-purple-900');
+
+            } else {
+                // [추가 3] '낮음'이면 분홍 배경, 대체 간식 2개 (쿠폰이 말투)
+                gradeLabel = '낮음';
+                badgeColor = 'bg-pink-500';
+                resultCard.className = 'bg-pink-100/80 rounded-3xl p-5 border-2 border-pink-300 transition-colors duration-300';
+                resultHeaderBorder.className = 'text-center mb-5 pb-4 border-b-2 border-pink-200';
+                snackCategory.className = 'text-sm font-bold text-pink-700 mb-1';
+                snackNameTitle.className = 'font-title text-3xl text-pink-900 mb-3 break-keep';
+
+                recommendSection.className = 'bg-pink-50 rounded-3xl p-5 border-2 border-pink-200 shadow-sm transition-colors duration-300';
+                recommendIcon.textContent = '🎁';
+                recommendTitle.className = 'font-title text-xl text-pink-800';
+                recommendTitle.textContent = '쿠폰이가 추천하는 대체 간식 2가지!';
+
+                // 같은 종류에서 당류+나트륨+포화지방 감점 점수가 더 낮은 건강한 대체 간식 2개 찾기
+                const getScore = (s) => (s.sugar_g >= 20 ? 1 : 0) + (s.sodium_mg >= 400 ? 1 : 0) + (s.sat_fat_g >= 3 ? 1 : 0);
+                let altCandidates = snackDatabase
+                    .filter(s => s.category === item.category && s.name !== item.name && getScore(s) < score)
+                    .sort((a, b) => getScore(a) - getScore(b) || a.sugar_g - b.sugar_g);
+
+                // 같은 종류에 2개가 안 될 경우 전체에서 0점 간식으로 보충
+                if (altCandidates.length < 2) {
+                    const extra = snackDatabase
+                        .filter(s => s.name !== item.name && getScore(s) === 0 && !altCandidates.some(c => c.name === s.name))
+                        .sort((a, b) => a.sugar_g - b.sugar_g);
+                    altCandidates = altCandidates.concat(extra);
+                }
+
+                recs = altCandidates.slice(0, 2);
+                tipMessage = `"${item.name}"은(는) ${reasons.join(', ')} 항목이 기준보다 조금 높아요. 친구와 나눠 먹거나 양을 조절해 즐기고, 아래 대체 간식도 한 번 살펴보세요! 🍜`;
+                renderRecommendButtons(recs, 'bg-white border-pink-200 hover:bg-pink-100 text-pink-900');
+            }
+
+            // 4. 화면에 결과 반영 (간식 이름과 등급을 크게 표시)
+            snackCategory.textContent = `${item.category} · 단백질 ${item.protein_g}g`;
+            snackNameTitle.textContent = item.name;
+            gradeBadge.textContent = gradeLabel;
+            gradeBadge.className = `font-title text-3xl px-8 py-2 rounded-2xl shadow-md text-white ${badgeColor}`;
+            
+            ruleScoreText.textContent = reasons.length > 0 
+                ? `주의 항목 (${score}점): ${reasons.join(', ')}` 
+                : `주의 항목 없음 (0점) - 최고예요! 👍`;
+
+            comboText.textContent = tipMessage;
+
+            // 결과 섹션 표시 및 애니메이션 리셋
+            resultSection.classList.remove('hidden');
+            resultSection.classList.remove('animate-pop');
+            void resultSection.offsetWidth; // 리플로우 트리거
+            resultSection.classList.add('animate-pop');
+
+            // 그래프 초기화 후 부드럽게 채우기 (기준치 대비 백분율, 최대 100%)
+            sugarBar.style.width = '0%';
+            sodiumBar.style.width = '0%';
+            satFatBar.style.width = '0%';
+
+            const sugarPct = Math.min(100, Math.round((item.sugar_g / 20) * 100));
+            const sodiumPct = Math.min(100, Math.round((item.sodium_mg / 400) * 100));
+            const satFatPct = Math.min(100, Math.round((item.sat_fat_g / 3) * 100));
+
+            setTimeout(() => {
+                sugarVal.textContent = `${item.sugar_g}g`;
+                sodiumVal.textContent = `${item.sodium_mg}mg`;
+                satFatVal.textContent = `${item.sat_fat_g}g`;
+
+                sugarBar.style.width = `${sugarPct}%`;
+                sodiumBar.style.width = `${sodiumPct}%`;
+                satFatBar.style.width = `${satFatPct}%`;
+            }, 100);
+        }
+
+        // 버튼 클릭 이벤트
+        analyzeBtn.addEventListener('click', analyzeSnack);
+
+        // 엔터키 입력 이벤트
+        snackInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                analyzeSnack();
+            }
+        });
+
+        // 인기 검색 빠른 버튼 이벤트
+        quickBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                snackInput.value = btn.textContent;
+                analyzeSnack();
+            });
+        });
+    </script>
+</body>
+</html>

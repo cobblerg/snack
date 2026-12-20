@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 매점 꿀조합 팩토리</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 한글 친화적인 둥근 폰트 (Gowun Dodum) 및 기본 폰트 설정 -->
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background-color: #FFF5F7; /* 부드러운 파스텔 핑크 배경 */
+        }
+        .font-title {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 그래프 애니메이션 */
+        .bar-fill {
+            transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        /* 등장 애니메이션 */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:items-center p-4 sm:p-6">
+
+    <!-- 모바일 화면 비율의 메인 컨테이너 -->
+    <main class="w-full max-w-md bg-white rounded-3xl shadow-xl border-4 border-pink-100 overflow-hidden">
+        
+        <!-- 1. 맨 위: 앱 이름과 한 줄 설명 -->
+        <header class="bg-gradient-to-r from-pink-200 via-purple-200 to-blue-200 p-6 text-center">
+            <div class="inline-block bg-white/70 px-3 py-1 rounded-full text-sm font-bold text-purple-600 mb-2 shadow-sm">
+                🏫 우리 학교 건강 간식 도우미
+            </div>
+            <h1 class="font-title text-3xl sm:text-4xl text-purple-800 tracking-wide drop-shadow-sm">
+                AI 매점 꿀조합 팩토리
+            </h1>
+            <p class="text-purple-900/80 text-base sm:text-lg mt-2 font-bold">
+                매점 간식, 더 맛있고 건강하게 먹는 법! 🍯
+            </p>
+        </header>
+
+        <div class="p-6 space-y-6">
+            
+            <!-- 2. 입력: 간식 이름 입력칸, [분석] 버튼 -->
+            <section aria-label="간식 입력">
+                <label for="snackInput" class="block text-lg font-bold text-gray-700 mb-2">
+                    오늘 먹을 매점 간식은?
+                </label>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input 
+                        type="text" 
+                        id="snackInput" 
+                        placeholder="예: 컵라면, 피자빵, 초코우유" 
+                        class="flex-1 px-4 py-4 text-lg rounded-2xl border-2 border-purple-200 focus:border-purple-400 focus:outline-none bg-purple-50/50 text-gray-800 placeholder-gray-400 transition"
+                    >
+                    <button 
+                        id="analyzeBtn" 
+                        class="font-title px-6 py-4 bg-purple-400 hover:bg-purple-500 active:scale-95 text-white text-xl rounded-2xl shadow-md transition cursor-pointer whitespace-nowrap"
+                    >
+                        분석 🔍
+                    </button>
+                </div>
+
+                <!-- 빠른 선택 버튼 (중학생 인기 매점 템) -->
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <span class="text-sm text-gray-500 self-center mr-1">인기 검색:</span>
+                    <button type="button" class="quick-btn text-sm bg-pink-100 hover:bg-pink-200 text-pink-700 px-3 py-1.5 rounded-full font-bold transition">컵라면</button>
+                    <button type="button" class="quick-btn text-sm bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1.5 rounded-full font-bold transition">피자빵</button>
+                    <button type="button" class="quick-btn text-sm bg-yellow-100 hover:bg-yellow-200 text-yellow-700 px-3 py-1.5 rounded-full font-bold transition">초코우유</button>
+                    <button type="button" class="quick-btn text-sm bg-green-100 hover:bg-green-200 text-green-700 px-3 py-1.5 rounded-full font-bold transition">핫바</button>
+                    <button type="button" class="quick-btn text-sm bg-purple-100 hover:bg-purple-200 text-purple-700 px-3 py-1.5 rounded-full font-bold transition">도시락</button>
+                    <button type="button" class="quick-btn text-sm bg-orange-100 hover:bg-orange-200 text-orange-700 px-3 py-1.5 rounded-full font-bold transition">짜파게티</button>
+                </div>
+            </section>
+
+            <!-- 안내 메시지 박스 (alert 대신 사용) -->
+            <div id="msgBox" class="hidden bg-red-50 border-2 border-red-200 text-red-600 px-4 py-3 rounded-2xl text-center font-bold text-base">
+                간식 이름을 먼저 입력해 주세요! 😊
+            </div>
+
+            <!-- 3. 결과 & 4. 추천 문 영역 (처음엔 숨김) -->
+            <div id="resultSection" class="hidden space-y-6">
+                
+                <!-- 3. 결과: 영양 등급 & 영양소 평균 그래프 -->
+                <section class="bg-blue-50/70 rounded-3xl p-5 border-2 border-blue-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 id="snackNameTitle" class="font-title text-2xl text-blue-900">
+                            간식 이름
+                        </h2>
+                        <span id="gradeBadge" class="font-title text-xl px-4 py-1.5 rounded-2xl shadow-sm text-white bg-green-400">
+                            B 등급
+                        </span>
+                    </div>
+
+                    <p class="text-sm font-bold text-gray-500 mb-3">📊 1회 제공량 기준 영양소 평균 비율</p>
+
+                    <!-- 영양소 막대 그래프 -->
+                    <div class="space-y-3 text-base font-bold text-gray-700">
+                        <!-- 탄수화물 -->
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span>🍚 탄수화물</span>
+                                <span id="carbVal">0%</span>
+                            </div>
+                            <div class="w-full bg-white h-4 rounded-full overflow-hidden shadow-inner">
+                                <div id="carbBar" class="bar-fill bg-yellow-300 h-full rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <!-- 단백질 -->
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span>💪 단백질</span>
+                                <span id="protVal">0%</span>
+                            </div>
+                            <div class="w-full bg-white h-4 rounded-full overflow-hidden shadow-inner">
+                                <div id="protBar" class="bar-fill bg-green-300 h-full rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <!-- 당류/지방 -->
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span>🍬 당류/지방</span>
+                                <span id="sugarVal">0%</span>
+                            </div>
+                            <div class="w-full bg-white h-4 rounded-full overflow-hidden shadow-inner">
+                                <div id="sugarBar" class="bar-fill bg-pink-300 h-full rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. 추천 문: 건강하게 즐길 수 있는 꿀조합 문구 -->
+                <section class="bg-yellow-50 rounded-3xl p-5 border-2 border-yellow-200 shadow-sm">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-2xl">🍯</span>
+                        <h3 class="font-title text-xl text-yellow-800">AI 매점 꿀조합 추천!</h3>
+                    </div>
+                    <p id="comboText" class="text-lg text-gray-800 leading-relaxed font-bold">
+                        추천 문구가 여기에 표시됩니다.
+                    </p>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // 대표적인 매점 간식 데이터 (모의 AI 분석 데이터)
+        const snackDatabase = {
+            "컵라면": {
+                grade: "D 등급",
+                badgeColor: "bg-red-400",
+                carb: 75,
+                prot: 18,
+                sugar: 65,
+                combo: "컵라면은 나트륨이 높아요! 🥚 삶은 달걀이나 🥛 우유(바나나우유 말고 흰 우유!)와 같이 먹으면 단백질도 채우고 짠맛도 중화할 수 있어요. 국물은 반만 남기기 약속!"
+            },
+            "피자빵": {
+                grade: "C 등급",
+                badgeColor: "bg-orange-400",
+                carb: 70,
+                prot: 22,
+                sugar: 60,
+                combo: "탄수화물이 듬뿍 들어있어요! 🧀 스트링치즈 1개나 🥗 컵샐러드, 또는 🍅 방울토마토를 곁들이면 훨씬 든든하고 혈당도 천천히 올라가는 꿀조합 완성!"
+            },
+            "초코우유": {
+                grade: "C 등급",
+                badgeColor: "bg-orange-400",
+                carb: 40,
+                prot: 20,
+                sugar: 85,
+                combo: "달콤해서 기분은 좋지만 당류가 높아요! 🥜 아몬드 같은 견과류나 🥚 구운 달걀과 함께 먹으면 단맛이 몸에 천천히 흡수되고 집중력이 쑥쑥 올라가요."
+            },
+            "핫바": {
+                grade: "B 등급",
+                badgeColor: "bg-yellow-400",
+                carb: 35,
+                prot: 55,
+                sugar: 45,
+                combo: "단백질이 꽤 들어있는 든든한 간식이에요! 여기에 🧃 무가당 과일주스나 🥒 오이 스틱, 🌽 컵옥수수를 더하면 나트륨 배출에 도움을 주는 완벽한 매점 조합!"
+            },
+            "삼각김밥": {
+                grade: "B 등급",
+                badgeColor: "bg-green-400",
+                carb: 68,
+                prot: 28,
+                sugar: 25,
+                combo: "든든한 한 끼 대용! 참치마요라면 🥤 보리차나 녹차와 함께 먹고, 부족한 단백질을 채우기 위해 🥚 반숙란이나 🥛 두유를 추가하면 최고의 건강 조합이에요."
+            },
+            "과자": {
+                grade: "D 등급",
+                badgeColor: "bg-red-400",
+                carb: 60,
+                prot: 10,
+                sugar: 80,
+                combo: "한 번 뜯으면 멈추기 힘들죠! 접시에 먹을 만큼만 덜어서 먹고, 🥛 플레인 요거트나 💧 시원한 물 한 컵과 함께 먹으면 더 포만감이 느껴져요."
+            },
+            "도시락": {
+                grade: "A 등급",
+                badgeColor: "bg-green-500",
+                carb: 55,
+                prot: 45,
+                sugar: 30,
+                combo: "가장 균형 잡힌 한 끼예요! 🥗 컵샐러드나 🥛 흰 우유를 곁들이고, 반찬 중 튀김이 많다면 💧 물이나 보리차와 함께 천천히 꼭꼭 씹어 먹어 보세요."
+            },
+            "짜파게티": {
+                grade: "C 등급",
+                badgeColor: "bg-orange-400",
+                carb: 78,
+                prot: 16,
+                sugar: 58,
+                combo: "탄수화물이 높고 채소가 부족해요! 🥚 반숙 달걀 프라이나 🥒 오이 채를 듬뿍 올려 먹으면 아삭한 식감도 살고 영양 균형도 훨씬 좋아지는 꿀조합이에요."
+            }
+        };
+
+        // DOM 요소 가져오기
+        const snackInput = document.getElementById('snackInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const msgBox = document.getElementById('msgBox');
+        const resultSection = document.getElementById('resultSection');
+        const snackNameTitle = document.getElementById('snackNameTitle');
+        const gradeBadge = document.getElementById('gradeBadge');
+        
+        const carbVal = document.getElementById('carbVal');
+        const protVal = document.getElementById('protVal');
+        const sugarVal = document.getElementById('sugarVal');
+        
+        const carbBar = document.getElementById('carbBar');
+        const protBar = document.getElementById('protBar');
+        const sugarBar = document.getElementById('sugarBar');
+        
+        const comboText = document.getElementById('comboText');
+        const quickBtns = document.querySelectorAll('.quick-btn');
+
+        // 분석 실행 함수
+        function analyzeSnack() {
+            const rawName = snackInput.value.trim();
+
+            // 빈 입력 처리 (alert 대신 메시지 박스 표시)
+            if (!rawName) {
+                msgBox.classList.remove('hidden');
+                resultSection.classList.add('hidden');
+                return;
+            }
+            msgBox.classList.add('hidden');
+
+            // 데이터베이스에서 검색 (부분 일치 포함)
+            let data = null;
+            for (const key in snackDatabase) {
+                if (rawName.includes(key) || key.includes(rawName)) {
+                    data = snackDatabase[key];
+                    break;
+                }
+            }
+
+            // 등록되지 않은 간식일 경우 기본 AI 분석 결과 생성
+            if (!data) {
+                data = {
+                    grade: "B 등급",
+                    badgeColor: "bg-blue-400",
+                    carb: 50,
+                    prot: 25,
+                    sugar: 45,
+                    combo: `'${rawName}'은(는) 단독으로 먹기보다 🥛 흰 우유, 두유 또는 🥚 삶은 달걀과 함께 먹으면 영양 균형이 훨씬 좋아져요! 오늘도 건강한 매점 타임 보내세요! ✨`
+                };
+            }
+
+            // 화면에 데이터 반영
+            snackNameTitle.textContent = rawName;
+            gradeBadge.textContent = data.grade;
+            gradeBadge.className = `font-title text-xl px-4 py-1.5 rounded-2xl shadow-sm text-white ${data.badgeColor}`;
+
+            comboText.textContent = data.combo;
+
+            // 결과 섹션 표시 및 애니메이션 리셋
+            resultSection.classList.remove('hidden');
+            resultSection.classList.remove('animate-pop');
+            void resultSection.offsetWidth; // 리플로우 트리거
+            resultSection.classList.add('animate-pop');
+
+            // 그래프 초기화 후 부드럽게 채우기
+            carbBar.style.width = '0%';
+            protBar.style.width = '0%';
+            sugarBar.style.width = '0%';
+
+            setTimeout(() => {
+                carbVal.textContent = `${data.carb}%`;
+                protVal.textContent = `${data.prot}%`;
+                sugarVal.textContent = `${data.sugar}%`;
+
+                carbBar.style.width = `${data.carb}%`;
+                protBar.style.width = `${data.prot}%`;
+                sugarBar.style.width = `${data.sugar}%`;
+            }, 100);
+        }
+
+        // 버튼 클릭 이벤트
+        analyzeBtn.addEventListener('click', analyzeSnack);
+
+        // 엔터키 입력 이벤트
+        snackInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                analyzeSnack();
+            }
+        });
+
+        // 인기 검색 빠른 버튼 이벤트
+        quickBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                snackInput.value = btn.textContent;
+                analyzeSnack();
+            });
+        });
+    </script>
+</body>
+</html>

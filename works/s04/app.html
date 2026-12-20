@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>간식 당류 판별 및 추천기</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Noto Sans KR / Inter) 로드 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #fdf2f8 100%);
+        }
+        /* 유리 질감 카드 효과 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+        /* 부드러운 전환 효과 */
+        .fade-in {
+            animation: fadeIn 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(16px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        /* 은은하게 떠 있는 애니메이션 */
+        .float-slow {
+            animation: floatSlow 4.5s ease-in-out infinite;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        /* 전체 요소의 부드러운 인터랙션 */
+        button, select, input {
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }
+        /* 버튼 반짝임 효과 */
+        .btn-glow:hover {
+            box-shadow: 0 12px 28px -6px rgba(79, 70, 229, 0.4);
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- 메인 컨테이너 -->
+    <main class="w-full max-w-2xl mx-auto px-4 py-10 sm:py-14 flex-grow">
+        <!-- 헤더 영역 -->
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white rounded-3xl mb-4 shadow-lg shadow-indigo-200/70 float-slow">
+                <span class="text-3xl drop-shadow-sm" role="img" aria-label="간식">🍪</span>
+            </div>
+            <div class="inline-block px-3 py-1 rounded-full bg-white/80 border border-indigo-100 text-indigo-600 text-xs font-bold tracking-wide mb-2 shadow-sm">
+                스마트 간식 건강 체크
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                간식 당류 판별 및 추천기
+            </h1>
+            <p class="text-slate-600 mt-3 text-sm sm:text-base leading-relaxed">
+                오늘 먹는 간식의 당류를 가볍게 확인하고,<br class="hidden sm:inline">
+                내 몸에 더 잘 맞는 건강한 대체 간식을 만나보세요.
+            </p>
+        </header>
+
+        <!-- 입력 카드 영역 -->
+        <section class="glass-card rounded-3xl shadow-xl shadow-slate-200/60 border border-white p-6 sm:p-8 mb-7">
+            <!-- 간식 빠른 선택 -->
+            <div class="mb-6">
+                <label for="snackSelect" class="block text-sm font-bold text-slate-700 mb-2.5 flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 text-xs inline-flex items-center justify-center">1</span>
+                    간식 선택 <span class="text-xs font-normal text-slate-400">(선택 시 자동 입력)</span>
+                </label>
+                <select id="snackSelect" class="w-full rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3.5 text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 transition">
+                    <option value="">-- 간식을 선택해 주세요 --</option>
+                </select>
+            </div>
+
+            <!-- 간식 종류 및 당류 입력 (반응형 그리드) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-7">
+                <div>
+                    <label for="categoryInput" class="block text-sm font-bold text-slate-700 mb-2.5 flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 text-xs inline-flex items-center justify-center">2</span>
+                        간식 종류
+                    </label>
+                    <select id="categoryInput" class="w-full rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3.5 text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 transition">
+                        <option value="">선택 안 함</option>
+                        <option value="음료">음료</option>
+                        <option value="과자">과자</option>
+                        <option value="유제품">유제품</option>
+                        <option value="베이커리">베이커리</option>
+                        <option value="아이스크림">아이스크림</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="sugarInput" class="block text-sm font-bold text-slate-700 mb-2.5 flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 text-xs inline-flex items-center justify-center">3</span>
+                        1회 제공량 당류 (g)
+                    </label>
+                    <input type="number" id="sugarInput" min="0" step="0.1" placeholder="예: 12.5"
+                           class="w-full rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3.5 text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 transition">
+                </div>
+            </div>
+
+            <!-- 버튼 영역 -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="checkBtn" type="button"
+                        class="btn-glow flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-[0.98] text-white font-bold py-4 px-6 rounded-2xl shadow-md transition-all cursor-pointer">
+                    결과 판별하기 ✨
+                </button>
+                <button id="resetBtn" type="button"
+                        class="sm:w-auto bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 font-bold py-4 px-6 rounded-2xl shadow-sm active:scale-[0.98] transition-all cursor-pointer">
+                    초기화
+                </button>
+            </div>
+        </section>
+
+        <!-- 판별 결과 표시 영역 (초기 숨김) -->
+        <section id="resultContainer" class="hidden rounded-3xl border p-6 sm:p-7 shadow-lg fade-in transition-all duration-500 ease-out">
+            <div class="flex items-start justify-between gap-4 mb-4">
+                <div>
+                    <span id="gradeBadge" class="inline-block text-xs font-extrabold px-3.5 py-1.5 rounded-full mb-2.5 shadow-sm"></span>
+                    <h2 id="resultTitle" class="text-2xl sm:text-3xl font-black tracking-tight"></h2>
+                </div>
+                <span id="resultEmoji" class="text-5xl drop-shadow-sm" aria-hidden="true"></span>
+            </div>
+
+            <p id="resultMessage" class="text-sm sm:text-base leading-relaxed font-medium mb-4 opacity-90"></p>
+
+            <!-- 추천 간식 리스트 영역 (규칙에 따라 표시/숨김) -->
+            <div id="recommendationBox" class="hidden mt-5 pt-5 border-t border-black/10">
+                <h3 id="recTitle" class="text-sm font-extrabold mb-3.5 flex items-center gap-1.5">
+                    <span>💡</span> 추천 간식
+                </h3>
+                <div id="recList" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <!-- 추천 카드 삽입 영역 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 판별 기준 안내 카드 -->
+        <section class="mt-8 glass-card rounded-3xl border border-white p-6 text-xs sm:text-sm text-slate-600 shadow-sm">
+            <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <span>📌</span> 간식 등급 판별 기준 <span class="text-xs font-normal text-slate-400">(1회 제공량 당류 기준)</span>
+            </h3>
+            <ul class="space-y-2">
+                <li class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span><strong class="text-emerald-700">아주 좋아요 (높음)</strong> : 당류 5g 이하 — 부담 없이 즐기기 좋은 건강한 선택이에요.</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-purple-500 shrink-0"></span>
+                    <span><strong class="text-purple-700">조금만 가볍게 (중간)</strong> : 당류 5g 초과 ~ 15g 이하 — 당류가 더 낮은 간식 1개를 살짝 추천해 드릴게요.</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-pink-500 shrink-0"></span>
+                    <span><strong class="text-pink-700">조금 달콤해요 (낮음)</strong> : 당류 15g 초과 — 대신 즐길 수 있는 가벼운 간식 2개를 추천해 드릴게요.</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+                    <span>입력이 없거나 올바르지 않아 <strong>판단을 못 한 경우</strong>에는 간식을 추천하지 않아요.</span>
+                </li>
+            </ul>
+        </section>
+    </main>
+
+    <!-- 하단 안내 문구 (필수 요구사항) -->
+    <footer class="w-full py-7 px-4 text-center border-t border-white/80 glass-card mt-10">
+        <p class="text-sm text-slate-500 font-semibold tracking-tight">
+            학습용 참고 정보이며 의학적 판단이 아닙니다
+        </p>
+    </footer>
+
+    <script>
+        /**
+         * 간식 데이터베이스 (mock 데이터)
+         * 각 항목: id, name(간식명), category(종류), sugar(당류 g)
+         */
+        const snackDatabase = [
+            // 음료
+            { id: 'd1', name: '탄산음료 (콜라)', category: '음료', sugar: 27 },
+            { id: 'd2', name: '오렌지 주스', category: '음료', sugar: 19 },
+            { id: 'd3', name: '이온음료', category: '음료', sugar: 12 },
+            { id: 'd4', name: '저당 두유', category: '음료', sugar: 6 },
+            { id: 'd5', name: '탄산수 (무가당)', category: '음료', sugar: 0 },
+            { id: 'd6', name: '보리차 (무가당)', category: '음료', sugar: 0 },
+
+            // 과자
+            { id: 's1', name: '초콜릿 바', category: '과자', sugar: 24 },
+            { id: 's2', name: '달콤한 쿠키', category: '과자', sugar: 14 },
+            { id: 's3', name: '통밀 크래커', category: '과자', sugar: 7 },
+            { id: 's4', name: '구운 아몬드 (무염)', category: '과자', sugar: 1 },
+            { id: 's5', name: '오트밀 비스킷 (무가당)', category: '과자', sugar: 3 },
+
+            // 유제품
+            { id: 'm1', name: '가당 과일 요거트', category: '유제품', sugar: 18 },
+            { id: 'm2', name: '딸기 우유', category: '유제품', sugar: 14 },
+            { id: 'm3', name: '일반 흰 우유', category: '유제품', sugar: 9 },
+            { id: 'm4', name: '플레인 그릭 요거트', category: '유제품', sugar: 3 },
+            { id: 'm5', name: '스트링 치즈', category: '유제품', sugar: 1 },
+
+            // 베이커리
+            { id: 'b1', name: '초코 머핀', category: '베이커리', sugar: 22 },
+            { id: 'b2', name: '크림빵', category: '베이커리', sugar: 13 },
+            { id: 'b3', name: '우유 식빵 (1장)', category: '베이커리', sugar: 6 },
+            { id: 'b4', name: '호밀빵 (1장)', category: '베이커리', sugar: 2 },
+            { id: 'b5', name: '통밀 베이글', category: '베이커리', sugar: 4 },
+
+            // 아이스크림
+            { id: 'i1', name: '초코 콘 아이스크림', category: '아이스크림', sugar: 25 },
+            { id: 'i2', name: '과일 빙과 바', category: '아이스크림', sugar: 14 },
+            { id: 'i3', name: '저당 바닐라 바', category: '아이스크림', sugar: 6 },
+            { id: 'i4', name: '얼린 블루베리 (1컵)', category: '아이스크림', sugar: 4 },
+            { id: 'i5', name: '무가당 그릭요거트 바', category: '아이스크림', sugar: 3 }
+        ];
+
+        // DOM 요소 참조
+        const snackSelect = document.getElementById('snackSelect');
+        const categoryInput = document.getElementById('categoryInput');
+        const sugarInput = document.getElementById('sugarInput');
+        const checkBtn = document.getElementById('checkBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        const resultContainer = document.getElementById('resultContainer');
+        const gradeBadge = document.getElementById('gradeBadge');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultEmoji = document.getElementById('resultEmoji');
+        const resultMessage = document.getElementById('resultMessage');
+        const recommendationBox = document.getElementById('recommendationBox');
+        const recTitle = document.getElementById('recTitle');
+        const recList = document.getElementById('recList');
+
+        /**
+         * 드롭다운 메뉴에 간식 목록 채우기
+         */
+        function populateSnackSelect() {
+            snackDatabase.forEach(snack => {
+                const option = document.createElement('option');
+                option.value = snack.id;
+                option.textContent = `[${snack.category}] ${snack.name} (당류 ${snack.sugar}g)`;
+                snackSelect.appendChild(option);
+            });
+        }
+
+        /**
+         * 간식 선택 시 종류와 당류 입력값 자동 반영
+         */
+        snackSelect.addEventListener('change', (e) => {
+            const selectedId = e.target.value;
+            const found = snackDatabase.find(item => item.id === selectedId);
+            if (found) {
+                categoryInput.value = found.category;
+                sugarInput.value = found.sugar;
+            }
+        });
+
+        /**
+         * 당류 값을 기반으로 등급 판별
+         * @param {number} sugar - 1회 제공량 당류 (g)
+         * @returns {'높음'|'중간'|'낮음'|'판단불가'}
+         */
+        function evaluateGrade(sugar) {
+            if (Number.isNaN(sugar) || sugar === null || sugar < 0) {
+                return '판단불가';
+            }
+            if (sugar <= 5) {
+                return '높음';
+            } else if (sugar <= 15) {
+                return '중간';
+            } else {
+                return '낮음';
+            }
+        }
+
+        /**
+         * 추천 간식 카드 DOM 생성
+         * @param {Object} snack - 추천할 간식 객체
+         * @param {string} accentClass - 테두리/배지 강조 색상 클래스
+         */
+        function createRecCard(snack, accentClass) {
+            const card = document.createElement('div');
+            card.className = `bg-white/95 rounded-2xl p-4 border ${accentClass} shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between`;
+            card.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${snack.category}</span>
+                    <span class="text-xs font-extrabold text-slate-700">당류 ${snack.sugar}g</span>
+                </div>
+                <p class="font-bold text-slate-900 text-sm sm:text-base">${snack.name}</p>
+            `;
+            return card;
+        }
+
+        /**
+         * 결과 영역 스타일 초기화
+         */
+        function resetResultStyles() {
+            resultContainer.className = 'rounded-3xl border p-6 sm:p-7 shadow-lg fade-in transition-all duration-300';
+            gradeBadge.className = 'inline-block text-xs font-extrabold px-3.5 py-1.5 rounded-full mb-2.5 shadow-sm';
+            recList.innerHTML = '';
+            recommendationBox.classList.add('hidden');
+        }
+
+        /**
+         * 판별 실행 및 화면 렌더링
+         */
+        function handleCheck() {
+            const rawSugar = sugarInput.value.trim();
+            const category = categoryInput.value;
+            const selectedSnackId = snackSelect.value;
+
+            // 입력값이 비어있거나 숫자가 아닌 경우 판단 불가 처리
+            const sugarValue = rawSugar === '' ? NaN : parseFloat(rawSugar);
+            const grade = evaluateGrade(sugarValue);
+
+            resetResultStyles();
+            resultContainer.classList.remove('hidden');
+
+            // [규칙] 판단을 못 한 경우 추천하지 않는다
+            if (grade === '판단불가') {
+                resultContainer.classList.add('bg-slate-100', 'border-slate-300', 'text-slate-800');
+                gradeBadge.classList.add('bg-slate-300', 'text-slate-800');
+                gradeBadge.textContent = '다시 확인해 주세요';
+                resultTitle.textContent = '아직 결과를 알 수 없어요';
+                resultEmoji.textContent = '🤔';
+                resultMessage.textContent = '0 이상의 당류 숫자를 입력하거나 간식을 먼저 골라주실래요? 정확히 판단하기 전에는 간식을 추천하지 않아요.';
+                recommendationBox.classList.add('hidden');
+                return;
+            }
+
+            // [추가 1] '높음'이면 초록 배경과 칭찬 문구
+            if (grade === '높음') {
+                resultContainer.classList.add('bg-emerald-100', 'border-emerald-300', 'text-emerald-950');
+                gradeBadge.classList.add('bg-emerald-600', 'text-white');
+                gradeBadge.textContent = '아주 훌륭한 선택이에요!';
+                resultTitle.textContent = '오늘 간식, 정말 잘 고르셨어요!';
+                resultEmoji.textContent = '🎉';
+                resultMessage.textContent = `당류가 ${sugarValue}g으로 아주 낮은 편이에요. 내 몸을 아끼는 좋은 습관을 잘 실천하고 계시네요. 계속 이렇게 맛있고 건강하게 즐겨보세요!`;
+                // '높음'일 때는 칭찬 문구 표시 (추가 추천 없음)
+                recommendationBox.classList.add('hidden');
+                return;
+            }
+
+            // [추가 2] '중간'이면 보라 배경, 같은 종류에서 당류가 더 낮은 간식 1개를 추천
+            if (grade === '중간') {
+                resultContainer.classList.add('bg-purple-100', 'border-purple-300', 'text-purple-950');
+                gradeBadge.classList.add('bg-purple-600', 'text-white');
+                gradeBadge.textContent = '조금만 더 가볍게 즐겨볼까요?';
+                resultTitle.textContent = '괜찮지만, 조금 더 낮춰보는 건 어때요?';
+                resultEmoji.textContent = '💜';
+                resultMessage.textContent = `지금 간식의 당류는 ${sugarValue}g이에요. 나쁘지 않지만, 같은 종류 중에서 당류가 조금 더 낮은 간식을 골라보시는 건 어떨까요?`;
+
+                // 같은 종류에서 현재 당류보다 낮은 간식 필터링 (당류 오름차순 정렬)
+                const lowerSameCategory = snackDatabase
+                    .filter(item =>
+                        category &&
+                        item.category === category &&
+                        item.id !== selectedSnackId &&
+                        item.sugar < sugarValue
+                    )
+                    .sort((a, b) => a.sugar - b.sugar);
+
+                if (lowerSameCategory.length > 0) {
+                    const recommendedOne = lowerSameCategory[0];
+                    recTitle.innerHTML = '<span>✨</span> 이런 비슷한 간식은 어때요? (1개 추천)';
+                    recList.appendChild(createRecCard(recommendedOne, 'border-purple-200'));
+                    recommendationBox.classList.remove('hidden');
+                } else {
+                    // 같은 종류를 선택하지 않았거나 더 낮은 간식이 없는 경우 안내
+                    recTitle.innerHTML = '<span>ℹ️</span> 참고해 주세요';
+                    const info = document.createElement('p');
+                    info.className = 'text-sm text-purple-900/80 col-span-full';
+                    info.textContent = category
+                        ? `'${category}' 종류에서는 지금보다 당류가 더 낮은 간식을 찾지 못했어요.`
+                        : '같은 종류의 가벼운 간식을 추천받으려면 [간식 종류]를 함께 골라주시면 좋아요!';
+                    recList.appendChild(info);
+                    recommendationBox.classList.remove('hidden');
+                }
+                return;
+            }
+
+            // [추가 3] '낮음'이면 분홍 배경, 대체 간식 2개 추천
+            if (grade === '낮음') {
+                resultContainer.classList.add('bg-pink-100', 'border-pink-300', 'text-pink-950');
+                gradeBadge.classList.add('bg-pink-600', 'text-white');
+                gradeBadge.textContent = '조금 달콤한 편이에요';
+
+                // 당류 수치에 따라 부드러운 권유 문구로 세분화
+                if (sugarValue > 25) {
+                    resultTitle.textContent = '오늘은 꽤 달콤한데요?';
+                    resultEmoji.textContent = '🍬';
+                    resultMessage.textContent = `지금 간식의 당류는 ${sugarValue}g으로 꽤 높은 편이에요. 우리 몸을 위해 오늘은 조금만 덜 먹고, 아래의 가벼운 간식으로 바꿔보는 건 어때요?`;
+                } else {
+                    resultTitle.textContent = '조금 덜 단 간식으로 바꿔볼까요?';
+                    resultEmoji.textContent = '💗';
+                    resultMessage.textContent = `지금 간식의 당류는 ${sugarValue}g으로 살짝 높은 편이에요. 기분 좋은 간식 시간이 되도록, 당류가 낮은 대체 간식을 한 번 드셔보시는 건 어때요?`;
+                }
+
+                // 1순위: 같은 종류 중 당류 5g 이하인 간식, 부족하면 전체 중 당류 5g 이하인 간식에서 2개 추천
+                let alternatives = snackDatabase
+                    .filter(item =>
+                        item.id !== selectedSnackId &&
+                        item.sugar <= 5 &&
+                        category &&
+                        item.category === category
+                    )
+                    .sort((a, b) => a.sugar - b.sugar);
+
+                if (alternatives.length < 2) {
+                    const others = snackDatabase
+                        .filter(item =>
+                            item.id !== selectedSnackId &&
+                            item.sugar <= 5 &&
+                            !alternatives.some(alt => alt.id === item.id)
+                        )
+                        .sort((a, b) => a.sugar - b.sugar);
+                    alternatives = alternatives.concat(others);
+                }
+
+                const topTwo = alternatives.slice(0, 2);
+                if (topTwo.length > 0) {
+                    recTitle.innerHTML = '<span>🥗</span> 대신 이런 가벼운 간식은 어때요? (2개 추천)';
+                    topTwo.forEach(snack => {
+                        recList.appendChild(createRecCard(snack, 'border-pink-200'));
+                    });
+                    recommendationBox.classList.remove('hidden');
+                }
+            }
+        }
+
+        /**
+         * 입력 및 결과 초기화
+         */
+        function handleReset() {
+            snackSelect.value = '';
+            categoryInput.value = '';
+            sugarInput.value = '';
+            resultContainer.classList.add('hidden');
+            resetResultStyles();
+        }
+
+        // 이벤트 리스너 등록
+        checkBtn.addEventListener('click', handleCheck);
+        resetBtn.addEventListener('click', handleReset);
+
+        // 엔터키 입력 시 판별 실행
+        sugarInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                handleCheck();
+            }
+        });
+
+        // 초기화 실행
+        populateSnackSelect();
+    </script>
+</body>
+</html>

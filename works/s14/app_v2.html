@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 매점 꿀조합 팩토리</title>
+    <style>
+        /* 모바일 화면 및 파스텔톤 스타일 */
+        body {
+            background-color: #E8F0FE; /* 파스텔 블루 배경 */
+            transition: background-color 0.5s ease; /* 전체 화면 배경색 전환 효과 */
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            color: #333;
+        }
+
+        .app-container {
+            background-color: #FFFFFF;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            color: #FF8BA7; /* 파스텔 핑크 */
+            margin: 0 0 10px 0;
+            word-break: keep-all;
+        }
+
+        .header p {
+            font-size: 1rem;
+            color: #666;
+            margin: 0 0 25px 0;
+            word-break: keep-all;
+            line-height: 1.4;
+        }
+
+        /* 캐릭터 이미지 스타일 (찌그러짐 방지, 원본 비율 유지) */
+        .character-img {
+            height: 130px; /* 화면에 딱 맞는 적당한 크기 */
+            width: auto;
+            max-width: 100%;
+            object-fit: contain; /* 비율 유지의 핵심 */
+            margin-bottom: 15px;
+            animation: bounce 2s infinite ease-in-out;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 2px solid #FFE2E2;
+            border-radius: 12px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #FF8BA7;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: white;
+            background-color: #FFB3C6;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(255, 179, 198, 0.4);
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+            background-color: #FF8BA7;
+        }
+
+        .result-area {
+            display: none; /* 분석 전에는 숨김 */
+            background-color: #F8F9FA;
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 20px;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        /* 전체 화면(body) 등급별 배경색 */
+        body.bg-high { background-color: #E8F5E9 !important; } /* 초록 배경 */
+        body.bg-mid { background-color: #F3E5F5 !important; }  /* 보라 배경 */
+        body.bg-low { background-color: #FCE4EC !important; }  /* 분홍 배경 */
+        body.bg-none { background-color: #E8F0FE !important; } /* 기본 파스텔 블루 배경 */
+
+        .snack-name-display {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 10px;
+            word-break: keep-all;
+        }
+
+        .grade-display {
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin: 10px 0 20px 0;
+        }
+
+        /* 등급별 텍스트 색상 */
+        .grade-high { color: #52B788; } /* 파스텔 그린 텍스트 */
+        .grade-mid { color: #B5838D; }  /* 톤다운 보라 텍스트 */
+        .grade-low { color: #FF7E67; }  /* 파스텔 레드 텍스트 */
+        .grade-none { color: #A0A0A0; font-size: 1.5rem; }
+
+        .recommendation {
+            background-color: rgba(255, 255, 255, 0.6);
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            color: #444;
+            word-break: keep-all;
+            margin-top: 10px;
+        }
+
+        .disclaimer {
+            font-size: 0.8rem;
+            color: #999;
+            margin-top: 25px;
+            word-break: keep-all;
+        }
+
+        /* 미니게임 Canvas 스타일 추가 */
+        .game-container {
+            margin-top: 25px;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #222;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+            display: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 160px;
+            background: linear-gradient(to bottom, #d4fc79, #96e6a1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <!-- 캐릭터 이미지 -->
+            <img src="image_10a8da.jpg" alt="귀여운 캐릭터" class="character-img">
+            <h1>AI 매점 꿀조합 팩토리 🏭</h1>
+            <p>내가 고른 간식의 영양 등급과 찰떡궁합 꿀조합을 찾아봐요!</p>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="snackInput" placeholder="간식 이름 (예: 새우깡)" onkeypress="if(event.keyCode==13) analyzeSnack();">
+            <button onclick="analyzeSnack()">분석하기 🔍</button>
+        </div>
+
+        <div class="result-area" id="resultArea">
+            <div class="snack-name-display" id="displayName"></div>
+            <div class="grade-display" id="gradeDisplay"></div>
+            <div class="recommendation" id="recommendation"></div>
+            
+            <!-- 코드가 직접 그려주는 미니게임 Canvas -->
+            <div class="game-container" id="gameContainer">
+                <p style="font-size:0.8rem; margin:5px 0; color:#333; font-weight:bold;">✨ 간식 피하기 미니게임 (좌우 터치 또는 방향키)</p>
+                <canvas id="miniGameCanvas"></canvas>
+            </div>
+        </div>
+
+        <!-- 참고 문구 추가 -->
+        <div class="disclaimer">
+            ※ 본 결과는 학습용 참고 정보이며 의학적 판단이 아닙니다.
+        </div>
+    </div>
+
+    <script>
+        // CSV 형식의 간식 데이터를 배열로 변환
+        const csvData = `새우깡 90g,과자,5,610,8,6
+포카칩오리지널 66g,과자,0.9,253,9,4.4
+감자깡 75g,과자,4,475,4.5,5
+양파링 오리지널 80g,과자,5,550,6,2.8
+꼬깔콘고소한맛 67g,과자,2.2,380,8,3.1
+오징어땅콩고추장마요맛 92g,과자,18.4,644,6.1,9.2
+홈런볼 커스타드 41g,과자,14,90,5,3
+칸쵸 54g,과자,17,155,7,3.5
+빼빼로 54g,과자,15,250,7,5
+초코송이 36g,과자,15,80,6,2
+고래밥볶음양념맛 46g,과자,5,320,3.5,4
+꿀꽈배기 90g,과자,21,230,8,2.8
+바나나킥 75g,과자,37,100,1.7,3
+인디안밥 83g,과자,3.3,620,7,5
+조청유과 96g,과자,24,250,11,2.4
+참크래커 56g,과자,1,390,4.4,5
+쿠크다스화이트토르테 72g,과자,28,150,15,4
+초코파이 40g,과자,15,105,4.5,2
+몽쉘 딸기 32g,과자,9,65,6,2.2
+허니버터칩 60g,과자,3,230,7,3
+수미칩오리지널 85g,과자,6,368,7.7,5.7
+도리토스나쵸치즈맛 84g,과자,3.9,504,6.4,6.2
+치토스매콤달콤한맛 64g,과자,2,530,8,3.7
+케이준눈을감자 56g,과자,1.9,410,7.8,3.7
+프링글스오리지날 53g,과자,0,249,6.5,2.7
+카라멜콘땅콩 24g,과자,7,40,2,1
+죠리퐁 74g,과자,23,120,4.4,3
+마이쮸사과 44g,과자,24.8,10,3.9,0.7
+왕꿈틀이 67g,과자,12,20,0,4
+새콤달콤포도 29g,과자,16.3,0,2.9,0
+목캔디 허브민트 38g,과자,28,0,0,0
+자유시간아몬드 36g,과자,17,65,3.5,3
+자유시간 36g,과자,19,55,4,3
+프레첼솔티카라멜맛 80g,과자,21,340,6,3
+쌀과자 90g,과자,27,30,0,6
+맛동산 프레첼맛 90g,과자,17,490,4.8,7
+코카콜라 300ml,음료,32,9,0,0
+코카-콜라 제로제로 350ml,음료,0,21,0,0
+펩시 245ml,음료,27,5,0,0
+칠성사이다 355ml,음료,37.7,7,0,0
+칠성사이다제로 250ml,음료,0.1,10,0,0
+스프라이트 250ml,음료,30,25,0,0.8
+환타오렌지향 355ml,음료,48,11,0,0
+밀키스 250ml,음료,31,129,0,1
+포카리스웨트 이온워터 500ml,음료,12,270,0,0
+게토레이오렌지향 600ml,음료,36,270,0,0
+파워에이드퍼플스톰 600ml,음료,16,318,0,0
+토레타! 500ml,음료,20,290,0,0.8
+데미소다자몽 250ml,음료,26,0,0,0
+델몬트오렌지 400ml,음료,37,16,0,2
+미닛메이드쿠우오렌지 300ml,음료,16,45,0,0
+쌕쌕오렌지 238ml,음료,15,26,0,0
+포도봉봉 340ml,음료,44,61,0,0
+아침햇살 180ml,음료,13,14,2.3,0
+비락식혜 238ml,음료,12,10,0,0
+비타500골드 100ml,음료,11,20,0,0
+레쓰비마일드 200ml,음료,13.7,98,0,1.1
+조지아맥스커피 240ml,음료,20,96,1.3,2
+칸타타아메리카노 275ml,음료,10,129,0,0.7
+가벼운매력옥수수수염차 500ml,음료,0,15,0,0
+트레비레몬 500ml,음료,0,15,0,0
+씨그램플레인 350ml,음료,0,11,0,0
+베지밀고칼슘두유 190ml,음료,8,160,1.5,6
+남양진콩두유 190ml,음료,6,190,1.7,6
+아몬드브리즈 오리지널 190ml,음료,5.1,116,0.2,1
+핫식스 250ml,음료,29,70,0,0
+몬스터 에너지 355ml,음료,41,273,0,1
+쿨피스복숭아 350ml,음료,30,140,0.4,0
+립톤아이스티복숭아 500ml,음료,40,25,0,0
+빅단팥빵 100g,빵,29,320,3.4,7
+정통크림빵 75g,빵,15,210,6,6
+완듀소보로 100g,빵,20,340,6,5
+화끈소시지빵 120g,빵,12,810,7,8
+하이하이소시지피자빵 105g,빵,13,420,4.5,6
+초코구움도넛 40g,빵,12,110,2.7,2
+버터구움도넛 40g,빵,13,100,3.2,2
+플레인머핀 75g,빵,22,200,1.8,3
+초코머핀 75g,빵,17,250,2.6,4
+빵부장 소금빵 55g,빵,12,300,6,3
+보름달 88g,빵,28,140,5,4
+마들렌 15g,빵,4,15,2.7,1
+핫마요 소시지빵 100g,빵,5,660,6.8,9.5
+신라면 120g,간편식,4,1790,9,10
+신라면컵 65g,간편식,3,1290,5,5
+진라면(순한맛) 120g,간편식,4,1780,8,12
+진라면Cup순한맛 65g,간편식,3,1170,3.5,7
+육개장 86g,간편식,3,1590,7,7
+불닭볶음면 140g,간편식,7,1280,8,12
+컵불닭볶음면 70g,간편식,6,630,5,6
+안성탕면 125g,간편식,3,1790,9,3
+컵누들 우동맛 38.1g,간편식,3,890,0,2
+왕뚜껑컵 65g,간편식,3,1050,4.3,5
+튀김우동컵 62g,간편식,4,1200,5,4
+갈비삼각 101g,간편식,2.4,394,0.8,6
+콘치즈삼각 101g,간편식,3.9,765,1.3,4.1
+게딱지삼각 101g,간편식,0.7,559,0.8,3.9
+참치김밥 252g,간편식,7.9,1129,3.7,19.4
+근본김밥 220g,간편식,3.5,750,1.8,10.4
+햄치즈샌드위치 189g,간편식,5,1030,4.6,16
+클럽9샌드위치 175g,간편식,7,1220,4.5,23
+오징어버거 209g,간편식,17,1252,6.1,15.8
+더블버거 277g,간편식,19.5,1357,7.7,31.7
+미트칠리핫도그 181g,간편식,11,910,9,13
+딥치즈핫도그 175g,간편식,11,940,11,12
+더블샌드위치 205g,간편식,14.9,691,4.7,9.8
+바나나맛우유 200ml,유제품,20,60,3.5,4
+연세 바나나맛우유 190ml,유제품,18,61,3,4.5
+초코우유 190ml,유제품,25,110,1.3,4
+딸기우유 200ml,유제품,17,90,2.2,4
+연세우유 190ml,유제품,9.5,95,4.8,5.7
+요플레 플레인 85g,유제품,4.8,60,1.7,3
+불가리스 사과 150ml,유제품,11,86,2.6,5
+헬리코박터 프로젝트 윌(Will) 오리지날 150ml,유제품,13,90,2.7,5
+비요뜨크런치볼 143g,유제품,19,100,5,7
+비요뜨후르트링 136g,유제품,15,105,3,6
+액티비아 컵 사과 150ml,유제품,17,60,1.2,5
+딸기요거트 80g,유제품,11,50,1.2,2.2
+하루견과 베리스윗 25g,과일·견과,4.2,2,1.1,5
+하루한줌 980 견과믹스 25g,과일·견과,4.2,1,1.3,4.4
+카라멜솔티드아몬드 20g,과일·견과,3,110,1.2,4
+체다치즈맛아몬드 20g,과일·견과,1,140,0.8,5
+허니버터아몬드 18g,과일·견과,3,35,1.3,4
+한줌견과 원데이 프리미엄 20g,과일·견과,4,0,1.1,3
+화이트 치즈 아몬드 20g,과일·견과,6,35,4.9,3
+사과칩 15g,과일·견과,10,9,0,0.2
+동결건조딸기 18g,과일·견과,13.6,2,0,0.4
+군고구마 말랭이 50g,과일·견과,6,129,0,1
+감말랭이 50g,과일·견과,3.7,2,0,2.3
+츄앤리얼군밤 80g,과일·견과,7,0,0,3
+건망고 35g,과일·견과,22,44,0.2,0.8
+더연바나나칩 25g,과일·견과,13.5,0,0,1`;
+
+        // 간식의 페널티 점수를 계산하는 함수
+        function getPenaltyPoints(snack) {
+            let points = 0;
+            if (snack.sugar >= 20) points++;
+            if (snack.sodium >= 400) points++;
+            if (snack.satFat >= 3) points++;
+            return points;
+        }
+
+        const snacks = csvData.trim().split('\n').map(row => {
+            const cols = row.split(',');
+            return {
+                name: cols[0],
+                category: cols[1],
+                sugar: parseFloat(cols[2]),
+                sodium: parseFloat(cols[3]),
+                satFat: parseFloat(cols[4]),
+                protein: parseFloat(cols[5])
+            };
+        });
+
+        // 캔버스 미니게임 관련 변수
+        let gameInterval = null;
+        function initMiniGame() {
+            const canvas = document.getElementById('miniGameCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = 140;
+
+            let playerX = canvas.width / 2 - 15;
+            let score = 0;
+            let itemX = Math.random() * (canvas.width - 20);
+            let itemY = -20;
+            let itemSpeed = 2;
+
+            // 터치/키보드 조작
+            window.onkeydown = (e) => {
+                if (e.key === 'ArrowLeft' && playerX > 10) playerX -= 15;
+                if (e.key === 'ArrowRight' && playerX < canvas.width - 30) playerX += 15;
+            };
+            canvas.onmousemove = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                playerX = e.clientX - rect.left - 15;
+            };
+            canvas.ontouchmove = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                playerX = e.touches[0].clientX - rect.left - 15;
+            };
+
+            if (gameInterval) clearInterval(gameInterval);
+
+            gameInterval = setInterval(() => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 떨어지는 아이템 (그림으로 직접 그리기: 사과 모양 도형)
+                itemY += itemSpeed;
+                if (itemY > canvas.height) {
+                    itemY = -20;
+                    itemX = Math.random() * (canvas.width - 20);
+                }
+
+                // 사과 아이템 그리기 (캔버스 드로잉)
+                ctx.fillStyle = '#ff6b6b';
+                ctx.beginPath();
+                ctx.arc(itemX + 10, itemY + 10, 10, 0, Math.PI * 2);
+                ctx.fill();
+                // 사과꼭지
+                ctx.strokeStyle = '#51cf66';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(itemX + 10, itemY);
+                ctx.lineTo(itemX + 13, itemY - 5);
+                ctx.stroke();
+
+                // 플레이어(바구니/캐릭터) 그리기
+                ctx.fillStyle = '#339af0';
+                ctx.fillRect(playerX, canvas.height - 25, 30, 20);
+
+                // 충돌 체크
+                if (itemY + 20 >= canvas.height - 25 && itemX >= playerX - 10 && itemX <= playerX + 30) {
+                    score += 10;
+                    itemY = -20;
+                    itemX = Math.random() * (canvas.width - 20);
+                    itemSpeed += 0.2; // 점점 빨라짐
+                }
+
+                // 점수 표시
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.fillText(`획득 점수: ${score}점`, 10, 20);
+            }, 30);
+        }
+
+        // 분석 및 UI 업데이트 함수
+        function analyzeSnack() {
+            const input = document.getElementById('snackInput').value.trim();
+            const resultArea = document.getElementById('resultArea');
+            const displayName = document.getElementById('displayName');
+            const gradeDisplay = document.getElementById('gradeDisplay');
+            const recommendation = document.getElementById('recommendation');
+            const gameContainer = document.getElementById('gameContainer');
+
+            if (!input) return;
+
+            let searchKeyword = input.replace(/\s+/g, '').toLowerCase();
+            searchKeyword = searchKeyword.replace(/삼각김밥/g, '삼각');
+            searchKeyword = searchKeyword.replace(/컵라면/g, '컵');
+
+            const snack = snacks.find(s => s.name.replace(/\s+/g, '').toLowerCase().includes(searchKeyword));
+            
+            resultArea.style.display = 'block';
+            
+            // 화면 전체(body) 기존 배경색 초기화
+            document.body.classList.remove('bg-high', 'bg-mid', 'bg-low', 'bg-none');
+
+            if (!snack) {
+                document.body.classList.add('bg-none');
+                displayName.innerText = "앗, 이런! 💦";
+                gradeDisplay.innerText = "데이터에 없는 간식";
+                gradeDisplay.className = "grade-display grade-none";
+                recommendation.style.display = 'none';
+                gameContainer.style.display = 'none';
+                if (gameInterval) clearInterval(gameInterval);
+                return;
+            }
+
+            recommendation.style.display = 'block';
+            gameContainer.style.display = 'block';
+            initMiniGame(); // 자바스크립트 캔버스 그림 그리기 미니게임 실행!
+
+            let penaltyPoints = getPenaltyPoints(snack);
+
+            let gradeText = "";
+            let gradeClass = "";
+            let tip = "";
+
+            if (penaltyPoints === 0) {
+                document.body.classList.add('bg-high');
+                gradeText = "영양 등급: 높음 🟢";
+                gradeClass = "grade-display grade-high";
+                tip = "💡 <b>최고예요!</b> 건강한 간식을 고른 스스로를 칭찬해 주세요! 👏✨";
+
+            } else if (penaltyPoints === 1) {
+                document.body.classList.add('bg-mid');
+                gradeText = "영양 등급: 중간 🟡";
+                gradeClass = "grade-display grade-mid";
+                
+                const betterSnacks = snacks.filter(s => 
+                    s.category === snack.category && 
+                    s.sugar < snack.sugar && 
+                    s.name !== snack.name
+                );
+
+                if (betterSnacks.length > 0) {
+                    tip = `💡 <b>조금 아쉽다면?</b> 당류가 더 낮은 <b>[${betterSnacks[0].name}]</b>(은)는 어때요? 😋`;
+                } else {
+                    tip = "💡 무난한 선택이에요! 양을 잘 조절해서 맛있게 드세요! 🥛";
+                }
+
+            } else {
+                document.body.classList.add('bg-low');
+                gradeText = "영양 등급: 낮음 🔴";
+                gradeClass = "grade-display grade-low";
+                
+                const altSnacks = snacks.filter(s => 
+                    s.category === snack.category && 
+                    getPenaltyPoints(s) < penaltyPoints && 
+                    s.name !== snack.name
+                );
+
+                if (altSnacks.length >= 2) {
+                    tip = `💡 <b>더 건강한 선택!</b> <b>[${altSnacks[0].name}]</b> 또는 <b>[${altSnacks[1].name}]</b>(으)로 바꿔보는 건 어떨까요? 🤔`;
+                } else if (altSnacks.length === 1) {
+                    tip = `💡 <b>더 건강한 선택!</b> <b>[${altSnacks[0].name}]</b>(으)로 바꿔보는 건 어떨까요? 🤔`;
+                } else {
+                    tip = "💡 자극적인 간식이에요! 양을 절반으로 줄이거나 친구와 나눠 먹어볼까요? 🤫";
+                }
+            }
+
+            displayName.innerText = `[${snack.category}] ${snack.name}`;
+            gradeDisplay.innerText = gradeText;
+            gradeDisplay.className = gradeClass;
+            recommendation.innerHTML = tip;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 매점 꿀조합 팩토리</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* 기본 폰트 및 부드러운 애니메이션 설정 */
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+      background-color: #FFF5F7; /* 연한 파스텔 핑크 배경 */
+      color: #333333;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.4s ease;
+    }
+
+    /* 카드 등장 애니메이션 */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-in-up {
+      animation: fadeInUp 0.35s ease-out forwards;
+    }
+
+    /* 사진 박스 점선 테두리 커스텀 */
+    .dashed-photo-box {
+      border: 3px dashed #B5EAD7;
+      background-color: #F0F8FF;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    /* 5단계 영양 온도계 스타일 */
+    .thermo-track {
+      width: 24px;
+      height: 112px;
+      background-color: #EEF2F6;
+      border-radius: 9999px;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #CBD5E1;
+      z-index: 1;
+    }
+
+    .thermo-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 0%;
+      background-color: #CBD5E1;
+      border-radius: 9999px;
+      transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s ease;
+    }
+
+    .thermo-bulb {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      background-color: #CBD5E1;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      margin-top: -12px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      transition: background-color 0.4s ease;
+    }
+
+    .thermo-tick {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 1.5px;
+      background-color: rgba(148, 163, 184, 0.45);
+      z-index: 2;
+    }
+  </style>
+</head>
+<body id="pageBody" class="min-h-screen flex justify-center items-start p-3 sm:p-5">
+
+  <div class="w-full max-w-[480px] bg-white rounded-[28px] shadow-xl overflow-hidden pb-6 border border-[#FFE4E6]">
+    <!-- 1. 맨 위 헤더: 앱 이름과 한 줄 설명 (마스코트 추가) -->
+    <header class="text-center px-5 py-6 rounded-b-[28px] relative" style="background: linear-gradient(135deg, #FFD6E0 0%, #FFE8CC 100%);">
+      <div class="flex flex-col items-center justify-center mb-1">
+        <!-- 포포 편의점 마스코트 이미지 -->
+        <div class="w-24 h-24 sm:w-28 sm:h-28 mb-2 flex items-center justify-center">
+          <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-md" aria-label="포포 편의점 마스코트">
+            <!-- 별 안테나 -->
+            <path d="M100 38 Q102 22 110 18" stroke="#5A6B82" stroke-width="5" stroke-linecap="round" fill="none"/>
+            <polygon points="113,8 117,15 125,16 119,21 120,29 113,25 106,29 107,21 101,16 109,15" fill="#FFE082" stroke="#F4C44E" stroke-width="2" stroke-linejoin="round"/>
+            <!-- 귀 -->
+            <circle cx="62" cy="56" r="16" fill="#A9D6F5"/>
+            <circle cx="62" cy="56" r="9" fill="#FFF7E8"/>
+            <circle cx="138" cy="56" r="16" fill="#A9D6F5"/>
+            <circle cx="138" cy="56" r="9" fill="#FFF7E8"/>
+            <!-- 다리 -->
+            <rect x="70" y="160" width="22" height="24" rx="11" fill="#F9EBD7"/>
+            <rect x="108" y="160" width="22" height="24" rx="11" fill="#F9EBD7"/>
+            <!-- 왼팔 (손 흔드는 팔) -->
+            <path d="M148 110 Q174 96 170 78 Q166 68 156 76 L140 98 Z" fill="#F9EBD7"/>
+            <!-- 몸체 -->
+            <ellipse cx="100" cy="108" rx="58" ry="60" fill="#A9D6F5"/>
+            <!-- 얼굴 -->
+            <path d="M58 92 C58 64 90 58 100 66 C110 58 142 64 142 92 C142 116 124 128 100 128 C76 128 58 116 58 92 Z" fill="#FFF7E8"/>
+            <!-- 눈 -->
+            <circle cx="81" cy="92" r="7.5" fill="#3D2C2E"/>
+            <circle cx="78.5" cy="89.5" r="2.5" fill="#FFFFFF"/>
+            <circle cx="119" cy="92" r="7.5" fill="#3D2C2E"/>
+            <circle cx="116.5" cy="89.5" r="2.5" fill="#FFFFFF"/>
+            <!-- 볼터치 -->
+            <ellipse cx="69" cy="103" rx="8" ry="5" fill="#FFABAB" opacity="0.7"/>
+            <ellipse cx="131" cy="103" rx="8" ry="5" fill="#FFABAB" opacity="0.7"/>
+            <!-- 코 & 입 -->
+            <ellipse cx="100" cy="98" rx="4" ry="2.8" fill="#5A4644"/>
+            <path d="M91 104 Q100 112 109 104" stroke="#5A4644" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <!-- 셔츠 소매 -->
+            <ellipse cx="52" cy="112" rx="14" ry="18" fill="#FFFFFF"/>
+            <!-- 앞치마 -->
+            <path d="M56 118 L144 118 L140 162 C118 172 82 172 60 162 Z" fill="#1F3B63"/>
+            <!-- 앞치마 끈 -->
+            <path d="M46 104 Q60 122 72 122" stroke="#1F3B63" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path d="M154 104 Q140 122 128 122" stroke="#1F3B63" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <!-- 앞치마 글씨 -->
+            <text x="100" y="140" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800" font-family="sans-serif">포포</text>
+            <text x="100" y="157" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800" font-family="sans-serif">편의점</text>
+            <!-- 앞치마 배지 -->
+            <circle cx="132" cy="116" r="10" fill="#FFF7E8" stroke="#2D5DA1" stroke-width="2"/>
+            <path d="M126 115 L132 109 L138 115" stroke="#2D5DA1" stroke-width="2" fill="none" stroke-linejoin="round"/>
+            <path d="M128 117 Q132 121 136 117" stroke="#2D5DA1" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <!-- 오른팔 + 과자 봉지 -->
+            <g transform="translate(46, 114) rotate(-14)">
+              <rect x="0" y="0" width="24" height="32" rx="4" fill="#FFA726" stroke="#E65100" stroke-width="1.5"/>
+              <circle cx="12" cy="16" r="6" fill="#FFE082"/>
+            </g>
+            <ellipse cx="46" cy="134" rx="14" ry="10" fill="#F9EBD7"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl sm:text-[26px] font-extrabold text-[#5A3E4B] tracking-tight mb-1.5">
+          🍯 AI 매점 꿀조합 팩토리
+        </h1>
+      </div>
+      <p class="text-base sm:text-[17px] font-semibold text-[#7A5C61]">
+        포포가 간식을 분석하고 가장 잘 어울리는 꿀조합을 찾아줘요!
+      </p>
+    </header>
+
+    <main class="px-4 sm:px-5 pt-5 flex flex-col gap-5">
+
+      <!-- 2. 입력 영역 -->
+      <section class="bg-[#FAFAFF] border-2 border-[#E6E6FA] rounded-[22px] p-4 sm:p-5">
+        <h2 class="text-lg sm:text-[19px] font-bold text-[#5C5470] mb-3 flex items-center gap-1.5">
+          <span>🔍</span> 간식 입력하기
+        </h2>
+
+        <!-- 간식 이름 입력칸 + [분석] 버튼 -->
+        <div class="flex gap-2 mb-3.5">
+          <input 
+            type="text" 
+            id="snackInput" 
+            placeholder="예: 라면, 초코파이, 삼각김밥"
+            class="flex-1 min-w-0 px-4 py-3.5 text-base sm:text-[17px] bg-white border-2 border-[#FFD1DC] rounded-2xl outline-none focus:border-[#FF9AA2] transition-colors"
+            onkeydown="if(event.key === 'Enter') analyzeSnack()"
+          >
+          <button 
+            onclick="analyzeSnack()" 
+            class="px-5 py-3.5 bg-[#FFB7B2] hover:bg-[#FF9AA2] active:scale-95 text-white font-extrabold text-base sm:text-[17px] rounded-2xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
+          >
+            분석
+          </button>
+        </div>
+
+        <!-- 간식 자동 이미지(왼쪽) + 5단계 영양 온도계(오른쪽) 나란히 배치 -->
+        <div class="flex gap-3 items-stretch w-full">
+          <!-- 왼쪽: 간식 이미지 카드 -->
+          <div id="photoBox" class="dashed-photo-box flex-1 min-w-0 min-h-[200px] rounded-2xl p-4 flex flex-col items-center justify-center text-center transition-colors duration-300">
+            <div id="photoPlaceholder" class="flex flex-col items-center justify-center gap-2 text-[#5E8B7E] w-full">
+              <span class="text-5xl leading-none select-none">🍱</span>
+              <span class="text-[15px] sm:text-base font-bold leading-snug" style="word-break: keep-all;">
+                간식을 선택해 보세요!
+              </span>
+            </div>
+            <div id="photoDisplay" class="hidden flex-col items-center justify-center gap-2.5 w-full animate-fade-in-up">
+              <span id="photoEmoji" class="text-6xl sm:text-7xl leading-none drop-shadow-sm select-none"></span>
+              <span id="photoLabel" class="inline-block max-w-full bg-white/95 text-[#4A3B5C] font-extrabold text-[15px] sm:text-base px-4 py-1.5 rounded-full shadow-sm leading-tight" style="word-break: keep-all;"></span>
+            </div>
+          </div>
+
+          <!-- 오른쪽: 5단계 영양 온도계 게이지 -->
+          <div class="w-[108px] sm:w-[116px] shrink-0 bg-white border-2 border-[#E6E6FA] rounded-2xl px-2 py-3 flex flex-col items-center justify-between shadow-xs">
+            <div class="text-xs font-extrabold text-[#5C5470] tracking-tight">영양 온도계</div>
+            
+            <div class="flex items-center justify-center gap-2 my-1">
+              <!-- 눈금 숫자 -->
+              <div class="h-[112px] flex flex-col justify-between text-[10px] font-bold text-slate-400 select-none text-right leading-none py-0.5">
+                <span>5</span>
+                <span>4</span>
+                <span>3</span>
+                <span>2</span>
+                <span>1</span>
+              </div>
+              <!-- 온도계 기둥 + 구슬 -->
+              <div class="flex flex-col items-center">
+                <div class="thermo-track">
+                  <div class="thermo-tick" style="bottom: 20%;"></div>
+                  <div class="thermo-tick" style="bottom: 40%;"></div>
+                  <div class="thermo-tick" style="bottom: 60%;"></div>
+                  <div class="thermo-tick" style="bottom: 80%;"></div>
+                  <div id="thermoFill" class="thermo-fill"></div>
+                </div>
+                <div id="thermoBulb" class="thermo-bulb">-</div>
+              </div>
+            </div>
+
+            <div class="text-center leading-tight w-full">
+              <div id="thermoLevelText" class="text-xs font-black text-slate-500" style="word-break: keep-all;">대기중</div>
+              <div id="thermoStepText" class="text-[11px] font-semibold text-slate-400 mt-0.5">0 / 5단계</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 빠른 선택 칩 버튼 (대표 데이터) -->
+        <div class="flex flex-wrap gap-2 mt-3.5">
+          <button onclick="quickSelect('새우깡')" class="bg-[#F3E8FF] hover:bg-[#E9D5FF] active:scale-95 text-[#6B4E8D] font-bold px-3.5 py-2 rounded-full text-sm sm:text-[15px] transition-all cursor-pointer">#새우깡</button>
+          <button onclick="quickSelect('포카칩오리지널')" class="bg-[#F3E8FF] hover:bg-[#E9D5FF] active:scale-95 text-[#6B4E8D] font-bold px-3.5 py-2 rounded-full text-sm sm:text-[15px] transition-all cursor-pointer">#포카칩오리지널</button>
+          <button onclick="quickSelect('초코파이')" class="bg-[#F3E8FF] hover:bg-[#E9D5FF] active:scale-95 text-[#6B4E8D] font-bold px-3.5 py-2 rounded-full text-sm sm:text-[15px] transition-all cursor-pointer">#초코파이</button>
+          <button onclick="quickSelect('신라면')" class="bg-[#F3E8FF] hover:bg-[#E9D5FF] active:scale-95 text-[#6B4E8D] font-bold px-3.5 py-2 rounded-full text-sm sm:text-[15px] transition-all cursor-pointer">#신라면</button>
+          <button onclick="quickSelect('코카콜라')" class="bg-[#F3E8FF] hover:bg-[#E9D5FF] active:scale-95 text-[#6B4E8D] font-bold px-3.5 py-2 rounded-full text-sm sm:text-[15px] transition-all cursor-pointer">#코카콜라</button>
+          <button onclick="quickSelect('바나나맛우유')" class="bg-[#F3E8FF] hover:bg-[#E9D5FF] active:scale-95 text-[#6B4E8D] font-bold px-3.5 py-2 rounded-full text-sm sm:text-[15px] transition-all cursor-pointer">#바나나맛우유</button>
+          <button onclick="quickSelect('참치김밥')" class="bg-[#F3E8FF] hover:bg-[#E9D5FF] active:scale-95 text-[#6B4E8D] font-bold px-3.5 py-2 rounded-full text-sm sm:text-[15px] transition-all cursor-pointer">#참치김밥</button>
+          <button onclick="quickSelect('하루견과 베리스윗')" class="bg-[#F3E8FF] hover:bg-[#E9D5FF] active:scale-95 text-[#6B4E8D] font-bold px-3.5 py-2 rounded-full text-sm sm:text-[15px] transition-all cursor-pointer">#하루견과 베리스윗</button>
+          <button onclick="quickSelect('빅단팥빵')" class="bg-[#F3E8FF] hover:bg-[#E9D5FF] active:scale-95 text-[#6B4E8D] font-bold px-3.5 py-2 rounded-full text-sm sm:text-[15px] transition-all cursor-pointer">#빅단팥빵</button>
+          <button onclick="quickSelect('요플레 플레인')" class="bg-[#F3E8FF] hover:bg-[#E9D5FF] active:scale-95 text-[#6B4E8D] font-bold px-3.5 py-2 rounded-full text-sm sm:text-[15px] transition-all cursor-pointer">#요플레 플레인</button>
+        </div>
+      </section>
+
+      <!-- 안내 메시지 박스 (alert 대신 사용) -->
+      <div id="messageBox" class="hidden bg-[#FFE4E6] border-2 border-[#FDA4AF] text-[#9F1239] font-bold text-center text-base py-3 px-4 rounded-2xl animate-fade-in-up">
+        간식 이름을 먼저 입력해주세요!
+      </div>
+
+      <!-- 3. 결과 영역 (분석 버튼 클릭 시 표시) -->
+      <section id="resultSection" class="hidden flex-col gap-4">
+        
+        <!-- 간식 이름과 등급을 크게 보여주는 등급 박스 (등급별 배경색 자동 변경) -->
+        <div id="gradeBox" class="bg-white border-[3px] border-[#FFD1DC] rounded-[20px] p-5 text-center animate-fade-in-up shadow-xs transition-colors duration-300">
+          <div id="resultSnackName" class="text-2xl font-extrabold text-[#5A3E4B] mb-1">간식 이름</div>
+          <div id="resultGrade" class="text-3xl font-black my-1.5">등급</div>
+          <div id="resultScoreDesc" class="text-sm sm:text-[15px] font-medium text-gray-600 mt-1"></div>
+          <!-- 추가된 등급별 칭찬 / 대체 간식 추천 문구 -->
+          <div id="gradeAdvice" class="mt-3 text-sm sm:text-[15px] font-bold leading-relaxed rounded-xl p-3 bg-white/80"></div>
+        </div>
+
+        <!-- 음식의 성분(영양소): 연두색 파스텔 카드 (2x2 그리드) -->
+        <div id="nutrientBox" class="bg-[#E2F0CB] border-2 border-[#C7E2A5] rounded-[20px] p-4 sm:p-5 animate-fade-in-up" style="animation-delay: 0.05s;">
+          <h2 class="text-lg sm:text-[19px] font-bold text-[#3B5249] mb-3 flex items-center gap-1.5">
+            <span>📊</span> 음식 성분 (영양소)
+          </h2>
+          <div id="nutrientGrid" class="grid grid-cols-2 gap-2.5">
+            <!-- 자바스크립트로 동적 생성 -->
+          </div>
+        </div>
+
+        <!-- 함께 먹으면 좋을 식품 추천과 이유: 피치색 파스텔 카드 -->
+        <div id="pairBox" class="bg-[#FFF0D4] border-2 border-[#FFE0A3] rounded-[20px] p-4 sm:p-5 animate-fade-in-up" style="animation-delay: 0.1s;">
+          <h2 class="text-lg sm:text-[19px] font-bold text-[#5C4B32] mb-2.5 flex items-center gap-1.5">
+            <span>🥛</span> 함께 먹으면 좋은 식품 & 이유
+          </h2>
+          <p id="pairReason" class="text-base sm:text-[17px] leading-relaxed text-[#5C4B32]">
+            <!-- 자바스크립트로 동적 생성 -->
+          </p>
+        </div>
+
+      </section>
+
+      <!-- 4. 추천 영역: 오늘의 추천 꿀조합 문구 배너 (판단 못 한 경우 숨김) -->
+      <section id="comboBanner" class="rounded-[22px] p-5 text-center border-2 border-[#D291BC] shadow-sm" style="background: linear-gradient(135deg, #E0BBE4 0%, #D4F0F0 100%);">
+        <span class="inline-block bg-white text-[#957DAD] text-sm font-extrabold px-3.5 py-1 rounded-full mb-2.5 shadow-xs">
+          ✨ 오늘의 추천 꿀조합
+        </span>
+        <h3 id="comboText" class="text-lg sm:text-[21px] font-extrabold text-[#4A3B5C] leading-snug">
+          간식을 입력하고 [분석] 버튼을 눌러주세요!
+        </h3>
+      </section>
+
+      <!-- 5. 맨 아래 안내 문구 -->
+      <footer class="text-center pt-1 pb-2">
+        <p class="text-xs sm:text-sm font-semibold text-gray-500">
+          학습용 참고 정보이며 의학적 판단이 아닙니다
+        </p>
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    // =========================================================
+    // [데이터] 사용자 제공 간식 데이터 (이름,종류,당류,나트륨,포화지방,단백질)
+    // =========================================================
+    const rawSnackCSV = `
+새우깡 90g,과자,5,610,8,6
+포카칩오리지널 66g,과자,0.9,253,9,4.4
+감자깡 75g,과자,4,475,4.5,5
+양파링 오리지널 80g,과자,5,550,6,2.8
+꼬깔콘고소한맛 67g,과자,2.2,380,8,3.1
+오징어땅콩고추장마요맛 92g,과자,18.4,644,6.1,9.2
+홈런볼 커스타드 41g,과자,14,90,5,3
+칸쵸 54g,과자,17,155,7,3.5
+빼빼로 54g,과자,15,250,7,5
+초코송이 36g,과자,15,80,6,2
+고래밥볶음양념맛 46g,과자,5,320,3.5,4
+꿀꽈배기 90g,과자,21,230,8,2.8
+바나나킥 75g,과자,37,100,1.7,3
+인디안밥 83g,과자,3.3,620,7,5
+조청유과 96g,과자,24,250,11,2.4
+참크래커 56g,과자,1,390,4.4,5
+쿠크다스화이트토르테 72g,과자,28,150,15,4
+초코파이 40g,과자,15,105,4.5,2
+몽쉘 딸기 32g,과자,9,65,6,2.2
+허니버터칩 60g,과자,3,230,7,3
+수미칩오리지널 85g,과자,6,368,7.7,5.7
+도리토스나쵸치즈맛 84g,과자,3.9,504,6.4,6.2
+치토스매콤달콤한맛 64g,과자,2,530,8,3.7
+케이준눈을감자 56g,과자,1.9,410,7.8,3.7
+프링글스오리지날 53g,과자,0,249,6.5,2.7
+카라멜콘땅콩 24g,과자,7,40,2,1
+죠리퐁 74g,과자,23,120,4.4,3
+마이쮸사과 44g,과자,24.8,10,3.9,0.7
+왕꿈틀이 67g,과자,12,20,0,4
+새콤달콤포도 29g,과자,16.3,0,2.9,0
+목캔디 허브민트 38g,과자,28,0,0,0
+자유시간아몬드 36g,과자,17,65,3.5,3
+자유시간 36g,과자,19,55,4,3
+프레첼솔티카라멜맛 80g,과자,21,340,6,3
+쌀과자 90g,과자,27,30,0,6
+맛동산 프레첼맛 90g,과자,17,490,4.8,7
+코카콜라 300ml,음료,32,9,0,0
+코카-콜라 제로제로 350ml,음료,0,21,0,0
+펩시 245ml,음료,27,5,0,0
+칠성사이다 355ml,음료,37.7,7,0,0
+칠성사이다제로 250ml,음료,0.1,10,0,0
+스프라이트 250ml,음료,30,25,0,0.8
+환타오렌지향 355ml,음료,48,11,0,0
+밀키스 250ml,음료,31,129,0,1
+포카리스웨트 이온워터 500ml,음료,12,270,0,0
+게토레이오렌지향 600ml,음료,36,270,0,0
+파워에이드퍼플스톰 600ml,음료,16,318,0,0
+토레타! 500ml,음료,20,290,0,0.8
+데미소다자몽 250ml,음료,26,0,0,0
+델몬트오렌지 400ml,음료,37,16,0,2
+미닛메이드쿠우오렌지 300ml,음료,16,45,0,0
+쌕쌕오렌지 238ml,음료,15,26,0,0
+포도봉봉 340ml,음료,44,61,0,0
+아침햇살 180ml,음료,13,14,2.3,0
+비락식혜 238ml,음료,12,10,0,0
+비타500골드 100ml,음료,11,20,0,0
+레쓰비마일드 200ml,음료,13.7,98,0,1.1
+조지아맥스커피 240ml,음료,20,96,1.3,2
+칸타타아메리카노 275ml,음료,10,129,0,0.7
+가벼운매력옥수수수염차 500ml,음료,0,15,0,0
+트레비레몬 500ml,음료,0,15,0,0
+씨그램플레인 350ml,음료,0,11,0,0
+베지밀고칼슘두유 190ml,음료,8,160,1.5,6
+남양진콩두유 190ml,음료,6,190,1.7,6
+아몬드브리즈 오리지널 190ml,음료,5.1,116,0.2,1
+핫식스 250ml,음료,29,70,0,0
+몬스터 에너지 355ml,음료,41,273,0,1
+쿨피스복숭아 350ml,음료,30,140,0.4,0
+립톤아이스티복숭아 500ml,음료,40,25,0,0
+빅단팥빵 100g,빵,29,320,3.4,7
+정통크림빵 75g,빵,15,210,6,6
+완듀소보로 100g,빵,20,340,6,5
+화끈소시지빵 120g,빵,12,810,7,8
+하이하이소시지피자빵 105g,빵,13,420,4.5,6
+초코구움도넛 40g,빵,12,110,2.7,2
+버터구움도넛 40g,빵,13,100,3.2,2
+플레인머핀 75g,빵,22,200,1.8,3
+초코머핀 75g,빵,17,250,2.6,4
+빵부장 소금빵 55g,빵,12,300,6,3
+보름달 88g,빵,28,140,5,4
+마들렌 15g,빵,4,15,2.7,1
+핫마요 소시지빵 100g,빵,5,660,6.8,9.5
+신라면 120g,간편식,4,1790,9,10
+신라면컵 65g,간편식,3,1290,5,5
+진라면(순한맛) 120g,간편식,4,1780,8,12
+진라면Cup순한맛 65g,간편식,3,1170,3.5,7
+육개장 86g,간편식,3,1590,7,7
+불닭볶음면 140g,간편식,7,1280,8,12
+컵불닭볶음면 70g,간편식,6,630,5,6
+안성탕면 125g,간편식,3,1790,9,3
+컵누들 우동맛 38.1g,간편식,3,890,0,2
+왕뚜껑컵 65g,간편식,3,1050,4.3,5
+튀김우동컵 62g,간편식,4,1200,5,4
+갈비삼각 101g,간편식,2.4,394,0.8,6
+콘치즈삼각 101g,간편식,3.9,765,1.3,4.1
+게딱지삼각 101g,간편식,0.7,559,0.8,3.9
+참치김밥 252g,간편식,7.9,1129,3.7,19.4
+근본김밥 220g,간편식,3.5,750,1.8,10.4
+햄치즈샌드위치 189g,간편식,5,1030,4.6,16
+클럽9샌드위치 175g,간편식,7,1220,4.5,23
+오징어버거 209g,간편식,17,1252,6.1,15.8
+더블버거 277g,간편식,19.5,1357,7.7,31.7
+미트칠리핫도그 181g,간편식,11,910,9,13
+딥치즈핫도그 175g,간편식,11,940,11,12
+더블샌드위치 205g,간편식,14.9,691,4.7,9.8
+바나나맛우유 200ml,유제품,20,60,3.5,4
+연세 바나나맛우유 190ml,유제품,18,61,3,4.5
+초코우유 190ml,유제품,25,110,1.3,4
+딸기우유 200ml,유제품,17,90,2.2,4
+연세우유 190ml,유제품,9.5,95,4.8,5.7
+요플레 플레인 85g,유제품,4.8,60,1.7,3
+불가리스 사과 150ml,유제품,11,86,2.6,5
+헬리코박터 프로젝트 윌(Will) 오리지날 150ml,유제품,13,90,2.7,5
+비요뜨크런치볼 143g,유제품,19,100,5,7
+비요뜨후르트링 136g,유제품,15,105,3,6
+액티비아 컵 사과 150g,유제품,17,60,1.2,5
+딸기요거트 80g,유제품,11,50,1.2,2.2
+하루견과 베리스윗 25g,과일·견과,4.2,2,1.1,5
+하루한줌 980 견과믹스 25g,과일·견과,4.2,1,1.3,4.4
+카라멜솔티드아몬드 20g,과일·견과,3,110,1.2,4
+체다치즈맛아몬드 20g,과일·견과,1,140,0.8,5
+허니버터아몬드 18g,과일·견과,3,35,1.3,4
+한줌견과 원데이 프리미엄 20g,과일·견과,4,0,1.1,3
+화이트 치즈 아몬드 20g,과일·견과,6,35,4.9,3
+사과칩 15g,과일·견과,10,9,0,0.2
+동결건조딸기 18g,과일·견과,13.6,2,0,0.4
+군고구마 말랭이 50g,과일·견과,6,129,0,1
+감말랭이 50g,과일·견과,3.7,2,0,2.3
+츄앤리얼군밤 80g,과일·견과,7,0,0,3
+건망고 35g,과일·견과,22,44,0.2,0.8
+더연바나나칩 25g,과일·견과,13.5,0,0,1
+`.trim();
+
+    // 종류별 기본 스타일 및 추천 문구 매핑 (포포 말투 적용)
+    const categoryMeta = {
+      "과자": { emoji: "🍪", bgColor: "#FFF9C4", pair: "생수 또는 보리차 💧", reason: "안녕! 나는 포포야! 바삭한 과자는 나트륨이나 당류가 좀 있을 수 있으니까, 달달한 음료 대신 물이나 보리차랑 같이 마시면 훨씬 깔끔해!", combo: "포포 추천: 바삭한 과자 + 시원한 물 = 깔끔하게 즐기는 휴식 시간!" },
+      "음료": { emoji: "🥤", bgColor: "#E0F7FA", pair: "견과류 또는 삶은 달걀 🥜", reason: "포포가 알려줄게! 음료는 당류가 빨리 흡수될 수 있어서, 단백질이랑 식이섬유가 든 간식이랑 같이 먹으면 든든하고 좋아!", combo: "포포 추천: 시원한 음료 + 고소한 견과류 = 든든한 에너지 충전!" },
+      "빵": { emoji: "🍞", bgColor: "#FFF3E0", pair: "흰우유 또는 두유 🥛", reason: "우와, 맛있는 빵이네! 빵은 탄수화물이 많으니까 단백질이 풍부한 우유나 두유랑 같이 먹으면 영양 균형에 딱 맞아!", combo: "포포 추천: 부드러운 빵 + 고소한 우유 = 찰떡 매점 세트!" },
+      "간편식": { emoji: "🍜", bgColor: "#FFE8CC", pair: "우유 또는 삶은 달걀 🥛", reason: "포포의 꿀팁! 라면이나 김밥 같은 간편식은 나트륨이 좀 많은 편이야. 배출을 돕는 우유나 단백질을 채워주는 달걀을 같이 먹어봐!", combo: "포포 추천: 든든한 간편식 + 고소한 흰우유 = 속 편한 꿀조합!" },
+      "유제품": { emoji: "🥛", bgColor: "#F3E5F5", pair: "견과류 또는 바나나 🍌", reason: "고소한 유제품을 골랐구나! 여기에 견과류나 과일을 곁들이면 식이섬유랑 비타민까지 골고루 챙길 수 있다고 포포가 장담해!", combo: "포포 추천: 부드러운 유제품 + 아삭한 견과류 = 건강한 디저트!" },
+      "과일·견과": { emoji: "🥜", bgColor: "#E8F5E9", pair: "플레인 요거트 또는 물 🥣", reason: "오~ 아주 좋은 선택이야! 과일과 견과류는 영양이 풍부해서 요거트나 물이랑 같이 먹으면 더 맛있고 든든해!", combo: "포포 추천: 고소한 과일·견과 + 상큼한 요거트 = 완벽한 건강 간식!" }
+    };
+
+    const snackData = rawSnackCSV.split('\n').map(line => {
+      const [name, category, sugar, sodium, satFat, protein] = line.split(',');
+      const meta = categoryMeta[category] || categoryMeta["과자"];
+      // 간식 이름 뒤의 용량(예: 90g, 38.1g, 300ml) 제거
+      const cleanName = name.trim().replace(/\s*\d+(\.\d+)?(g|ml)$/i, '').trim();
+      return {
+        name: cleanName,
+        category: category.trim(),
+        sugar: parseFloat(sugar),
+        sodium: parseFloat(sodium),
+        satFat: parseFloat(satFat),
+        protein: parseFloat(protein),
+        emoji: meta.emoji,
+        bgColor: meta.bgColor,
+        pair: meta.pair,
+        reason: meta.reason,
+        combo: `${cleanName} + ${meta.pair.replace(/[^\w가-힣\s]/g, '').trim()} = ${meta.combo.split('=')[1].trim()}`
+      };
+    });
+
+    /**
+     * 간식 이미지 카드(이모지 + 이름 + 파스텔 배경) 업데이트 함수
+     */
+    function updatePhotoBox(item, customName) {
+      const photoBox = document.getElementById('photoBox');
+      const placeholder = document.getElementById('photoPlaceholder');
+      const display = document.getElementById('photoDisplay');
+      const emojiEl = document.getElementById('photoEmoji');
+      const labelEl = document.getElementById('photoLabel');
+
+      placeholder.classList.add('hidden');
+      display.classList.remove('hidden');
+      display.classList.add('flex');
+
+      // 애니메이션 재실행
+      display.classList.remove('animate-fade-in-up');
+      void display.offsetWidth;
+      display.classList.add('animate-fade-in-up');
+
+      if (!item) {
+        photoBox.style.backgroundColor = '#F1F5F9';
+        emojiEl.innerText = '❓';
+        labelEl.innerText = customName ? `${customName} (없음)` : '데이터에 없는 간식';
+        return;
+      }
+
+      photoBox.style.backgroundColor = item.bgColor || '#F0F8FF';
+      emojiEl.innerText = item.emoji || '🍱';
+      labelEl.innerText = item.name;
+    }
+
+    /**
+     * 5단계 영양 온도계 업데이트 함수
+     */
+    function updateThermometer(level, label, color) {
+      const fill = document.getElementById('thermoFill');
+      const bulb = document.getElementById('thermoBulb');
+      const levelText = document.getElementById('thermoLevelText');
+      const stepText = document.getElementById('thermoStepText');
+
+      if (level <= 0) {
+        fill.style.height = '0%';
+        fill.style.backgroundColor = '#CBD5E1';
+        bulb.style.backgroundColor = '#CBD5E1';
+        bulb.innerText = '-';
+        levelText.innerText = label || '측정 불가';
+        levelText.style.color = '#64748B';
+        stepText.innerText = '0 / 5단계';
+        return;
+      }
+
+      const percent = level * 20;
+      fill.style.height = `${percent}%`;
+      fill.style.backgroundColor = color;
+      bulb.style.backgroundColor = color;
+      bulb.innerText = `${level}`;
+      levelText.innerText = label;
+      levelText.style.color = color;
+      stepText.innerText = `${level} / 5단계`;
+    }
+
+    /**
+     * 빠른 선택 칩 버튼 클릭 시 입력창에 값 넣고 바로 분석
+     */
+    function quickSelect(name) {
+      document.getElementById('snackInput').value = name;
+      analyzeSnack();
+    }
+
+    /**
+     * 안내 메시지 표시 (alert 대체)
+     */
+    function showMessage(text) {
+      const msgBox = document.getElementById('messageBox');
+      msgBox.innerText = text;
+      msgBox.classList.remove('hidden');
+      setTimeout(() => {
+        msgBox.classList.add('hidden');
+      }, 2500);
+    }
+
+    /**
+     * [분석] 버튼 클릭 시 실행되는 메인 함수
+     */
+    function analyzeSnack() {
+      const inputEl = document.getElementById('snackInput');
+      const input = inputEl.value.trim();
+
+      if (!input) {
+        showMessage("간식 이름을 먼저 입력해주세요! 😊");
+        inputEl.focus();
+        return;
+      }
+
+      document.getElementById('messageBox').classList.add('hidden');
+
+      const pageBody = document.getElementById('pageBody');
+      const resultSection = document.getElementById('resultSection');
+      const gradeBox = document.getElementById('gradeBox');
+      const resultSnackName = document.getElementById('resultSnackName');
+      const resultGrade = document.getElementById('resultGrade');
+      const resultScoreDesc = document.getElementById('resultScoreDesc');
+      const gradeAdvice = document.getElementById('gradeAdvice');
+      const nutrientBox = document.getElementById('nutrientBox');
+      const pairBox = document.getElementById('pairBox');
+      const comboBanner = document.getElementById('comboBanner');
+      const comboText = document.getElementById('comboText');
+
+      // 1. 데이터에서 이름이 정확히 같은 줄 찾기
+      const found = snackData.find(item => item.name === input);
+
+      // 결과 섹션 표시
+      resultSection.classList.remove('hidden');
+      resultSection.classList.add('flex');
+
+      // [규칙] 목록에 이름이 똑같은 간식이 없는 경우 -> 추천하지 않는다
+      if (!found) {
+        pageBody.style.backgroundColor = '#F1F5F9';
+        updatePhotoBox(null, input);
+        updateThermometer(0, '데이터 없음', '#CBD5E1');
+        gradeBox.className = "bg-slate-50 border-[3px] border-slate-300 rounded-[20px] p-5 text-center animate-fade-in-up shadow-xs transition-colors duration-300";
+        resultSnackName.innerText = input;
+        resultGrade.innerText = "데이터에 없는 간식";
+        resultGrade.className = "text-2xl font-black my-1.5 text-slate-500";
+        resultScoreDesc.innerText = "목록에 등록된 정확한 간식 이름을 입력해 주세요.";
+        gradeAdvice.classList.add('hidden');
+
+        // 추천 관련 영역 모두 숨김
+        nutrientBox.classList.add('hidden');
+        pairBox.classList.add('hidden');
+        comboBanner.classList.add('hidden');
+        return;
+      }
+
+      // 간식 이미지 박스 업데이트
+      updatePhotoBox(found);
+      gradeAdvice.classList.remove('hidden');
+      comboBanner.classList.remove('hidden');
+
+      // 2. 규칙으로 점수 계산 및 등급/온도계 5단계 정하기
+      // 당류 20g 이상, 나트륨 400mg 이상, 포화지방 3g 이상일 때마다 각각 1점
+      let score = 0;
+      const details = [];
+
+      if (found.sugar >= 20) {
+        score += 1;
+        details.push("당류 20g 이상 (+1점)");
+      }
+      if (found.sodium >= 400) {
+        score += 1;
+        details.push("나트륨 400mg 이상 (+1점)");
+      }
+      if (found.satFat >= 3) {
+        score += 1;
+        details.push("포화지방 3g 이상 (+1점)");
+      }
+
+      // 5단계 영양 온도계 계산
+      const isVeryHigh = found.sugar >= 30 || found.sodium >= 1000 || found.satFat >= 7;
+      let thermoLevel = 5;
+      let thermoLabel = "아주 좋음";
+      let thermoColor = "#4CAF50";
+
+      if (isVeryHigh) {
+        thermoLevel = 1;
+        thermoLabel = "주의";
+        thermoColor = "#F44336";
+      } else if (score === 0) {
+        thermoLevel = 5;
+        thermoLabel = "아주 좋음";
+        thermoColor = "#4CAF50";
+      } else if (score === 1) {
+        thermoLevel = 4;
+        thermoLabel = "좋음";
+        thermoColor = "#8BC34A";
+      } else if (score === 2) {
+        thermoLevel = 3;
+        thermoLabel = "보통";
+        thermoColor = "#FFC107";
+      } else {
+        thermoLevel = 2;
+        thermoLabel = "아쉬움";
+        thermoColor = "#FF9800";
+      }
+
+      updateThermometer(thermoLevel, thermoLabel, thermoColor);
+
+      // 3. [추가 1, 2, 3] 등급별 배경색 및 맞춤 추천 문구
+      let gradeText = "";
+      let gradeColorClass = "";
+
+      if (score === 0) {
+        // [추가 1] '높음'이면 초록 배경과 칭찬 문구
+        pageBody.style.backgroundColor = '#E8F5E9';
+        gradeBox.className = "bg-[#DCFCE7] border-[3px] border-[#86EFAC] rounded-[20px] p-5 text-center animate-fade-in-up shadow-xs transition-colors duration-300";
+        gradeText = "등급: 높음";
+        gradeColorClass = "text-emerald-700";
+        gradeAdvice.className = "mt-3 text-sm sm:text-[15px] font-bold leading-relaxed rounded-xl p-3 bg-white/85 text-emerald-800";
+        gradeAdvice.innerText = `🌟 포포: 우와, 참 잘 골랐어! '${found.name}'은(는) 당류·나트륨·포화지방 모두 부담이 적은 아주 훌륭한 간식이야!`;
+      } else if (score === 1) {
+        // [추가 2] '중간'이면 보라 배경, 같은 종류에서 당류가 더 낮은 간식 1개 추천
+        pageBody.style.backgroundColor = '#F3E8FF';
+        gradeBox.className = "bg-[#F3E8FF] border-[3px] border-[#D8B4FE] rounded-[20px] p-5 text-center animate-fade-in-up shadow-xs transition-colors duration-300";
+        gradeText = "등급: 중간";
+        gradeColorClass = "text-purple-700";
+        gradeAdvice.className = "mt-3 text-sm sm:text-[15px] font-bold leading-relaxed rounded-xl p-3 bg-white/85 text-purple-900";
+
+        // 같은 종류(category)에서 당류가 더 낮은 간식 찾기
+        const sameCatLowerSugar = snackData
+          .filter(item => item.name !== found.name && item.category === found.category && item.sugar < found.sugar)
+          .sort((a, b) => a.sugar - b.sugar)[0];
+
+        if (sameCatLowerSugar) {
+          gradeAdvice.innerText = `💜 포포: 괜찮은 선택이야! 같은 종류(${found.category}) 중에 당류가 더 낮은 간식을 하나 알려줄게: ${sameCatLowerSugar.emoji} ${sameCatLowerSugar.name} (당류 ${sameCatLowerSugar.sugar}g)`;
+        } else {
+          gradeAdvice.innerText = `💜 포포: 같은 종류(${found.category})에서 당류가 가장 낮은 편이야! 물이랑 같이 맛있게 먹어봐!`;
+        }
+      } else {
+        // [추가 3] '낮음'이면 분홍 배경, 대체 간식 2개 추천
+        pageBody.style.backgroundColor = '#FCE7F3';
+        gradeBox.className = "bg-[#FCE7F3] border-[3px] border-[#F9A8D4] rounded-[20px] p-5 text-center animate-fade-in-up shadow-xs transition-colors duration-300";
+        gradeText = "등급: 낮음";
+        gradeColorClass = "text-pink-700";
+        gradeAdvice.className = "mt-3 text-sm sm:text-[15px] font-bold leading-relaxed rounded-xl p-3 bg-white/85 text-pink-900";
+
+        // 점수가 낮은(건강한) 대체 간식 2개 추천
+        const alternatives = snackData
+          .filter(item => item.name !== found.name)
+          .map(item => {
+            const s = (item.sugar >= 20 ? 1 : 0) + (item.sodium >= 400 ? 1 : 0) + (item.satFat >= 3 ? 1 : 0);
+            return { ...item, score: s };
+          })
+          .sort((a, b) => a.score - b.score || a.sugar - b.sugar)
+          .slice(0, 2);
+
+        const altNames = alternatives.map(a => `${a.emoji} ${a.name}`).join(", ");
+        gradeAdvice.innerText = `💗 포포: 이건 조금 아쉬워! 대신 이런 간식은 어때? 포포의 추천: ${altNames}`;
+      }
+
+      // 간식 이름과 등급을 크게 보여 주기
+      resultSnackName.innerText = found.name;
+      resultGrade.innerText = gradeText;
+      resultGrade.className = `text-3xl font-black my-1.5 ${gradeColorClass}`;
+      resultScoreDesc.innerText = details.length > 0
+        ? `총 ${score}점 (${details.join(", ")})`
+        : "총 0점 (기준 초과 항목 없음)";
+
+      // 영양소 박스 표시 및 2x2 그리드 채우기 (열량 대신 실제 데이터의 단백질 표시)
+      nutrientBox.classList.remove('hidden');
+      document.getElementById('nutrientGrid').innerHTML = `
+        <div class="bg-white p-3 rounded-2xl text-center shadow-xs">
+          <span class="block text-sm font-semibold text-gray-500 mb-1">당류</span>
+          <strong class="text-base sm:text-[18px] text-[#3B5249]">${found.sugar}g</strong>
+        </div>
+        <div class="bg-white p-3 rounded-2xl text-center shadow-xs">
+          <span class="block text-sm font-semibold text-gray-500 mb-1">나트륨</span>
+          <strong class="text-base sm:text-[18px] text-[#3B5249]">${found.sodium}mg</strong>
+        </div>
+        <div class="bg-white p-3 rounded-2xl text-center shadow-xs">
+          <span class="block text-sm font-semibold text-gray-500 mb-1">포화지방</span>
+          <strong class="text-base sm:text-[18px] text-[#3B5249]">${found.satFat}g</strong>
+        </div>
+        <div class="bg-white p-3 rounded-2xl text-center shadow-xs">
+          <span class="block text-sm font-semibold text-gray-500 mb-1">단백질</span>
+          <strong class="text-base sm:text-[18px] text-[#3B5249]">${found.protein}g</strong>
+        </div>
+      `;
+
+      // 추천 식품 및 이유 박스 표시
+      pairBox.classList.remove('hidden');
+      document.getElementById('pairReason').innerHTML = `
+        <strong class="text-[#B45309] block mb-1">추천 식품: ${found.pair}</strong>
+        ${found.reason}
+      `;
+
+      // 4. 하단 꿀조합 배너 문구 업데이트
+      comboText.innerText = found.combo;
+    }
+  </script>
+
+</body>
+</html>

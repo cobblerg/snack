@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 매점 꿀조합 팩토리</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter 및 한글 가독성을 위한 기본 폰트 설정 -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Apple SD Gothic Neo', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #ffffff;
+    }
+    .grade-A { color: #2e7d32; }
+    .grade-B { color: #1976d2; }
+    .grade-C { color: #f57c00; }
+    .grade-D { color: #d32f2f; }
+  </style>
+</head>
+<body class="bg-white text-[#222222] min-h-screen flex justify-center">
+  <!-- 모바일 퍼스트 앱 컨테이너 (최대 너비 420px) -->
+  <div class="w-full max-w-[420px] px-5 pt-7 pb-10 bg-white">
+    <!-- 1. 맨 위: 앱 이름과 한 줄 설명 -->
+    <header class="text-center mb-7">
+      <h1 class="text-2xl font-extrabold text-[#111111] tracking-tight mb-2">
+        AI 매점 꿀조합 팩토리
+      </h1>
+      <p class="text-sm text-[#666666]">
+        간식 이름을 넣으면 영양 등급과 찰떡 꿀조합을 알려줘요!
+      </p>
+    </header>
+
+    <!-- 2. 입력: 간식 이름 입력칸, [분석] 버튼 -->
+    <section class="flex gap-2 mb-7">
+      <input
+        type="text"
+        id="snackInput"
+        class="flex-1 h-12 px-3.5 text-[15px] border-[1.5px] border-[#dddddd] rounded-xl outline-none transition-colors focus:border-[#ff9800]"
+        placeholder="예: 삼각김밥, 바나나우유, 컵라면"
+      >
+      <button
+        id="analyzeBtn"
+        class="w-[78px] h-12 bg-[#ff9800] hover:bg-[#f57c00] active:scale-[0.97] text-white text-[15px] font-bold rounded-xl transition-all cursor-pointer"
+      >
+        분석
+      </button>
+    </section>
+
+    <!-- 3. 결과: 영양 등급을 크게 보여 주는 영역 -->
+    <section class="bg-[#f8f9fa] border border-[#eeeeee] rounded-[18px] px-5 py-7 text-center mb-4">
+      <div class="text-[13px] font-bold text-[#777777] mb-2.5">영양 등급</div>
+      <div id="gradeBadge" class="text-[64px] font-black leading-none text-[#cccccc] mb-2">-</div>
+      <p id="resultComment" class="text-sm text-[#444444] break-keep">
+        간식을 입력하고 [분석] 버튼을 눌러주세요.
+      </p>
+    </section>
+
+    <!-- 4. 추천: 꿀조합 문구를 보여 주는 영역 -->
+    <section class="bg-[#fff8e1] border border-[#ffe082] rounded-[18px] px-5 py-[22px] text-center">
+      <div class="text-[13px] font-bold text-[#777777] mb-2.5">오늘의 추천 꿀조합</div>
+      <p id="comboText" class="text-base font-bold text-[#333333] leading-relaxed break-keep">
+        어떤 간식이랑 먹을 때 제일 맛있을까요? 😋
+      </p>
+    </section>
+
+    <!-- 5. 빠른 테스트용 태그 칩 -->
+    <div class="flex flex-wrap justify-center gap-1.5 mt-5">
+      <button type="button" onclick="quickFill('삼각김밥')" class="text-xs text-[#666666] bg-[#f3f3f3] hover:bg-[#e6e6e6] px-3 py-1.5 rounded-full transition-colors cursor-pointer">#삼각김밥</button>
+      <button type="button" onclick="quickFill('컵라면')" class="text-xs text-[#666666] bg-[#f3f3f3] hover:bg-[#e6e6e6] px-3 py-1.5 rounded-full transition-colors cursor-pointer">#컵라면</button>
+      <button type="button" onclick="quickFill('바나나우유')" class="text-xs text-[#666666] bg-[#f3f3f3] hover:bg-[#e6e6e6] px-3 py-1.5 rounded-full transition-colors cursor-pointer">#바나나우유</button>
+      <button type="button" onclick="quickFill('핫바')" class="text-xs text-[#666666] bg-[#f3f3f3] hover:bg-[#e6e6e6] px-3 py-1.5 rounded-full transition-colors cursor-pointer">#핫바</button>
+      <button type="button" onclick="quickFill('초코파이')" class="text-xs text-[#666666] bg-[#f3f3f3] hover:bg-[#e6e6e6] px-3 py-1.5 rounded-full transition-colors cursor-pointer">#초코파이</button>
+    </div>
+  </div>
+
+  <script>
+    // 간식 키워드별 영양 등급 및 꿀조합 데이터
+    const snackData = [
+      {
+        keywords: ['삼각김밥', '김밥'],
+        grade: 'B',
+        comment: '탄수화물은 든든해요! 단백질과 수분을 조금 더 챙겨보세요.',
+        combo: '삼각김밥 + 삶은 달걀(또는 훈제란) + 무가당 보리차 = 든든하고 깔끔한 쉬는 시간 세트!'
+      },
+      {
+        keywords: ['컵라면', '라면', '불닭'],
+        grade: 'C',
+        comment: '나트륨이 높은 편이에요. 국물은 조금만 남기는 게 좋아요.',
+        combo: '컵라면 + 스트링 치즈 + 삼각김밥 = 치즈가 매운맛과 짠맛을 부드럽게 잡아줘요!'
+      },
+      {
+        keywords: ['바나나우유', '딸기우유', '초코우유', '우유'],
+        grade: 'B',
+        comment: '칼슘 보충에 좋지만, 가공유는 당류도 함께 들어있어요.',
+        combo: '우유 + 담백한 곡물 크래커(또는 견과류) = 달콤함과 고소함이 딱 맞는 균형 조합!'
+      },
+      {
+        keywords: ['핫바', '소시지', '후랑크'],
+        grade: 'B',
+        comment: '단백질은 괜찮지만 나트륨과 포화지방이 조금 있어요.',
+        combo: '핫바 + 컵누들(또는 이온음료 대신 물) = 든든하게 배 채우는 오후 간식 조합!'
+      },
+      {
+        keywords: ['초코파이', '과자', '쿠키', '초콜릿', '사탕', '젤리'],
+        grade: 'D',
+        comment: '당류와 열량이 높은 편이에요. 한 번에 적당량만 즐겨요!',
+        combo: '달달한 과자 + 흰 우유(또는 아몬드) = 단맛을 중화시키고 포만감도 오래가요!'
+      },
+      {
+        keywords: ['샌드위치', '토스트'],
+        grade: 'A',
+        comment: '채소와 단백질이 함께 들어있어 매점 간식 중 균형이 좋아요!',
+        combo: '샌드위치 + 흰 우유(또는 두유) = 영양까지 챙기는 1등 매점 꿀조합!'
+      },
+      {
+        keywords: ['피크닉', '콜라', '사이다', '주스', '음료수'],
+        grade: 'C',
+        comment: '당류가 빠르게 흡수돼요. 물과 번갈아 마시면 더 좋아요.',
+        combo: '달콤한 음료 + 고소한 견과류 한 줌 = 상큼하고 부담 덜한 쉬는 시간 조합!'
+      }
+    ];
+
+    const snackInput = document.getElementById('snackInput');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const gradeBadge = document.getElementById('gradeBadge');
+    const resultComment = document.getElementById('resultComment');
+    const comboText = document.getElementById('comboText');
+
+    // 간식 분석 함수
+    function analyzeSnack() {
+      const name = snackInput.value.trim();
+
+      if (!name) {
+        gradeBadge.textContent = '?';
+        gradeBadge.className = 'text-[64px] font-black leading-none text-[#cccccc] mb-2';
+        resultComment.textContent = '간식 이름을 먼저 입력해주세요!';
+        comboText.textContent = '예: 삼각김밥, 컵라면, 초코파이';
+        snackInput.focus();
+        return;
+      }
+
+      const matched = snackData.find(item =>
+        item.keywords.some(keyword => name.includes(keyword))
+      );
+
+      let grade, comment, combo;
+
+      if (matched) {
+        grade = matched.grade;
+        comment = matched.comment;
+        combo = matched.combo;
+      } else {
+        grade = 'B';
+        comment = `'${name}'은(는) 맛있게 먹되, 물과 함께 즐기면 더 좋아요.`;
+        combo = `${name} + 흰 우유 또는 견과류 = 어디에나 잘 어울리는 무난한 매점 꿀조합!`;
+      }
+
+      gradeBadge.textContent = grade;
+      gradeBadge.className = `text-[64px] font-black leading-none mb-2 grade-${grade}`;
+      resultComment.textContent = comment;
+      comboText.textContent = combo;
+    }
+
+    // 태그 칩 클릭 시 자동 입력 및 분석
+    function quickFill(value) {
+      snackInput.value = value;
+      analyzeSnack();
+    }
+
+    analyzeBtn.addEventListener('click', analyzeSnack);
+    snackInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        analyzeSnack();
+      }
+    });
+  </script>
+</body>
+</html>

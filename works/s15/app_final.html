@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 매점 꿀조합 팩토리</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 부드러운 바운스 애니메이션 */
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        /* 은은한 도트 배경과 파스텔 블루 그라데이션 */
+        body {
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#bae6fd 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+        }
+        /* 입체감 있는 글래스모피즘 카드 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 20px 40px -12px rgba(56, 189, 248, 0.25), 0 0 0 2px rgba(255, 255, 255, 0.9) inset;
+        }
+        /* 꾹 눌리는 입체 버튼 */
+        .btn-3d {
+            box-shadow: 0 5px 0 #0284c7, 0 10px 15px -3px rgba(14, 165, 233, 0.35);
+            transition: all 0.12s ease;
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #0284c7, 0 4px 6px -1px rgba(14, 165, 233, 0.25);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center p-4 sm:p-6 min-h-screen">
+
+    <!-- 메인 모바일 앱 컨테이너 -->
+    <div class="w-full max-w-md glass-card rounded-xl border border-sky-200/80 overflow-hidden my-auto">
+        
+        <!-- 1. 맨 위 : 앱 이름과 한 줄 설명 -->
+        <header class="relative bg-gradient-to-br from-sky-300 via-blue-200 to-cyan-200 p-7 text-center rounded-b-lg shadow-md overflow-hidden">
+            <!-- 장식용 몽글몽글 버블 -->
+            <div class="absolute -top-6 -left-6 w-24 h-24 bg-white/30 rounded-full blur-sm"></div>
+            <div class="absolute -bottom-8 -right-4 w-28 h-28 bg-sky-100/40 rounded-full blur-sm"></div>
+            
+            <div class="relative z-10 inline-flex items-center gap-1.5 bg-white/90 px-4 py-1.5 rounded-full text-sm font-bold text-sky-700 mb-3 shadow-sm border border-sky-100">
+                <span>🏫</span> 중학생 전용 간식 연구소
+            </div>
+            <h1 class="relative z-10 font-jua text-3xl sm:text-4xl text-slate-800 tracking-wide mb-2 drop-shadow-sm">
+                AI 매점 꿀조합 팩토리
+            </h1>
+            <p class="relative z-10 text-base sm:text-lg font-bold text-sky-900/80 break-keep leading-snug">
+                간식 이름만 입력하면 영양 성분과 건강 점수를 알려줘요!
+            </p>
+        </header>
+
+        <!-- 파란 박스 바로 아래 안내 문구 -->
+        <div class="bg-sky-50/90 border-b border-sky-100 px-5 py-2.5 text-center">
+            <p class="text-xs sm:text-sm font-bold text-slate-500">
+                학습용 참고 정보이며 의학적 판단이 아닙니다. (입력값은 저장되지 않아요)
+            </p>
+        </div>
+
+        <main class="p-5 sm:p-6 space-y-6">
+            
+            <!-- 2. 입력 : 나이 선택 및 간식 이름 입력칸, [분석] 버튼 -->
+            <section class="space-y-3 bg-sky-50/70 p-4 rounded-xl border border-sky-100 shadow-inner">
+                <!-- 나이 선택 (13~17세) -->
+                <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-lg border-2 border-sky-200 shadow-sm">
+                    <label for="ageSelect" class="font-jua text-lg text-sky-900 whitespace-nowrap">
+                        내 나이 선택 🎂
+                    </label>
+                    <select 
+                        id="ageSelect" 
+                        onchange="updateDailyRecommendation()"
+                        class="px-3 py-1.5 text-base font-bold text-sky-800 bg-sky-50 border border-sky-200 rounded-lg focus:outline-none focus:border-sky-400 cursor-pointer"
+                    >
+                        <option value="">나이 선택 (13~17세)</option>
+                        <option value="13">13세 (만 11~12세)</option>
+                        <option value="14">14세 (만 12~13세)</option>
+                        <option value="15">15세 (만 13~14세)</option>
+                        <option value="16">16세 (만 14~15세)</option>
+                        <option value="17">17세 (만 15~16세)</option>
+                    </select>
+                </div>
+
+                <!-- 하루 권장 및 필수 영양소 섭취량 표시 카드 -->
+                <div id="dailyRecCard" class="hidden bg-white p-4 rounded-lg border-2 border-sky-200 shadow-sm space-y-2.5 animate-pop">
+                    <div class="flex items-center justify-between border-b border-sky-100 pb-2">
+                        <span class="font-jua text-base sm:text-lg text-sky-800">
+                            📏 <span id="recAgeLabel">14세 (만 12~13세)</span> 권장량
+                        </span>
+                        <span id="recKcal" class="font-jua text-xl text-sky-600">0 kcal</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm font-bold">
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-amber-600">🍞 탄수화물</div>
+                            <div id="recCarbs" class="font-jua text-base text-slate-800">-</div>
+                        </div>
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-emerald-600">💪 단백질</div>
+                            <div id="recProtein" class="font-jua text-base text-slate-800">-</div>
+                        </div>
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-orange-600">🥑 지방</div>
+                            <div id="recFat" class="font-jua text-base text-slate-800">-</div>
+                        </div>
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-pink-600">🍬 당류</div>
+                            <div id="recSugar" class="font-jua text-base text-slate-800">-</div>
+                        </div>
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-rose-600">🧈 포화지방</div>
+                            <div id="recSatFat" class="font-jua text-base text-slate-800">-</div>
+                        </div>
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-sky-600">🧂 나트륨</div>
+                            <div id="recSodium" class="font-jua text-base text-slate-800">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <label for="snackInput" class="block font-jua text-xl text-sky-900 ml-1 pt-1">
+                    오늘 먹을 간식은? 🍩
+                </label>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input 
+                        type="text" 
+                        id="snackInput" 
+                        list="snackList"
+                        autocomplete="off"
+                        placeholder="예: 새우깡 90g, 바나나맛우유 200ml" 
+                        class="flex-1 w-full px-5 py-4 text-lg font-bold text-slate-800 bg-white border-2 border-sky-200 rounded-lg shadow-sm focus:outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-200/50 transition-all placeholder:text-slate-400 placeholder:font-normal"
+                        onkeypress="if(event.key === 'Enter') analyzeSnack()"
+                    >
+                    <datalist id="snackList"></datalist>
+                    <button 
+                        id="analyzeBtn"
+                        onclick="analyzeSnack()" 
+                        class="btn-3d w-full sm:w-auto px-8 py-4 bg-gradient-to-b from-sky-400 to-blue-500 hover:from-sky-300 hover:to-blue-400 text-white font-jua text-2xl rounded-lg cursor-pointer whitespace-nowrap"
+                    >
+                        분석
+                    </button>
+                </div>
+
+                <!-- 빠른 추천 태그 -->
+                <div class="flex flex-wrap gap-2 pt-2">
+                    <span class="text-xs font-bold text-sky-600/80 self-center mr-1">인기:</span>
+                    <button onclick="quickSearch('새우깡 90g')" class="text-sm font-bold bg-white text-sky-700 border border-sky-200 px-3.5 py-1.5 rounded-full shadow-sm hover:bg-sky-100 hover:-translate-y-0.5 transition">새우깡 90g</button>
+                    <button onclick="quickSearch('포카칩오리지널 66g')" class="text-sm font-bold bg-white text-sky-700 border border-sky-200 px-3.5 py-1.5 rounded-full shadow-sm hover:bg-sky-100 hover:-translate-y-0.5 transition">포카칩오리지널 66g</button>
+                    <button onclick="quickSearch('포카리스웨트 이온워터 500ml')" class="text-sm font-bold bg-white text-sky-700 border border-sky-200 px-3.5 py-1.5 rounded-full shadow-sm hover:bg-sky-100 hover:-translate-y-0.5 transition">이온워터 500ml</button>
+                    <button onclick="quickSearch('바나나맛우유 200ml')" class="text-sm font-bold bg-white text-sky-700 border border-sky-200 px-3.5 py-1.5 rounded-full shadow-sm hover:bg-sky-100 hover:-translate-y-0.5 transition">바나나맛우유 200ml</button>
+                </div>
+            </section>
+
+            <!-- 메시지 박스 (alert 대신 사용) -->
+            <div id="messageBox" class="hidden bg-rose-100 border-2 border-rose-300 text-rose-700 px-4 py-3 rounded-2xl text-center font-bold text-base">
+                간식 이름을 먼저 입력해 주세요!
+            </div>
+
+            <!-- 결과 및 판단 영역 -->
+            <div id="resultContainer" class="hidden space-y-6 animate-pop">
+                
+                <!-- 결과 화면 상단: 학습용 참고 정보 문구 -->
+                <div class="bg-sky-100/90 border-2 border-sky-200 text-sky-800 px-4 py-2 rounded-lg text-center text-xs sm:text-sm font-bold">
+                    📘 학습용 참고 정보 (의학적 판단이 아니며 입력값은 저장하지 않아요)
+                </div>
+
+                <!-- 4. 판단 및 추천 영역 -->
+                <section id="verdictCard" class="p-6 rounded-xl text-center border-4 shadow-sm transition-all">
+                    <div id="verdictEmoji" class="text-5xl mb-2">🤔</div>
+                    <p class="text-sm font-bold text-gray-600 mb-1">AI 건강 판결</p>
+                    <!-- 등급을 색뿐 아니라 글자로도 크게 표시 -->
+                    <h2 id="verdictBadge" class="font-jua text-3xl sm:text-4xl mb-2 tracking-wider break-keep leading-tight">
+                        건강 위험 : 보통
+                    </h2>
+                    <!-- 점수 강조 배지 -->
+                    <div id="verdictScoreBadge" class="hidden inline-block px-5 py-1.5 mb-3 rounded-full bg-white/95 border-2 font-jua text-2xl sm:text-3xl shadow-sm">
+                        위험 점수: 0점
+                    </div>
+                    <p id="verdictReason" class="text-base sm:text-lg font-bold text-gray-700 break-keep leading-relaxed bg-white/75 p-3 rounded-lg">
+                        분석 결과가 여기에 표시됩니다.
+                    </p>
+                    <!-- 칭찬 문구 또는 대체 간식 추천 영역 -->
+                    <div id="recommendSection" class="hidden mt-4 p-4 rounded-lg bg-white/90 border-2 border-dashed text-left space-y-2">
+                        <p id="recommendTitle" class="font-jua text-lg"></p>
+                        <div id="recommendList" class="space-y-2 text-sm sm:text-base font-bold text-slate-700"></div>
+                    </div>
+                </section>
+
+                <!-- 3. 결과 : 영양 성분표 (권장 섭취량과 동일한 3열 디자인) -->
+                <section class="bg-white p-4 rounded-lg border-2 border-sky-200 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-sky-100 pb-2">
+                        <span class="font-jua text-lg text-sky-800">
+                            📊 <span id="resultSnackName">간식 이름</span>
+                        </span>
+                        <span class="font-jua text-xl text-sky-600">
+                            <span id="resultCalories">-</span> kcal
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm font-bold">
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-amber-600">🍞 탄수화물</div>
+                            <div id="valCarbs" class="font-jua text-base text-slate-800">- g</div>
+                        </div>
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-emerald-600">💪 단백질</div>
+                            <div id="valProtein" class="font-jua text-base text-slate-800">- g</div>
+                        </div>
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-orange-600">🥑 지방</div>
+                            <div id="valFat" class="font-jua text-base text-slate-800">- g</div>
+                        </div>
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-pink-600">🍬 당류</div>
+                            <div id="valSugar" class="font-jua text-base text-slate-800">- g</div>
+                        </div>
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-rose-600">🧈 포화지방</div>
+                            <div id="valSaturatedFat" class="font-jua text-base text-slate-800">- g</div>
+                        </div>
+                        <div class="bg-sky-50/80 p-2 rounded-lg border border-sky-100">
+                            <div class="text-sky-600">🧂 나트륨</div>
+                            <div id="valSodium" class="font-jua text-base text-slate-800">- mg</div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- 우측 하단 캐릭터 (미리보기에서도 깨지지 않는 인라인 SVG 캐릭터) -->
+    <div class="fixed bottom-3 right-3 z-50 pointer-events-none select-none flex flex-col items-end gap-1" aria-label="AI 매점 분석 캐릭터">
+        <!-- 캐릭터 말풍선 -->
+        <div id="charSpeechBubble" class="relative bg-white/95 border-2 border-sky-300 text-slate-700 font-jua text-xs sm:text-sm px-3.5 py-2 rounded-2xl shadow-md max-w-[190px] sm:max-w-[220px] text-center break-keep leading-snug transition-all duration-300">
+            <span id="charSpeechText">간식을 입력하면 내가 한 마디 조언해 줄게! 😊</span>
+            <!-- 말풍선 꼬리 -->
+            <div class="absolute -bottom-2 right-10 w-3.5 h-3.5 bg-white border-r-2 border-b-2 border-sky-300 transform rotate-45"></div>
+        </div>
+        <div class="w-28 sm:w-36 h-auto drop-shadow-lg">
+            <svg viewBox="0 0 220 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto">
+                <ellipse cx="125" cy="170" rx="11" ry="7" fill="#f59e0b" stroke="#451a03" stroke-width="2.5"/>
+                <!-- 머리카락 뒷부분 -->
+                <path d="M68 78 C60 112 72 130 110 130 C148 130 160 112 152 78 Z" fill="#5c3a21" stroke="#3b2314" stroke-width="3"/>
+                <!-- 몸통 (민트색 후드티) -->
+                <path d="M72 135 C72 108 148 108 148 135 Z" fill="#0d9488" stroke="#134e4a" stroke-width="3"/>
+                <rect x="88" y="118" width="44" height="10" rx="3" fill="#ffffff" opacity="0.9"/>
+                <!-- 후드 끈 -->
+                <line x1="100" y1="112" x2="100" y2="128" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                <line x1="120" y1="112" x2="120" y2="128" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                <!-- 왼쪽 팔 & 도넛 -->
+                <path d="M140 116 Q165 112 168 95" fill="none" stroke="#0d9488" stroke-width="14" stroke-linecap="round"/>
+                <circle cx="169" cy="92" r="8" fill="#fdba74" stroke="#7c2d12" stroke-width="2.5"/>
+                <!-- 초록 글레이즈 도넛 -->
+                <g transform="translate(172, 74)">
+                    <circle cx="0" cy="0" r="16" fill="#d97706" stroke="#451a03" stroke-width="2.5"/>
+                    <circle cx="0" cy="-1" r="13.5" fill="#4ade80" stroke="#166534" stroke-width="2"/>
+                    <circle cx="0" cy="0" r="5" fill="#f0f9ff" stroke="#451a03" stroke-width="2"/>
+                    <circle cx="-7" cy="-5" r="1.5" fill="#ffffff"/>
+                    <circle cx="6" cy="-7" r="1.5" fill="#facc15"/>
+                    <circle cx="8" cy="4" r="1.5" fill="#fb7185"/>
+                    <circle cx="-6" cy="6" r="1.5" fill="#facc15"/>
+                </g>
+                <!-- 얼굴 -->
+                <circle cx="110" cy="82" r="32" fill="#fed7aa" stroke="#451a03" stroke-width="3"/>
+                <!-- 앞머리 -->
+                <path d="M77 75 C82 55 138 55 143 75 C132 68 124 72 118 68 C110 74 98 67 88 73 Z" fill="#5c3a21" stroke="#3b2314" stroke-width="2.5"/>
+                <!-- 노란 비니 모자 -->
+                <path d="M75 68 C75 30 145 30 145 68 Z" fill="#fbbf24" stroke="#451a03" stroke-width="3"/>
+                <rect x="72" y="56" width="76" height="16" rx="8" fill="#f59e0b" stroke="#451a03" stroke-width="3"/>
+                <!-- 눈 -->
+                <circle cx="98" cy="83" r="3.5" fill="#292524"/>
+                <circle cx="122" cy="83" r="3.5" fill="#292524"/>
+                <!-- 볼터치 -->
+                <ellipse cx="90" cy="90" rx="5" ry="3" fill="#fb7185" opacity="0.6"/>
+                <ellipse cx="130" cy="90" rx="5" ry="3" fill="#fb7185" opacity="0.6"/>
+                <!-- 웃는 입 -->
+                <path d="M100 92 Q110 102 120 92 Z" fill="#ffffff" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round"/>
+                <!-- 책상 -->
+                <rect x="44" y="130" width="132" height="16" rx="5" fill="#d97706" stroke="#451a03" stroke-width="3"/>
+                <rect x="52" y="146" width="10" height="36" rx="3" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+                <rect x="158" y="146" width="10" height="36" rx="3" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+                <!-- 책상 위 간식 접시 -->
+                <ellipse cx="136" cy="132" rx="28" ry="8" fill="#fb923c" stroke="#451a03" stroke-width="2.5"/>
+                <circle cx="124" cy="129" r="7" fill="#d97706" stroke="#451a03" stroke-width="2"/>
+                <circle cx="122" cy="127" r="1.2" fill="#451a03"/>
+                <circle cx="126" cy="130" r="1.2" fill="#451a03"/>
+                <rect x="135" y="124" width="20" height="10" rx="2" transform="rotate(-12 145 129)" fill="#2dd4bf" stroke="#115e59" stroke-width="2"/>
+                <!-- 오른쪽 팔 & 태블릿 -->
+                <g transform="translate(46, 92) rotate(-8)">
+                    <rect x="0" y="0" width="44" height="54" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                    <rect x="5" y="6" width="34" height="36" rx="2" fill="#f8fafc"/>
+                    <rect x="10" y="28" width="6" height="12" rx="1" fill="#38bdf8"/>
+                    <rect x="19" y="20" width="6" height="20" rx="1" fill="#a855f7"/>
+                    <rect x="28" y="14" width="6" height="26" rx="1" fill="#fb923c"/>
+                    <path d="M9 24 L20 15 L32 10" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"/>
+                    <text x="22" y="49" text-anchor="middle" font-size="6.5" font-weight="bold" fill="#0f172a">SCORE 92%</text>
+                </g>
+                <circle cx="51" cy="124" r="7.5" fill="#fdba74" stroke="#7c2d12" stroke-width="2.5"/>
+            </svg>
+        </div>
+    </div>
+
+    <script>
+        // 제공된 CSV 기반 내장 간식 데이터베이스 (입력값은 localStorage나 서버 등 어디에도 저장하지 않습니다.)
+        const SNACK_DB = [
+            // 과자
+            { name: "새우깡 90g", category: "과자", kcal: 465, sugar: 5.0, sodium: 610.0, satFat: 8.0, protein: 6.0, fat: 25, carb: 54, grade: "low" },
+            { name: "포카칩오리지널 66g", category: "과자", kcal: 368, sugar: 0.9, sodium: 253.0, satFat: 9.0, protein: 4.4, fat: 24.2, carb: 33, grade: "mid" },
+            { name: "감자깡 75g", category: "과자", kcal: 375, sugar: 4.0, sodium: 475.0, satFat: 4.5, protein: 5.0, fat: 15, carb: 55, grade: "low" },
+            { name: "양파링 오리지널 80g", category: "과자", kcal: 375, sugar: 5.0, sodium: 550.0, satFat: 6.0, protein: 2.8, fat: 16, carb: 58, grade: "low" },
+            { name: "꼬깔콘고소한맛 67g", category: "과자", kcal: 369, sugar: 2.2, sodium: 380.0, satFat: 8.0, protein: 3.1, fat: 22.3, carb: 38, grade: "mid" },
+            { name: "오징어땅콩고추장마요맛 92g", category: "과자", kcal: 451, sugar: 18.4, sodium: 644.0, satFat: 6.1, protein: 9.2, fat: 21.5, carb: 61.3, grade: "low" },
+            { name: "홈런볼 커스타드 41g", category: "과자", kcal: 225, sugar: 14.0, sodium: 90.0, satFat: 5.0, protein: 3.0, fat: 14, carb: 22, grade: "mid" },
+            { name: "칸쵸 54g", category: "과자", kcal: 260, sugar: 17.0, sodium: 155.0, satFat: 7.0, protein: 3.5, fat: 11, carb: 32, grade: "mid" },
+            { name: "빼빼로 54g", category: "과자", kcal: 270, sugar: 15.0, sodium: 250.0, satFat: 7.0, protein: 5.0, fat: 12, carb: 35, grade: "mid" },
+            { name: "초코송이 36g", category: "과자", kcal: 190, sugar: 15.0, sodium: 80.0, satFat: 6.0, protein: 2.0, fat: 10, carb: 23, grade: "mid" },
+            { name: "고래밥볶음양념맛 46g", category: "과자", kcal: 206, sugar: 5.0, sodium: 320.0, satFat: 3.5, protein: 4.0, fat: 6, carb: 34, grade: "mid" },
+            { name: "꿀꽈배기 90g", category: "과자", kcal: 450, sugar: 21.0, sodium: 230.0, satFat: 8.0, protein: 2.8, fat: 21, carb: 63, grade: "low" },
+            { name: "바나나킥 75g", category: "과자", kcal: 315, sugar: 37.0, sodium: 100.0, satFat: 1.7, protein: 3.0, fat: 4.6, carb: 66, grade: "mid" },
+            { name: "인디안밥 83g", category: "과자", kcal: 420, sugar: 3.3, sodium: 620.0, satFat: 7.0, protein: 5.0, fat: 20, carb: 55, grade: "low" },
+            { name: "조청유과 96g", category: "과자", kcal: 530, sugar: 24.0, sodium: 250.0, satFat: 11.0, protein: 2.4, fat: 31, carb: 60, grade: "low" },
+            { name: "참크래커 56g", category: "과자", kcal: 252, sugar: 1.0, sodium: 390.0, satFat: 4.4, protein: 5.0, fat: 8, carb: 40, grade: "mid" },
+            { name: "쿠크다스화이트토르테 72g", category: "과자", kcal: 395, sugar: 28.0, sodium: 150.0, satFat: 15.0, protein: 4.0, fat: 23, carb: 43, grade: "low" },
+            { name: "초코파이 40g", category: "과자", kcal: 175, sugar: 15.0, sodium: 105.0, satFat: 4.5, protein: 2.0, fat: 7, carb: 26, grade: "mid" },
+            { name: "몽쉘 딸기 32g", category: "과자", kcal: 170, sugar: 9.0, sodium: 65.0, satFat: 6.0, protein: 2.2, fat: 11, carb: 16, grade: "mid" },
+            { name: "허니버터칩 60g", category: "과자", kcal: 325, sugar: 3.0, sodium: 230.0, satFat: 7.0, protein: 3.0, fat: 19, carb: 35, grade: "mid" },
+            { name: "수미칩오리지널 85g", category: "과자", kcal: 439, sugar: 6.0, sodium: 368.0, satFat: 7.7, protein: 5.7, fat: 22.7, carb: 53.8, grade: "mid" },
+            { name: "도리토스나쵸치즈맛 84g", category: "과자", kcal: 406, sugar: 3.9, sodium: 504.0, satFat: 6.4, protein: 6.2, fat: 20.7, carb: 44.8, grade: "low" },
+            { name: "치토스매콤달콤한맛 64g", category: "과자", kcal: 340, sugar: 2.0, sodium: 530.0, satFat: 8.0, protein: 3.7, fat: 19, carb: 39, grade: "low" },
+            { name: "케이준눈을감자 56g", category: "과자", kcal: 291, sugar: 1.9, sodium: 410.0, satFat: 7.8, protein: 3.7, fat: 14.9, carb: 35.5, grade: "low" },
+            { name: "프링글스오리지날 53g", category: "과자", kcal: 277, sugar: 0.0, sodium: 249.0, satFat: 6.5, protein: 2.7, fat: 14.8, carb: 33.3, grade: "mid" },
+            { name: "카라멜콘땅콩 24g", category: "과자", kcal: 127, sugar: 7.0, sodium: 40.0, satFat: 2.0, protein: 1.0, fat: 7, carb: 15, grade: "high" },
+            { name: "죠리퐁 74g", category: "과자", kcal: 330, sugar: 23.0, sodium: 120.0, satFat: 4.4, protein: 3.0, fat: 10, carb: 57, grade: "low" },
+            { name: "마이쮸사과 44g", category: "과자", kcal: 182, sugar: 24.8, sodium: 10.0, satFat: 3.9, protein: 0.7, fat: 3.9, carb: 36, grade: "low" },
+            { name: "왕꿈틀이 67g", category: "과자", kcal: 212, sugar: 12.0, sodium: 20.0, satFat: 0.0, protein: 4.0, fat: 0, carb: 49, grade: "high" },
+            { name: "새콤달콤포도 29g", category: "과자", kcal: 127, sugar: 16.3, sodium: 0.0, satFat: 2.9, protein: 0.0, fat: 2.9, carb: 25.4, grade: "high" },
+            { name: "목캔디 허브민트 38g", category: "과자", kcal: 150, sugar: 28.0, sodium: 0.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 38, grade: "mid" },
+            { name: "자유시간아몬드 36g", category: "과자", kcal: 185, sugar: 17.0, sodium: 65.0, satFat: 3.5, protein: 3.0, fat: 9, carb: 23, grade: "mid" },
+            { name: "자유시간 36g", category: "과자", kcal: 172, sugar: 19.0, sodium: 55.0, satFat: 4.0, protein: 3.0, fat: 8, carb: 22, grade: "mid" },
+            { name: "프레첼솔티카라멜맛 80g", category: "과자", kcal: 333, sugar: 21.0, sodium: 340.0, satFat: 6.0, protein: 3.0, fat: 18, carb: 37, grade: "low" },
+            { name: "쌀과자 90g", category: "과자", kcal: 360, sugar: 27.0, sodium: 30.0, satFat: 0.0, protein: 6.0, fat: 0, carb: 78, grade: "mid" },
+            { name: "맛동산 프레첼맛 90g", category: "과자", kcal: 440, sugar: 17.0, sodium: 490.0, satFat: 4.8, protein: 7.0, fat: 21, carb: 56, grade: "low" },
+            // 음료
+            { name: "코카콜라 300ml", category: "음료", kcal: 129, sugar: 32.0, sodium: 9.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 32, grade: "mid" },
+            { name: "코카-콜라 제로제로 350ml", category: "음료", kcal: 0, sugar: 0.0, sodium: 21.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 0, grade: "high" },
+            { name: "펩시 245ml", category: "음료", kcal: 110, sugar: 27.0, sodium: 5.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 27, grade: "mid" },
+            { name: "칠성사이다 355ml", category: "음료", kcal: 153, sugar: 37.7, sodium: 7.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 38, grade: "mid" },
+            { name: "칠성사이다제로 250ml", category: "음료", kcal: 5, sugar: 0.1, sodium: 10.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 4.8, grade: "high" },
+            { name: "스프라이트 250ml", category: "음료", kcal: 120, sugar: 30.0, sodium: 25.0, satFat: 0.0, protein: 0.8, fat: 0, carb: 30, grade: "mid" },
+            { name: "환타오렌지향 355ml", category: "음료", kcal: 192, sugar: 48.0, sodium: 11.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 48, grade: "mid" },
+            { name: "밀키스 250ml", category: "음료", kcal: 130, sugar: 31.0, sodium: 129.0, satFat: 0.0, protein: 1.0, fat: 0, carb: 31, grade: "mid" },
+            { name: "포카리스웨트 이온워터 500ml", category: "음료", kcal: 55, sugar: 12.0, sodium: 270.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 13, grade: "high" },
+            { name: "게토레이오렌지향 600ml", category: "음료", kcal: 144, sugar: 36.0, sodium: 270.0, satFat: 0.0, protein: 0.0, fat: 0.1, carb: 36, grade: "mid" },
+            { name: "파워에이드퍼플스톰 600ml", category: "음료", kcal: 66, sugar: 16.0, sodium: 318.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 16, grade: "high" },
+            { name: "토레타! 500ml", category: "음료", kcal: 85, sugar: 20.0, sodium: 290.0, satFat: 0.0, protein: 0.8, fat: 0, carb: 20, grade: "mid" },
+            { name: "데미소다자몽 250ml", category: "음료", kcal: 105, sugar: 26.0, sodium: 0.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 26, grade: "mid" },
+            { name: "델몬트오렌지 400ml", category: "음료", kcal: 164, sugar: 37.0, sodium: 16.0, satFat: 0.0, protein: 2.0, fat: 0.7, carb: 37, grade: "mid" },
+            { name: "미닛메이드쿠우오렌지 300ml", category: "음료", kcal: 69, sugar: 16.0, sodium: 45.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 17, grade: "high" },
+            { name: "쌕쌕오렌지 238ml", category: "음료", kcal: 90, sugar: 15.0, sodium: 26.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 21, grade: "high" },
+            { name: "포도봉봉 340ml", category: "음료", kcal: 180, sugar: 44.0, sodium: 61.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 45, grade: "mid" },
+            { name: "아침햇살 180ml", category: "음료", kcal: 110, sugar: 13.0, sodium: 14.0, satFat: 2.3, protein: 0.0, fat: 2.3, carb: 22, grade: "high" },
+            { name: "비락식혜 238ml", category: "음료", kcal: 81, sugar: 12.0, sodium: 10.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 19, grade: "high" },
+            { name: "비타500골드 100ml", category: "음료", kcal: 50, sugar: 11.0, sodium: 20.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 12, grade: "high" },
+            { name: "레쓰비마일드 200ml", category: "음료", kcal: 62, sugar: 13.7, sodium: 98.0, satFat: 0.0, protein: 1.1, fat: 0, carb: 13.7, grade: "high" },
+            { name: "조지아맥스커피 240ml", category: "음료", kcal: 120, sugar: 20.0, sodium: 96.0, satFat: 1.3, protein: 2.0, fat: 1.9, carb: 24, grade: "mid" },
+            { name: "칸타타아메리카노 275ml", category: "음료", kcal: 50, sugar: 10.0, sodium: 129.0, satFat: 0.0, protein: 0.7, fat: 0, carb: 12, grade: "high" },
+            { name: "가벼운매력옥수수수염차 500ml", category: "음료", kcal: 0, sugar: 0.0, sodium: 15.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 0, grade: "high" },
+            { name: "트레비레몬 500ml", category: "음료", kcal: 0, sugar: 0.0, sodium: 15.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 0, grade: "high" },
+            { name: "씨그램플레인 350ml", category: "음료", kcal: 0, sugar: 0.0, sodium: 11.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 0, grade: "high" },
+            { name: "베지밀고칼슘두유 190ml", category: "음료", kcal: 125, sugar: 8.0, sodium: 160.0, satFat: 1.5, protein: 6.0, fat: 6.5, carb: 11, grade: "high" },
+            { name: "남양진콩두유 190ml", category: "음료", kcal: 129, sugar: 6.0, sodium: 190.0, satFat: 1.7, protein: 6.0, fat: 7, carb: 11, grade: "high" },
+            { name: "아몬드브리즈 오리지널 190ml", category: "음료", kcal: 46, sugar: 5.1, sodium: 116.0, satFat: 0.2, protein: 1.0, fat: 2.3, carb: 5.4, grade: "high" },
+            { name: "핫식스 250ml", category: "음료", kcal: 115, sugar: 29.0, sodium: 70.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 29, grade: "mid" },
+            { name: "몬스터 에너지 355ml", category: "음료", kcal: 181, sugar: 41.0, sodium: 273.0, satFat: 0.0, protein: 1.0, fat: 0, carb: 44, grade: "mid" },
+            { name: "쿨피스복숭아 350ml", category: "음료", kcal: 126, sugar: 30.0, sodium: 140.0, satFat: 0.4, protein: 0.0, fat: 0.5, carb: 30, grade: "mid" },
+            { name: "립톤아이스티복숭아 500ml", category: "음료", kcal: 150, sugar: 40.0, sodium: 25.0, satFat: 0.0, protein: 0.0, fat: 0, carb: 40, grade: "mid" },
+            // 빵
+            { name: "빅단팥빵 100g", category: "빵", kcal: 311, sugar: 29.0, sodium: 320.0, satFat: 3.4, protein: 7.0, fat: 7, carb: 55, grade: "low" },
+            { name: "정통크림빵 75g", category: "빵", kcal: 287, sugar: 15.0, sodium: 210.0, satFat: 6.0, protein: 6.0, fat: 11, carb: 41, grade: "mid" },
+            { name: "완듀소보로 100g", category: "빵", kcal: 338, sugar: 20.0, sodium: 340.0, satFat: 6.0, protein: 5.0, fat: 14, carb: 48, grade: "low" },
+            { name: "화끈소시지빵 120g", category: "빵", kcal: 389, sugar: 12.0, sodium: 810.0, satFat: 7.0, protein: 8.0, fat: 25, carb: 33, grade: "low" },
+            { name: "하이하이소시지피자빵 105g", category: "빵", kcal: 312, sugar: 13.0, sodium: 420.0, satFat: 4.5, protein: 6.0, fat: 16, carb: 36, grade: "low" },
+            { name: "초코구움도넛 40g", category: "빵", kcal: 165, sugar: 12.0, sodium: 110.0, satFat: 2.7, protein: 2.0, fat: 9, carb: 19, grade: "high" },
+            { name: "버터구움도넛 40g", category: "빵", kcal: 164, sugar: 13.0, sodium: 100.0, satFat: 3.2, protein: 2.0, fat: 8, carb: 21, grade: "mid" },
+            { name: "플레인머핀 75g", category: "빵", kcal: 310, sugar: 22.0, sodium: 200.0, satFat: 1.8, protein: 3.0, fat: 17, carb: 36, grade: "mid" },
+            { name: "초코머핀 75g", category: "빵", kcal: 285, sugar: 17.0, sodium: 250.0, satFat: 2.6, protein: 4.0, fat: 15, carb: 33, grade: "high" },
+            { name: "빵부장 소금빵 55g", category: "빵", kcal: 285, sugar: 12.0, sodium: 300.0, satFat: 6.0, protein: 3.0, fat: 15, carb: 35, grade: "mid" },
+            { name: "보름달 88g", category: "빵", kcal: 332, sugar: 28.0, sodium: 140.0, satFat: 5.0, protein: 4.0, fat: 16, carb: 43, grade: "low" },
+            { name: "마들렌 15g", category: "빵", kcal: 75, sugar: 4.0, sodium: 15.0, satFat: 2.7, protein: 1.0, fat: 4.8, carb: 7, grade: "high" },
+            { name: "핫마요 소시지빵 100g", category: "빵", kcal: 367, sugar: 5.0, sodium: 660.0, satFat: 6.8, protein: 9.5, fat: 25, carb: 26, grade: "low" },
+            // 간편식
+            { name: "신라면 120g", category: "간편식", kcal: 500, sugar: 4.0, sodium: 1790.0, satFat: 9.0, protein: 10.0, fat: 16, carb: 79, grade: "low" },
+            { name: "신라면컵 65g", category: "간편식", kcal: 300, sugar: 3.0, sodium: 1290.0, satFat: 5.0, protein: 5.0, fat: 10, carb: 47, grade: "low" },
+            { name: "진라면(순한맛) 120g", category: "간편식", kcal: 500, sugar: 4.0, sodium: 1780.0, satFat: 8.0, protein: 12.0, fat: 16, carb: 77, grade: "low" },
+            { name: "진라면Cup순한맛 65g", category: "간편식", kcal: 280, sugar: 3.0, sodium: 1170.0, satFat: 3.5, protein: 7.0, fat: 9, carb: 43, grade: "low" },
+            { name: "육개장 86g", category: "간편식", kcal: 380, sugar: 3.0, sodium: 1590.0, satFat: 7.0, protein: 7.0, fat: 14, carb: 56, grade: "low" },
+            { name: "불닭볶음면 140g", category: "간편식", kcal: 531, sugar: 7.0, sodium: 1280.0, satFat: 8.0, protein: 12.0, fat: 16, carb: 85, grade: "low" },
+            { name: "컵불닭볶음면 70g", category: "간편식", kcal: 280, sugar: 6.0, sodium: 630.0, satFat: 5.0, protein: 6.0, fat: 10, carb: 42, grade: "low" },
+            { name: "안성탕면 125g", category: "간편식", kcal: 525, sugar: 3.0, sodium: 1790.0, satFat: 9.0, protein: 3.0, fat: 17, carb: 82, grade: "low" },
+            { name: "컵누들 우동맛 38.1g", category: "간편식", kcal: 120, sugar: 3.0, sodium: 890.0, satFat: 0.0, protein: 2.0, fat: 0.5, carb: 27, grade: "mid" },
+            { name: "왕뚜껑컵 65g", category: "간편식", kcal: 285, sugar: 3.0, sodium: 1050.0, satFat: 4.3, protein: 5.0, fat: 9, carb: 46, grade: "low" },
+            { name: "튀김우동컵 62g", category: "간편식", kcal: 315, sugar: 4.0, sodium: 1200.0, satFat: 5.0, protein: 4.0, fat: 15, carb: 41, grade: "low" },
+            { name: "갈비삼각 101g", category: "간편식", kcal: 181, sugar: 2.4, sodium: 394.0, satFat: 0.8, protein: 6.0, fat: 3.3, carb: 31.9, grade: "high" },
+            { name: "콘치즈삼각 101g", category: "간편식", kcal: 199, sugar: 3.9, sodium: 765.0, satFat: 1.3, protein: 4.1, fat: 7, carb: 32.3, grade: "mid" },
+            { name: "게딱지삼각 101g", category: "간편식", kcal: 169, sugar: 0.7, sodium: 559.0, satFat: 0.8, protein: 3.9, fat: 3.6, carb: 30, grade: "mid" },
+            { name: "참치김밥 252g", category: "간편식", kcal: 486, sugar: 7.9, sodium: 1129.0, satFat: 3.7, protein: 19.4, fat: 19.4, carb: 58.2, grade: "low" },
+            { name: "근본김밥 220g", category: "간편식", kcal: 383, sugar: 3.5, sodium: 750.0, satFat: 1.8, protein: 10.4, fat: 9.3, carb: 64.2, grade: "mid" },
+            { name: "햄치즈샌드위치 189g", category: "간편식", kcal: 335, sugar: 5.0, sodium: 1030.0, satFat: 4.6, protein: 16.0, fat: 14, carb: 36, grade: "low" },
+            { name: "클럽9샌드위치 175g", category: "간편식", kcal: 401, sugar: 7.0, sodium: 1220.0, satFat: 4.5, protein: 23.0, fat: 20, carb: 32, grade: "low" },
+            { name: "오징어버거 209g", category: "간편식", kcal: 548, sugar: 17.0, sodium: 1252.0, satFat: 6.1, protein: 15.8, fat: 24.3, carb: 65.6, grade: "low" },
+            { name: "더블버거 277g", category: "간편식", kcal: 693, sugar: 19.5, sodium: 1357.0, satFat: 7.7, protein: 31.7, fat: 30.1, carb: 73.7, grade: "low" },
+            { name: "미트칠리핫도그 181g", category: "간편식", kcal: 395, sugar: 11.0, sodium: 910.0, satFat: 9.0, protein: 13.0, fat: 23, carb: 34, grade: "low" },
+            { name: "딥치즈핫도그 175g", category: "간편식", kcal: 425, sugar: 11.0, sodium: 940.0, satFat: 11.0, protein: 12.0, fat: 27, carb: 33, grade: "low" },
+            { name: "더블샌드위치 205g", category: "간편식", kcal: 406, sugar: 14.9, sodium: 691.0, satFat: 4.7, protein: 9.8, fat: 18, carb: 51, grade: "low" },
+            // 유제품
+            { name: "바나나맛우유 200ml", category: "유제품", kcal: 160, sugar: 20.0, sodium: 60.0, satFat: 3.5, protein: 4.0, fat: 5, carb: 25, grade: "low" },
+            { name: "연세 바나나맛우유 190ml", category: "유제품", kcal: 135, sugar: 18.0, sodium: 61.0, satFat: 3.0, protein: 4.5, fat: 4.5, carb: 19.5, grade: "mid" },
+            { name: "초코우유 190ml", category: "유제품", kcal: 141, sugar: 25.0, sodium: 110.0, satFat: 1.3, protein: 4.0, fat: 2.5, carb: 26, grade: "mid" },
+            { name: "딸기우유 200ml", category: "유제품", kcal: 177.5, sugar: 17.0, sodium: 90.0, satFat: 2.2, protein: 4.0, fat: 3.3, carb: 19, grade: "high" },
+            { name: "연세우유 190ml", category: "유제품", kcal: 124, sugar: 9.5, sodium: 95.0, satFat: 4.8, protein: 5.7, fat: 6.7, carb: 9.5, grade: "mid" },
+            { name: "요플레 플레인 85g", category: "유제품", kcal: 80, sugar: 4.8, sodium: 60.0, satFat: 1.7, protein: 3.0, fat: 2.8, carb: 10.6, grade: "high" },
+            { name: "불가리스 사과 150ml", category: "유제품", kcal: 135, sugar: 11.0, sodium: 86.0, satFat: 2.6, protein: 5.0, fat: 4, carb: 21, grade: "high" },
+            { name: "헬리코박터 프로젝트 윌(Will) 오리지날 150ml", category: "유제품", kcal: 140, sugar: 13.0, sodium: 90.0, satFat: 2.7, protein: 5.0, fat: 4.9, carb: 21, grade: "high" },
+            { name: "비요뜨크런치볼 143g", category: "유제품", kcal: 204, sugar: 19.0, sodium: 100.0, satFat: 5.0, protein: 7.0, fat: 8, carb: 26, grade: "mid" },
+            { name: "비요뜨후르트링 136g", category: "유제품", kcal: 160, sugar: 15.0, sodium: 105.0, satFat: 3.0, protein: 6.0, fat: 5, carb: 23, grade: "mid" },
+            { name: "액티비아 컵 사과 150g", category: "유제품", kcal: 125, sugar: 17.0, sodium: 60.0, satFat: 1.2, protein: 5.0, fat: 2.1, carb: 22, grade: "high" },
+            { name: "딸기요거트 80g", category: "유제품", kcal: 75, sugar: 11.0, sodium: 50.0, satFat: 1.2, protein: 2.2, fat: 1.7, carb: 12, grade: "high" },
+            // 과일·견과
+            { name: "하루견과 베리스윗 25g", category: "과일·견과", kcal: 133, sugar: 4.2, sodium: 2.0, satFat: 1.1, protein: 5.0, fat: 8.2, carb: 9.7, grade: "high" },
+            { name: "하루한줌 980 견과믹스 25g", category: "과일·견과", kcal: 148, sugar: 4.2, sodium: 1.0, satFat: 1.3, protein: 4.4, fat: 11, carb: 7.6, grade: "high" },
+            { name: "카라멜솔티드아몬드 20g", category: "과일·견과", kcal: 115, sugar: 3.0, sodium: 110.0, satFat: 1.2, protein: 4.0, fat: 8, carb: 7, grade: "high" },
+            { name: "체다치즈맛아몬드 20g", category: "과일·견과", kcal: 125, sugar: 1.0, sodium: 140.0, satFat: 0.8, protein: 5.0, fat: 10, carb: 4, grade: "high" },
+            { name: "허니버터아몬드 18g", category: "과일·견과", kcal: 90, sugar: 3.0, sodium: 35.0, satFat: 1.3, protein: 4.0, fat: 4.6, carb: 9, grade: "high" },
+            { name: "한줌견과 원데이 프리미엄 20g", category: "과일·견과", kcal: 105, sugar: 4.0, sodium: 0.0, satFat: 1.1, protein: 3.0, fat: 6, carb: 9, grade: "high" },
+            { name: "화이트 치즈 아몬드 20g", category: "과일·견과", kcal: 105, sugar: 6.0, sodium: 35.0, satFat: 4.9, protein: 3.0, fat: 5, carb: 11, grade: "mid" },
+            { name: "사과칩 15g", category: "과일·견과", kcal: 57, sugar: 10.0, sodium: 9.0, satFat: 0.0, protein: 0.2, fat: 0.1, carb: 13.7, grade: "high" },
+            { name: "동결건조딸기 18g", category: "과일·견과", kcal: 66, sugar: 13.6, sodium: 2.0, satFat: 0.0, protein: 0.4, fat: 0, carb: 16, grade: "high" },
+            { name: "군고구마 말랭이 50g", category: "과일·견과", kcal: 155, sugar: 6.0, sodium: 129.0, satFat: 0.0, protein: 1.0, fat: 0, carb: 38, grade: "high" },
+            { name: "감말랭이 50g", category: "과일·견과", kcal: 124, sugar: 3.7, sodium: 2.0, satFat: 0.0, protein: 2.3, fat: 0.2, carb: 30, grade: "high" },
+            { name: "츄앤리얼군밤 80g", category: "과일·견과", kcal: 140, sugar: 7.0, sodium: 0.0, satFat: 0.0, protein: 3.0, fat: 0.7, carb: 34, grade: "high" },
+            { name: "건망고 35g", category: "과일·견과", kcal: 112, sugar: 22.0, sodium: 44.0, satFat: 0.2, protein: 0.8, fat: 0.3, carb: 26.5, grade: "mid" },
+            { name: "더연바나나칩 25g", category: "과일·견과", kcal: 79, sugar: 13.5, sodium: 0.0, satFat: 0.0, protein: 1.0, fat: 0.1, carb: 19.6, grade: "high" }
+        ];
+
+        // 점수 계산 헬퍼 함수 (당류 20g↑, 나트륨 400mg↑, 포화지방 3g↑ 각각 1점)
+        function calcScore(item) {
+            let s = 0;
+            if (item.sugar >= 20) s += 1;
+            if (item.sodium >= 400) s += 1;
+            if (item.satFat >= 3) s += 1;
+            return s;
+        }
+
+        // 자동완성 datalist 초기화
+        window.addEventListener('DOMContentLoaded', () => {
+            const list = document.getElementById('snackList');
+            SNACK_DB.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.name;
+                list.appendChild(option);
+            });
+        });
+
+        // 13~17세 하루 적당 섭취량 및 필수 영양소 기준 (남녀 평균 기준)
+        const DAILY_RECOMMENDATIONS = {
+            13: { kcal: 2250, carbs: "310g", protein: "55g", fat: "62g", sugar: "50g 이하", satFat: "15g 이하", sodium: "2,000mg 이하" },
+            14: { kcal: 2300, carbs: "316g", protein: "60g", fat: "64g", sugar: "50g 이하", satFat: "15g 이하", sodium: "2,000mg 이하" },
+            15: { kcal: 2350, carbs: "323g", protein: "60g", fat: "65g", sugar: "50g 이하", satFat: "15g 이하", sodium: "2,000mg 이하" },
+            16: { kcal: 2350, carbs: "323g", protein: "60g", fat: "65g", sugar: "50g 이하", satFat: "15g 이하", sodium: "2,000mg 이하" },
+            17: { kcal: 2350, carbs: "323g", protein: "60g", fat: "65g", sugar: "50g 이하", satFat: "15g 이하", sodium: "2,000mg 이하" }
+        };
+
+        // 나이 선택 시 하루 권장 섭취량 카드 업데이트
+        function updateDailyRecommendation() {
+            const age = document.getElementById('ageSelect').value;
+            const card = document.getElementById('dailyRecCard');
+
+            if (!age || !DAILY_RECOMMENDATIONS[age]) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            const rec = DAILY_RECOMMENDATIONS[age];
+            const manAgeMin = Number(age) - 2;
+            const manAgeMax = Number(age) - 1;
+            document.getElementById('recAgeLabel').textContent = `${age}세 (만 ${manAgeMin}~${manAgeMax}세)`;
+            document.getElementById('recKcal').textContent = `${rec.kcal.toLocaleString()} kcal`;
+            document.getElementById('recCarbs').textContent = rec.carbs;
+            document.getElementById('recProtein').textContent = rec.protein;
+            document.getElementById('recFat').textContent = rec.fat;
+            document.getElementById('recSugar').textContent = rec.sugar;
+            document.getElementById('recSatFat').textContent = rec.satFat;
+            document.getElementById('recSodium').textContent = rec.sodium;
+
+            card.classList.remove('hidden');
+            card.classList.remove('animate-pop');
+            void card.offsetWidth;
+            card.classList.add('animate-pop');
+        }
+
+        // 메시지 박스 표시 함수 (alert() 대체)
+        function showMessage(text) {
+            const box = document.getElementById('messageBox');
+            box.textContent = text;
+            box.classList.remove('hidden');
+        }
+
+        // 인기 검색어 빠른 입력 및 분석 실행
+        function quickSearch(name) {
+            document.getElementById('snackInput').value = name;
+            analyzeSnack();
+        }
+
+        // 분석 버튼 클릭 시 실행되는 메인 함수 (입력값을 어디에도 저장하지 않음)
+        function analyzeSnack() {
+            const inputEl = document.getElementById('snackInput');
+            const snackName = inputEl.value.trim();
+
+            if (!snackName) {
+                document.getElementById('resultContainer').classList.add('hidden');
+                showMessage("간식 이름을 먼저 입력해 주세요! 🍪");
+                inputEl.focus();
+                return;
+            }
+
+            const resultContainer = document.getElementById('resultContainer');
+            const messageBox = document.getElementById('messageBox');
+
+            messageBox.classList.add('hidden');
+            resultContainer.classList.add('hidden');
+
+            // 1. 내장 표 데이터(SNACK_DB)에서 이름이 같은 줄 찾기 (공백 제거 후 정확 일치 우선, 없으면 부분 일치)
+            const normalized = snackName.replace(/\s+/g, '').toLowerCase();
+            const found = SNACK_DB.find(item => item.name.replace(/\s+/g, '').toLowerCase() === normalized)
+                       || SNACK_DB.find(item => item.name.replace(/\s+/g, '').toLowerCase().includes(normalized));
+
+            if (found) {
+                // 2. 규칙으로 점수 및 등급 계산 (당류 20g↑, 나트륨 400mg↑, 포화지방 3g↑ 각각 1점)
+                let score = 0;
+                const reasons = [];
+
+                if (found.sugar >= 20) {
+                    score += 1;
+                    reasons.push(`당류(${found.sugar}g ≥ 20g)`);
+                }
+                if (found.sodium >= 400) {
+                    score += 1;
+                    reasons.push(`나트륨(${found.sodium}mg ≥ 400mg)`);
+                }
+                if (found.satFat >= 3) {
+                    score += 1;
+                    reasons.push(`포화지방(${found.satFat}g ≥ 3g)`);
+                }
+
+                // 0점=균형을 맞추면 좋아요(기존 낮음 대체), 1점=보통, 2점↑=높음
+                let verdict = "균형을 맞추면 좋아요";
+                let reasonText = "당류·나트륨·포화지방 모두 기준치보다 낮아요! (0점)";
+                let tipText = "균형 잡힌 간식 선택이에요. 물이나 우유와 함께 즐기면 더욱 좋아요!";
+                let recommendations = [];
+                let recommendTitle = "";
+
+                if (score === 0) {
+                    verdict = "균형을 맞추면 좋아요";
+                    recommendTitle = "🌟 아주 멋진 선택이에요!";
+                    recommendations = [
+                        { label: "오늘의 간식 선택 칭찬! 당류·나트륨·포화지방이 모두 부담 없는 수준이라 안심하고 즐길 수 있어요 👏", isPraise: true }
+                    ];
+                } else if (score === 1) {
+                    verdict = "보통";
+                    reasonText = `${reasons.join(", ")} 항목이 기준보다 조금 높아서 1점이에요.`;
+                    tipText = "적당한 양을 천천히 나눠 즐기거나, 당류가 더 낮은 같은 종류의 간식도 참고해 보세요!";
+                    recommendTitle = `🔄 같은 종류(${found.category}) 중 당류가 더 낮은 추천 간식 (1개)`;
+
+                    const lowerSugarSameCat = SNACK_DB
+                        .filter(item => item.category === found.category && item.name !== found.name && item.sugar < found.sugar)
+                        .sort((a, b) => a.sugar - b.sugar);
+
+                    if (lowerSugarSameCat.length > 0) {
+                        const best = lowerSugarSameCat[0];
+                        recommendations = [
+                            { name: best.name, detail: `당류 ${best.sugar}g (나트륨 ${best.sodium}mg · 포화지방 ${best.satFat}g)` }
+                        ];
+                    } else {
+                        recommendations = [
+                            { label: "같은 종류에서 당류가 더 낮은 간식이 현재 목록에 없어요. 현재 간식도 가끔 즐기기엔 충분해요!", isPraise: true }
+                        ];
+                    }
+                } else {
+                    verdict = "높음";
+                    reasonText = `${reasons.join(", ")} 항목이 기준보다 높아서 총 ${score}점이에요.`;
+                    tipText = "다른 날에는 아래의 대체 간식들과 번갈아 즐겨보면 영양 균형에 도움이 돼요!";
+                    recommendTitle = `✨ 함께 참고하면 좋은 대체 간식 (2개)`;
+
+                    let betterSameCat = SNACK_DB
+                        .filter(item => item.category === found.category && item.name !== found.name && calcScore(item) < score)
+                        .sort((a, b) => calcScore(a) - calcScore(b) || a.sugar - b.sugar);
+
+                    if (betterSameCat.length < 2) {
+                        const fallback = SNACK_DB
+                            .filter(item => item.name !== found.name && !betterSameCat.some(b => b.name === item.name) && calcScore(item) === 0)
+                            .sort((a, b) => a.sugar - b.sugar);
+                        betterSameCat = betterSameCat.concat(fallback);
+                    }
+
+                    recommendations = betterSameCat.slice(0, 2).map(item => ({
+                        name: `${item.name} (${item.category})`,
+                        detail: `위험 점수 ${calcScore(item)}점 · 당류 ${item.sugar}g · 나트륨 ${item.sodium}mg`
+                    }));
+                }
+
+                const hasCarb = found.carb !== undefined && found.carb !== null;
+                const hasFat = found.fat !== undefined && found.fat !== null;
+                const estCarbs = hasCarb ? found.carb : Math.round(found.sugar * 1.6);
+                const estFat = hasFat ? found.fat : Math.round(found.satFat * 2.2);
+                const estCalories = (found.kcal !== undefined && found.kcal !== null)
+                    ? found.kcal
+                    : Math.round((estCarbs * 4) + (found.protein * 4) + (estFat * 9));
+
+                renderResult({
+                    snackName: `${found.name} (${found.category})`,
+                    calories: (found.kcal !== undefined && found.kcal !== null) ? `${found.kcal}` : `약 ${estCalories}`,
+                    sugar: `${found.sugar} g`,
+                    carbs: hasCarb ? `${found.carb} g` : `약 ${estCarbs} g`,
+                    protein: `${found.protein} g`,
+                    fat: hasFat ? `${found.fat} g` : `약 ${estFat} g`,
+                    saturatedFat: `${found.satFat} g`,
+                    sodium: `${found.sodium} mg`,
+                    verdict: verdict,
+                    score: score,
+                    reason: reasonText,
+                    tip: tipText,
+                    recommendTitle: recommendTitle,
+                    recommendations: recommendations
+                });
+                return;
+            }
+
+            // 목록에 없으면 판단 불가이므로 추천하지 않음
+            renderResult({
+                snackName: snackName,
+                calories: "-",
+                sugar: "-",
+                carbs: "-",
+                protein: "-",
+                fat: "-",
+                saturatedFat: "-",
+                sodium: "-",
+                verdict: "데이터에 없는 간식",
+                score: null,
+                reason: "목록에서 찾을 수 없는 간식이에요. 자동완성 목록에서 정확한 이름을 선택해 보세요!",
+                tip: "예: '새우깡 90g', '포카리스웨트 이온워터 500ml', '바나나맛우유 200ml'",
+                recommendTitle: "",
+                recommendations: []
+            });
+        }
+
+        // 분석 결과를 화면에 렌더링하는 함수
+        function renderResult(data) {
+            document.getElementById('resultSnackName').textContent = data.snackName;
+            document.getElementById('resultCalories').textContent = data.calories;
+            document.getElementById('valSugar').textContent = data.sugar;
+            document.getElementById('valCarbs').textContent = data.carbs;
+            document.getElementById('valProtein').textContent = data.protein;
+            document.getElementById('valFat').textContent = data.fat;
+            document.getElementById('valSaturatedFat').textContent = data.saturatedFat;
+            document.getElementById('valSodium').textContent = data.sodium || "-";
+            document.getElementById('verdictReason').textContent = data.reason;
+
+            const card = document.getElementById('verdictCard');
+            const badge = document.getElementById('verdictBadge');
+            const scoreBadge = document.getElementById('verdictScoreBadge');
+            const emoji = document.getElementById('verdictEmoji');
+            const recSection = document.getElementById('recommendSection');
+            const recTitle = document.getElementById('recommendTitle');
+            const recList = document.getElementById('recommendList');
+            const speechBubble = document.getElementById('charSpeechBubble');
+            const speechText = document.getElementById('charSpeechText');
+
+            // 기존 색상 클래스 초기화
+            card.className = "p-6 rounded-xl text-center border-4 shadow-sm transition-all";
+            badge.className = "font-jua text-3xl sm:text-4xl mb-2 tracking-wider break-keep leading-tight";
+            scoreBadge.className = "inline-block px-5 py-1.5 mb-3 rounded-full bg-white/95 border-2 font-jua text-2xl sm:text-3xl shadow-sm";
+            recSection.className = "mt-4 p-4 rounded-lg bg-white/90 border-2 border-dashed text-left space-y-2";
+            recTitle.className = "font-jua text-lg";
+            recList.innerHTML = "";
+
+            if (data.score !== null && data.score !== undefined) {
+                scoreBadge.textContent = `위험 점수: ${data.score}점`;
+                scoreBadge.classList.remove("hidden");
+            } else {
+                scoreBadge.classList.add("hidden");
+            }
+
+            if (data.verdict === "균형을 맞추면 좋아요") {
+                card.classList.add("bg-green-100", "border-green-300");
+                badge.classList.add("text-green-700");
+                scoreBadge.classList.add("border-green-400", "text-green-700");
+                recSection.classList.add("border-green-300");
+                recTitle.classList.add("text-green-700");
+                badge.textContent = "균형을 맞추면 좋아요";
+                emoji.textContent = "🥰";
+                speechText.textContent = `💡 꿀조합 팁: ${data.tip}`;
+                speechBubble.className = "relative bg-green-50 border-2 border-green-400 text-green-800 font-jua text-xs sm:text-sm px-3.5 py-2 rounded-2xl shadow-md max-w-[190px] sm:max-w-[220px] text-center break-keep leading-snug animate-pop";
+            } else if (data.verdict === "높음") {
+                card.classList.add("bg-rose-100", "border-rose-300");
+                badge.classList.add("text-rose-700");
+                scoreBadge.classList.add("border-rose-400", "text-rose-700");
+                recSection.classList.add("border-rose-300");
+                recTitle.classList.add("text-rose-700");
+                badge.textContent = "건강 위험 : 높음";
+                emoji.textContent = "💡";
+                speechText.textContent = `💡 꿀조합 팁: ${data.tip}`;
+                speechBubble.className = "relative bg-rose-50 border-2 border-rose-400 text-rose-800 font-jua text-xs sm:text-sm px-3.5 py-2 rounded-2xl shadow-md max-w-[190px] sm:max-w-[220px] text-center break-keep leading-snug animate-pop";
+            } else if (data.verdict === "데이터에 없는 간식") {
+                card.classList.add("bg-gray-100", "border-gray-300");
+                badge.classList.add("text-gray-700");
+                badge.classList.replace("text-3xl", "text-2xl");
+                badge.classList.replace("sm:text-4xl", "sm:text-3xl");
+                badge.textContent = "데이터에 없는 간식";
+                emoji.textContent = "❓";
+                speechText.textContent = `💡 꿀조합 팁: ${data.tip}`;
+                speechBubble.className = "relative bg-gray-50 border-2 border-gray-300 text-gray-700 font-jua text-xs sm:text-sm px-3.5 py-2 rounded-2xl shadow-md max-w-[190px] sm:max-w-[220px] text-center break-keep leading-snug animate-pop";
+            } else {
+                card.classList.add("bg-yellow-100", "border-yellow-300");
+                badge.classList.add("text-amber-700");
+                scoreBadge.classList.add("border-amber-400", "text-amber-700");
+                recSection.classList.add("border-yellow-400");
+                recTitle.classList.add("text-amber-700");
+                badge.textContent = "건강 위험 : 보통";
+                emoji.textContent = "😊";
+                speechText.textContent = `💡 꿀조합 팁: ${data.tip}`;
+                speechBubble.className = "relative bg-amber-50 border-2 border-amber-400 text-amber-800 font-jua text-xs sm:text-sm px-3.5 py-2 rounded-2xl shadow-md max-w-[190px] sm:max-w-[220px] text-center break-keep leading-snug animate-pop";
+            }
+
+            // 판단을 못 한 경우 추천 영역 숨김
+            if (data.verdict === "데이터에 없는 간식" || !data.recommendations || data.recommendations.length === 0) {
+                recSection.classList.add("hidden");
+            } else {
+                recTitle.textContent = data.recommendTitle;
+                data.recommendations.forEach(item => {
+                    const div = document.createElement('div');
+                    if (item.isPraise) {
+                        div.className = "p-2.5 rounded-lg bg-green-50/80 text-green-800 break-keep leading-snug";
+                        div.textContent = item.label;
+                    } else {
+                        div.className = "p-2.5 rounded-lg bg-sky-50/80 border border-sky-100 flex flex-col gap-0.5";
+                        div.innerHTML = `<span class="text-slate-800 font-jua text-base sm:text-lg">${item.name}</span><span class="text-xs sm:text-sm text-slate-600">${item.detail}</span>`;
+                    }
+                    recList.appendChild(div);
+                });
+                recSection.classList.remove("hidden");
+            }
+
+            // 결과 창 표시 (애니메이션 재실행)
+            const resultContainer = document.getElementById('resultContainer');
+            resultContainer.classList.remove('hidden');
+            resultContainer.classList.remove('animate-pop');
+            void resultContainer.offsetWidth;
+            resultContainer.classList.add('animate-pop');
+        }
+    </script>
+</body>
+</html>

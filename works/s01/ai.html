@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚡ AI 매점 꿀조합 팩토리 - 호그와트 허니듀크 에디션</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --burgundy: #6b151e;
+      --burgundy-dark: #480c13;
+      --gold: #c99738;
+      --gold-light: #f3d27a;
+      --parchment: #f6eedb;
+      --parchment-light: #fbf6ea;
+      --wood: #2b1d12;
+      --wood-soft: #4e3422;
+      --ink: #24160e;
+      --slytherin: #1a472a;
+      --ravenclaw: #0e1a40;
+      --hufflepuff: #ecb939;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      color: var(--ink);
+      background-color: #1c120c;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-serif-magic { font-family: 'Gowun Batang', serif; }
+    .font-mono-receipt { font-family: 'Space Mono', 'Noto Sans KR', monospace; }
+
+    /* 양피지 카드 스타일 */
+    .parchment-card {
+      background: linear-gradient(160deg, var(--parchment-light) 0%, var(--parchment) 100%);
+      border: 2.5px solid var(--gold);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(107, 21, 30, 0.15);
+    }
+
+    .magic-btn {
+      border: 2px solid var(--gold);
+      box-shadow: 0 4px 0 rgba(36, 22, 14, 0.75);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .magic-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 rgba(36, 22, 14, 0.8);
+    }
+    .magic-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(36, 22, 14, 0.8);
+    }
+
+    /* 말풍선 꼬리 */
+    .wizard-bubble {
+      position: relative;
+      background: #fffaf0;
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    }
+    .wizard-bubble::before {
+      content: '';
+      position: absolute;
+      left: -10px;
+      top: 22px;
+      border-width: 7px 10px 7px 0;
+      border-style: solid;
+      border-color: transparent var(--gold) transparent transparent;
+    }
+    .wizard-bubble::after {
+      content: '';
+      position: absolute;
+      left: -7px;
+      top: 23px;
+      border-width: 6px 8px 6px 0;
+      border-style: solid;
+      border-color: transparent #fffaf0 transparent transparent;
+    }
+
+    /* 핸드폰 모드 / 노트북 모드 레이아웃 */
+    .phone-frame {
+      max-width: 420px;
+      margin: 0 auto;
+      background: rgba(34, 21, 14, 0.88);
+      border: 4px solid var(--gold);
+      border-radius: 36px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.65);
+      padding: 14px;
+      backdrop-filter: blur(8px);
+    }
+    .phone-notch {
+      width: 96px;
+      height: 8px;
+      background: var(--gold);
+      border-radius: 999px;
+      margin: 0 auto 12px auto;
+      opacity: 0.85;
+    }
+    .laptop-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+    @media (min-width: 920px) {
+      .laptop-grid {
+        grid-template-columns: 410px 1fr;
+        align-items: start;
+      }
+    }
+
+    /* 양피지 영수증 톱니 테두리 */
+    .receipt-wrapper {
+      position: relative;
+      background: #fbf4e2;
+      border-left: 2.5px solid #8c6239;
+      border-right: 2.5px solid #8c6239;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.45));
+    }
+    .receipt-zigzag-top, .receipt-zigzag-bottom {
+      height: 14px;
+      width: 100%;
+      background-repeat: repeat-x;
+      background-size: 20px 14px;
+    }
+    .receipt-zigzag-top {
+      background-image:
+        linear-gradient(135deg, transparent 50%, #8c6239 50%),
+        linear-gradient(225deg, transparent 50%, #8c6239 50%),
+        linear-gradient(135deg, transparent 56%, #fbf4e2 56%),
+        linear-gradient(225deg, transparent 56%, #fbf4e2 56%);
+    }
+    .receipt-zigzag-bottom {
+      background-image:
+        linear-gradient(45deg, transparent 50%, #8c6239 50%),
+        linear-gradient(315deg, transparent 50%, #8c6239 50%),
+        linear-gradient(45deg, transparent 56%, #fbf4e2 56%),
+        linear-gradient(315deg, transparent 56%, #fbf4e2 56%);
+    }
+
+    .barcode {
+      height: 42px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        90deg,
+        #2b1d12 0px, #2b1d12 2px,
+        transparent 2px, transparent 5px,
+        #2b1d12 5px, #2b1d12 8px,
+        transparent 8px, transparent 10px,
+        #2b1d12 10px, #2b1d12 11px,
+        transparent 11px, transparent 15px,
+        #2b1d12 15px, #2b1d12 19px,
+        transparent 19px, transparent 22px
+      );
+    }
+
+    /* 호그와트 마법 배경 레이어 */
+    #magicBgLayer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      overflow: hidden;
+      transition: opacity 0.3s ease, filter 0.3s ease, background 0.4s ease;
+    }
+    .magic-custom-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+    .fireplace-glow {
+      position: absolute;
+      bottom: -18%;
+      left: -8%;
+      width: 55vw;
+      height: 75vh;
+      border-radius: 50%;
+      filter: blur(45px);
+      animation: fireFlicker 3.6s ease-in-out infinite alternate;
+    }
+    @keyframes fireFlicker {
+      0% { transform: scale(1) translate(0, 0); opacity: 0.72; }
+      50% { transform: scale(1.06) translate(1%, -2%); opacity: 0.92; }
+      100% { transform: scale(0.97) translate(-1%, 1%); opacity: 0.76; }
+    }
+    @keyframes floatDust {
+      0%, 100% { transform: translateY(0px) opacity(0.5); }
+      50% { transform: translateY(-14px) opacity(1); }
+    }
+    .magic-dust {
+      position: absolute;
+      border-radius: 50%;
+      background: #ffe8a3;
+      box-shadow: 0 0 8px #f3d27a, 0 0 16px #ff9e44;
+      animation: floatDust 5.5s ease-in-out infinite;
+    }
+
+    /* 지팡이 클릭 스파클 */
+    .wand-sparkle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      font-size: 16px;
+      animation: sparklePop 0.65s ease-out forwards;
+    }
+    @keyframes sparklePop {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+      100% { transform: translate(-50%, -120%) scale(1.3) rotate(35deg); opacity: 0; }
+    }
+
+    @keyframes printReceipt {
+      0% { opacity: 0; transform: translateY(-12px) scaleY(0.95); }
+      100% { opacity: 1; transform: translateY(0) scaleY(1); }
+    }
+    .animate-print {
+      transform-origin: top center;
+      animation: printReceipt 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes spinStar {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.25); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .spin-once { animation: spinStar 0.55s ease-in-out; }
+
+    /* 스크롤바 */
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.12); border-radius: 999px; }
+  </style>
+</head>
+<body class="pb-16">
+
+  <!-- ==================== 호그와트 마법 배경 레이어 ==================== -->
+  <div id="magicBgLayer" aria-hidden="true"></div>
+  <!-- 따뜻한 어두운 비네트 오버레이 (가독성 보호) -->
+  <div class="fixed inset-0 -z-10 pointer-events-none bg-gradient-to-b from-black/45 via-black/25 to-black/55"></div>
+
+  <!-- ==================== 상단 고정 네비게이션 바 ==================== -->
+  <header class="sticky top-0 z-40 bg-[#3a0f14]/95 backdrop-blur-md border-b-2 border-[#c99738] px-3 sm:px-5 py-2.5 shadow-lg">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- 로고 -->
+      <button id="logoBtn" type="button" class="flex items-center gap-2 cursor-pointer group text-left">
+        <span class="bg-[#c99738] text-[#2b1d12] px-2.5 py-1 rounded-xl text-lg shadow group-hover:-rotate-6 transition">⚡</span>
+        <div>
+          <p class="font-serif-magic font-bold text-base sm:text-xl text-[#f3d27a] leading-tight">AI 매점 꿀조합 팩토리</p>
+          <p class="text-[10px] sm:text-xs text-[#e8d5b7] font-medium">호그와트 허니듀크 에디션</p>
+        </div>
+      </button>
+
+      <!-- 우측 컨트롤 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center bg-[#24160e] border border-[#c99738] rounded-xl p-0.5">
+          <button id="modePhoneBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
+            📱 핸드폰 모드
+          </button>
+          <button id="modeLaptopBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
+            💻 노트북 모드
+          </button>
+        </div>
+
+        <button id="openBgModalBtn" type="button" class="magic-btn bg-[#5c2c16] text-[#f3d27a] px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold">
+          🪄 배경 · 마법사 설정
+        </button>
+
+        <div id="authHeaderArea" class="flex items-center gap-1.5"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 메인 콘텐츠 ==================== -->
+  <main class="px-3 sm:px-5 pt-5">
+
+    <!-- 1. 홈 화면 (랜딩 페이지) -->
+    <section id="homeView" class="max-w-4xl mx-auto">
+      <div class="parchment-card rounded-[28px] p-5 sm:p-9">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <span class="bg-[#6b151e] text-[#f3d27a] border border-[#c99738] px-3 py-1 rounded-full font-serif-magic font-bold text-xs sm:text-sm">
+            🔥 그리핀도르 휴게실 추천
+          </span>
+          <span class="bg-[#2b1d12] text-[#f3d27a] border border-[#c99738] px-3 py-1 rounded-full font-serif-magic font-bold text-xs sm:text-sm">
+            ✨ 마법의 간식 분석소
+          </span>
+        </div>
+
+        <div class="text-center my-4 sm:my-6">
+          <h1 class="font-serif-magic font-bold text-3xl sm:text-5xl leading-snug text-[#2b1d12]">
+            오늘 호그와트 매점,<br>
+            <span class="inline-block bg-[#6b151e] text-[#f3d27a] border-2 border-[#c99738] px-4 py-1 rounded-2xl shadow-md mt-2">
+              어떤 마법의 조합을 만들어 볼까?
+            </span>
+          </h1>
+          <p class="mt-4 text-sm sm:text-base font-bold text-[#4e3422]">
+            간식 이름을 넣으면 <span class="bg-[#ecd8a6] px-1.5 rounded">양피지 주문서</span>와 <span class="bg-[#ecd8a6] px-1.5 rounded">마법사의 추천 한마디</span>가 뿅!
+          </p>
+        </div>
+
+        <!-- 홈 화면 마법사 인사 말풍선 -->
+        <div class="max-w-xl mx-auto my-5 flex items-start gap-3 sm:gap-4 bg-[#efe4cb] border-2 border-[#c99738] rounded-3xl p-3.5 shadow-inner">
+          <div class="home-wizard-avatar shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-[#c99738] bg-[#2b1d12] overflow-hidden shadow-md flex items-center justify-center"></div>
+          <div class="wizard-bubble flex-1 p-3">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="wizard-name-display font-serif-magic font-bold text-sm bg-[#6b151e] text-[#f3d27a] px-2.5 py-0.5 rounded-full">해리</span>
+              <button type="button" class="open-wizard-quick text-[11px] font-bold underline cursor-pointer text-[#6b151e]">마법사 바꾸기 🪄</button>
+            </div>
+            <p id="homeWizardGreeting" class="text-xs sm:text-sm font-bold leading-relaxed text-[#2b1d12]"></p>
+          </div>
+        </div>
+
+        <!-- 인기 마법 꿀조합 미리보기 카드 3개 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6">
+          <button type="button" data-home-snack="피자빵" class="home-sticker magic-btn bg-[#f9efe0] rounded-2xl p-4 text-left hover:bg-[#fff7e6]">
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="bg-[#6b151e] text-[#f3d27a] px-2 py-0.5 rounded-full text-[11px] font-bold">기숙사 인기 #1</span>
+              <span class="text-2xl">🍕</span>
+            </div>
+            <p class="font-serif-magic font-bold text-xl text-[#2b1d12]">피자빵</p>
+            <p class="text-xs font-bold mt-1 text-[#5c3d28]">+ 흰우유 & 방울토마토</p>
+          </button>
+
+          <button type="button" data-home-snack="삼각김밥" class="home-sticker magic-btn bg-[#f9efe0] rounded-2xl p-4 text-left hover:bg-[#fff7e6]">
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="bg-[#1a472a] text-[#f3d27a] px-2 py-0.5 rounded-full text-[11px] font-bold">든든한 마법 #2</span>
+              <span class="text-2xl">🍙</span>
+            </div>
+            <p class="font-serif-magic font-bold text-xl text-[#2b1d12]">삼각김밥</p>
+            <p class="text-xs font-bold mt-1 text-[#5c3d28]">+ 훈제 닭가슴살 & 보리차</p>
+          </button>
+
+          <button type="button" data-home-snack="사과" class="home-sticker magic-btn bg-[#f9efe0] rounded-2xl p-4 text-left hover:bg-[#fff7e6]">
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="bg-[#0e1a40] text-[#f3d27a] px-2 py-0.5 rounded-full text-[11px] font-bold">건강 지혜 #3</span>
+              <span class="text-2xl">🍎</span>
+            </div>
+            <p class="font-serif-magic font-bold text-xl text-[#2b1d12]">사과</p>
+            <p class="text-xs font-bold mt-1 text-[#5c3d28]">+ 스트링 치즈 or 견과류</p>
+          </button>
+        </div>
+
+        <div class="text-center my-5">
+          <button id="startAppBtn" type="button" class="magic-btn bg-[#6b151e] hover:bg-[#821b26] text-[#f3d27a] font-serif-magic font-bold text-xl sm:text-2xl px-8 sm:px-12 py-4 rounded-2xl inline-flex items-center gap-2">
+            <span>마법 간식 분석 시작하기</span>
+            <span>🪄</span>
+          </button>
+          <p class="text-xs font-bold text-[#5c3d28] mt-2.5">로그인 없이도 양피지 주문서 분석 · 마법사 추천 · 꿀조합 월드컵을 이용할 수 있어요!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 메인 분석 앱 화면 -->
+    <section id="appView" class="hidden">
+      <div id="layoutWrapper" class="laptop-grid">
+        <div id="phoneNotch" class="phone-notch hidden"></div>
+
+        <!-- 왼쪽 컬럼: 마법사의 한마디 / 입력 / 컨디션 / 인기 간식 / 나만의 꿀조합 -->
+        <div class="flex flex-col gap-4">
+
+          <!-- 마법사의 매점 한마디 -->
+          <div class="parchment-card rounded-3xl p-4">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="font-serif-magic font-bold text-base sm:text-lg text-[#6b151e] flex items-center gap-1.5">
+                <span>🦉</span><span>마법사의 매점 한마디</span>
+              </span>
+              <button type="button" class="open-wizard-quick magic-btn bg-[#2b1d12] text-[#f3d27a] px-2.5 py-0.5 rounded-full text-[11px] font-bold">
+                설정 ⚙️
+              </button>
+            </div>
+            <div class="flex items-start gap-3">
+              <div id="appWizardAvatar" class="shrink-0 w-16 h-16 rounded-2xl border-2 border-[#c99738] bg-[#2b1d12] overflow-hidden shadow flex items-center justify-center"></div>
+              <div class="wizard-bubble flex-1 p-3">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="wizard-name-display font-serif-magic font-bold text-xs bg-[#6b151e] text-[#f3d27a] px-2 py-0.5 rounded-full">해리</span>
+                  <span id="appWizardToneBadge" class="text-[10px] font-bold text-[#6e5239]">다정한 반장톤</span>
+                </div>
+                <p id="appWizardMessage" class="text-xs sm:text-sm font-bold leading-snug text-[#2b1d12]"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 간식 스캐너 -->
+          <div class="parchment-card rounded-3xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-serif-magic font-bold text-lg text-[#2b1d12]">🔍 마법 간식 스캐너</span>
+              <span class="bg-[#6b151e] text-[#f3d27a] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#c99738]">HONEYDUKES</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input
+                id="snackInput"
+                type="text"
+                placeholder="간식 이름 입력 (예: 피자빵, 떡볶이)"
+                class="flex-1 min-w-0 bg-white border-2 border-[#c99738] rounded-xl px-3.5 py-2.5 text-sm sm:text-base font-bold placeholder-[#9a846c] outline-none focus:border-[#6b151e] transition"
+              >
+              <button id="starRouletteBtn" type="button" title="노란 별 랜덤 간식 뽑기!" class="magic-btn bg-[#ecb939] rounded-xl p-2 shrink-0">
+                <span id="starIcon" class="block text-2xl leading-none">⭐</span>
+              </button>
+            </div>
+
+            <button id="analyzeBtn" type="button" class="magic-btn w-full mt-2.5 bg-[#6b151e] text-[#f3d27a] font-serif-magic font-bold text-lg py-2.5 rounded-xl">
+              분석 · 양피지 영수증 출력 🧾
+            </button>
+          </div>
+
+          <!-- 오늘의 컨디션/기분별 추천 칩 (5가지 상황) -->
+          <div class="parchment-card rounded-3xl p-4">
+            <p class="font-serif-magic font-bold text-base text-[#2b1d12] mb-2">✨ 지금 호그와트 일과는?</p>
+            <div id="moodChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 인기 매점 간식 빠른 선택 -->
+          <div class="parchment-card rounded-3xl p-4">
+            <p class="font-serif-magic font-bold text-base text-[#2b1d12] mb-2">🔥 인기 매점 간식 (톡 눌러봐!)</p>
+            <div id="popularChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 회원 전용: 나만의 꿀조합 등록 -->
+          <div class="parchment-card rounded-3xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <p class="font-serif-magic font-bold text-base text-[#2b1d12]">🧪 나만의 마법 꿀조합 등록</p>
+              <span id="customLockBadge" class="text-[11px] font-bold bg-[#2b1d12] text-[#f3d27a] px-2 py-0.5 rounded-full">회원 전용 🔒</span>
+            </div>
+            <button id="openCustomComboBtn" type="button" class="magic-btn w-full bg-[#e8d5b7] text-[#2b1d12] py-2 rounded-xl font-bold text-sm">
+              + 직접 만든 꿀조합 추가하기
+            </button>
+            <div id="customComboList" class="mt-3 flex flex-col gap-2"></div>
+          </div>
+        </div>
+
+        <!-- 오른쪽 컬럼: 탭 & 양피지 영수증 / 월드컵 / 보관함 / 기록 / 쿠폰북 -->
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-tab="receipt" class="tab-btn magic-btn bg-[#6b151e] text-[#f3d27a] px-3 py-2 rounded-xl font-serif-magic font-bold text-sm">
+              🧾 양피지 영수증
+            </button>
+            <button type="button" data-tab="worldcup" class="tab-btn magic-btn bg-[#fbf6ea] text-[#2b1d12] px-3 py-2 rounded-xl font-serif-magic font-bold text-sm">
+              🏆 꿀조합 월드컵
+            </button>
+            <button type="button" data-tab="bookmark" class="tab-btn magic-btn bg-[#fbf6ea] text-[#2b1d12] px-3 py-2 rounded-xl font-serif-magic font-bold text-sm">
+              💖 보관함 <span id="bookmarkLockIcon">🔒</span>
+            </button>
+            <button type="button" data-tab="history" class="tab-btn magic-btn bg-[#fbf6ea] text-[#2b1d12] px-3 py-2 rounded-xl font-serif-magic font-bold text-sm">
+              🕒 기록 <span id="historyLockIcon">🔒</span>
+            </button>
+            <button type="button" data-tab="coupon" class="tab-btn magic-btn bg-[#fbf6ea] text-[#2b1d12] px-3 py-2 rounded-xl font-serif-magic font-bold text-sm">
+              🎫 스탬프북 <span id="couponLockIcon">🔒</span>
+            </button>
+          </div>
+
+          <!-- [탭 1] 양피지 영수증 결과창 -->
+          <div id="tabReceipt" class="tab-panel">
+            <div id="receiptContainer" class="receipt-wrapper animate-print">
+              <div class="receipt-zigzag-top"></div>
+              <div id="receiptBody" class="px-5 py-4">
+                <div class="text-center font-mono-receipt border-b-2 border-dashed border-[#8c6239] pb-3">
+                  <p class="font-serif-magic font-bold text-2xl text-[#6b151e]">허니듀크 양피지 주문서</p>
+                  <p class="text-[11px] font-bold text-[#5c3d28]">HOGWARTS SNACK LAB · HONEYDUKES</p>
+                  <p class="text-[11px] mt-1 text-[#6e5239]">주문서 NO. #0000 · 대기 중</p>
+                </div>
+                <div class="py-10 text-center">
+                  <p class="text-4xl mb-3">📜✨</p>
+                  <p class="font-serif-magic font-bold text-xl text-[#2b1d12]">아직 분석된 간식이 없어요!</p>
+                  <p class="text-sm font-bold text-[#6e5239] mt-1">간식 이름을 입력하거나 노란 별(⭐), 기분 칩을 눌러보세요.</p>
+                </div>
+                <div class="border-t-2 border-dashed border-[#8c6239] pt-3 text-center">
+                  <div class="barcode opacity-40"></div>
+                  <p class="font-mono-receipt text-[10px] mt-1 tracking-widest text-[#5c3d28]">0 0 0 0 0 0 0 0 0 0 0 0</p>
+                </div>
+              </div>
+              <div class="receipt-zigzag-bottom"></div>
+            </div>
+          </div>
+
+          <!-- [탭 2] 매점 꿀조합 월드컵 -->
+          <div id="tabWorldcup" class="tab-panel hidden">
+            <div class="parchment-card rounded-3xl p-4 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 class="font-serif-magic font-bold text-2xl text-[#6b151e]">🏆 마법 꿀조합 월드컵</h3>
+                <button id="wcRestartBtn" type="button" class="magic-btn bg-[#2b1d12] text-[#f3d27a] px-3 py-1 rounded-xl text-xs font-bold">다시 시작 🔄</button>
+              </div>
+              <p id="wcStatus" class="inline-block bg-[#6b151e] text-[#f3d27a] border border-[#c99738] px-3 py-1 rounded-full font-serif-magic font-bold text-sm mb-4">8강 · 1 / 4</p>
+              <div id="wcArena" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </div>
+          </div>
+
+          <!-- [탭 3] 내 간식 보관함 -->
+          <div id="tabBookmark" class="tab-panel hidden">
+            <div class="parchment-card rounded-3xl p-4 sm:p-5">
+              <h3 class="font-serif-magic font-bold text-xl text-[#6b151e] mb-3">💖 내 간식 보관함</h3>
+              <div id="bookmarkList" class="flex flex-col gap-2.5"></div>
+            </div>
+          </div>
+
+          <!-- [탭 4] 최근 분석 기록 -->
+          <div id="tabHistory" class="tab-panel hidden">
+            <div class="parchment-card rounded-3xl p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-serif-magic font-bold text-xl text-[#6b151e]">🕒 최근 분석 기록</h3>
+                <button id="clearHistoryBtn" type="button" class="text-xs font-bold bg-[#6b151e] text-[#f3d27a] px-2.5 py-1 rounded-lg cursor-pointer">전체 지우기</button>
+              </div>
+              <div id="historyList" class="flex flex-col gap-2"></div>
+            </div>
+          </div>
+
+          <!-- [탭 5] 영수증 도장(스탬프) 쿠폰북 -->
+          <div id="tabCoupon" class="tab-panel hidden">
+            <div class="parchment-card rounded-3xl p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-serif-magic font-bold text-xl text-[#6b151e]">🎫 허니듀크 스탬프 쿠폰북</h3>
+                <span id="stampCountText" class="bg-[#6b151e] text-[#f3d27a] px-2.5 py-0.5 rounded-full font-serif-magic font-bold text-sm">0 / 10</span>
+              </div>
+              <p class="text-xs font-bold text-[#5c3d28] mb-4">간식을 분석할 때마다 황금 도장이 1개씩 쾅! 10개를 모으면 숨겨진 <b>히든 마법 레시피</b>가 해금됩니다.</p>
+              <div id="stampGrid" class="grid grid-cols-5 gap-2.5 mb-4"></div>
+              <div id="hiddenRecipeBox" class="border-2 border-[#c99738] rounded-2xl p-3.5 text-center bg-[#fffaf0]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 모달: 배경 & 마법사 설정 ==================== -->
+  <div id="bgModal" class="fixed inset-0 z-50 bg-black/65 hidden items-center justify-center p-4">
+    <div class="parchment-card rounded-3xl w-full max-w-md p-5 relative max-h-[90vh] overflow-y-auto custom-scroll">
+      <button id="closeBgModal" type="button" class="absolute right-3.5 top-3.5 magic-btn bg-[#6b151e] text-[#f3d27a] w-8 h-8 rounded-full font-bold text-sm">✕</button>
+      <h2 class="font-serif-magic font-bold text-2xl text-[#6b151e] mb-1">🪄 배경 · 마법사 설정</h2>
+      <p class="text-xs font-bold text-[#5c3d28] mb-3">호그와트 기숙사 배경과 추천해 줄 마법사를 골라보세요!</p>
+
+      <!-- 추천 마법사 설정 -->
+      <div class="bg-[#efe4cb] border-2 border-[#c99738] rounded-2xl p-3.5 mb-4 space-y-2.5">
+        <div>
+          <label for="wizardNameInput" class="block font-serif-magic font-bold text-sm mb-1">🦉 마법사 이름 / 별명</label>
+          <input id="wizardNameInput" type="text" placeholder="예: 해리, 론, 헤르미온느" maxlength="14" class="w-full bg-white border-2 border-[#c99738] rounded-xl px-3 py-2 text-sm font-bold outline-none focus:border-[#6b151e]">
+        </div>
+        <div>
+          <p class="font-serif-magic font-bold text-sm mb-1.5">💬 마법사 캐릭터 & 말투</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            <button type="button" data-tone="harry" class="tone-btn magic-btn bg-[#6b151e] text-[#f3d27a] rounded-xl py-2 px-2 text-xs font-bold">
+              ⚡ 해리 (반장톤)
+            </button>
+            <button type="button" data-tone="ron" class="tone-btn magic-btn bg-white text-[#2b1d12] rounded-xl py-2 px-2 text-xs font-bold">
+              🍗 론 (먹보 친구톤)
+            </button>
+            <button type="button" data-tone="hermione" class="tone-btn magic-btn bg-white text-[#2b1d12] rounded-xl py-2 px-2 text-xs font-bold">
+              📚 헤르미온느 (우등생톤)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기숙사 배경 선택 -->
+      <p class="font-serif-magic font-bold text-sm mb-1.5">🏰 호그와트 기숙사 배경 테마</p>
+      <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <button type="button" data-theme="gryffindor" class="bg-theme-btn magic-btn bg-[#6b151e] text-[#f3d27a] rounded-xl p-2.5 text-left">
+          <p class="font-serif-magic font-bold text-sm">🔥 그리핀도르 휴게실</p>
+          <p class="text-[11px] opacity-90">따뜻한 벽난로 & 골드</p>
+        </button>
+        <button type="button" data-theme="slytherin" class="bg-theme-btn magic-btn bg-[#1a472a] text-[#d8f3dc] rounded-xl p-2.5 text-left">
+          <p class="font-serif-magic font-bold text-sm">🐍 슬리데린 던전</p>
+          <p class="text-[11px] opacity-90">에메랄드 & 실버</p>
+        </button>
+        <button type="button" data-theme="ravenclaw" class="bg-theme-btn magic-btn bg-[#0e1a40] text-[#dbeafe] rounded-xl p-2.5 text-left">
+          <p class="font-serif-magic font-bold text-sm">🦅 래번클로 탑</p>
+          <p class="text-[11px] opacity-90">네이비 & 브론즈</p>
+        </button>
+        <button type="button" data-theme="hufflepuff" class="bg-theme-btn magic-btn bg-[#d4a017] text-[#2b1d12] rounded-xl p-2.5 text-left">
+          <p class="font-serif-magic font-bold text-sm">🦡 후플푸프 지하실</p>
+          <p class="text-[11px] font-bold opacity-85">허니 옐로우 & 브라운</p>
+        </button>
+      </div>
+
+      <!-- 내 호그와트 사진 업로드 -->
+      <div class="bg-[#efe4cb] border-2 border-[#c99738] rounded-2xl p-3 mb-4">
+        <p class="font-serif-magic font-bold text-sm mb-1">🖼️ 내 호그와트 사진 업로드</p>
+        <p class="text-[11px] font-bold text-[#5c3d28] mb-1.5">저장해 둔 해리포터 이미지를 올리면 배경에 바로 적용됩니다!</p>
+        <input id="bgUploadInput" type="file" accept="image/*" class="text-xs font-bold w-full cursor-pointer">
+        <button id="bgClearUploadBtn" type="button" class="mt-2 text-xs font-bold text-[#6b151e] underline cursor-pointer hidden">업로드한 사진 지우기</button>
+      </div>
+
+      <!-- 투명도 / 블러 슬라이더 -->
+      <div class="space-y-3 text-xs font-bold text-[#2b1d12]">
+        <div>
+          <div class="flex justify-between mb-1"><span>배경 진하기 (투명도)</span><span id="opacityVal">90%</span></div>
+          <input id="bgOpacitySlider" type="range" min="20" max="100" value="90" class="w-full accent-[#6b151e]">
+        </div>
+        <div>
+          <div class="flex justify-between mb-1"><span>배경 부드러움 (블러)</span><span id="blurVal">1px</span></div>
+          <input id="bgBlurSlider" type="range" min="0" max="12" value="1" class="w-full accent-[#6b151e]">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달: 로그인 / 회원가입 ==================== -->
+  <div id="authModal" class="fixed inset-0 z-50 bg-black/65 hidden items-center justify-center p-4">
+    <div class="parchment-card rounded-3xl w-full max-w-sm p-5 relative">
+      <button id="closeAuthModal" type="button" class="absolute right-3.5 top-3.5 magic-btn bg-[#6b151e] text-[#f3d27a] w-8 h-8 rounded-full font-bold text-sm">✕</button>
+      <h2 id="authModalTitle" class="font-serif-magic font-bold text-2xl text-[#6b151e] mb-1">호그와트 로그인 🔑</h2>
+      <p class="text-xs font-bold text-[#5c3d28] mb-4">회원 전용 보관함·기록·스탬프북·알레르기 필터를 이용할 수 있어요!</p>
+
+      <div class="grid grid-cols-2 gap-2 mb-4">
+        <button id="switchLoginBtn" type="button" class="magic-btn bg-[#6b151e] text-[#f3d27a] py-1.5 rounded-xl font-serif-magic font-bold text-sm">로그인</button>
+        <button id="switchSignupBtn" type="button" class="magic-btn bg-white text-[#2b1d12] py-1.5 rounded-xl font-serif-magic font-bold text-sm">회원가입</button>
+      </div>
+
+      <form id="authForm" class="flex flex-col gap-2.5">
+        <input id="authId" type="text" placeholder="아이디" required class="bg-white border-2 border-[#c99738] rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#6b151e]">
+        <input id="authPw" type="password" placeholder="비밀번호" required class="bg-white border-2 border-[#c99738] rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#6b151e]">
+        <input id="authNick" type="text" placeholder="마법사 닉네임 (예: 해리)" class="hidden bg-white border-2 border-[#c99738] rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#6b151e]">
+        <button id="authSubmitBtn" type="submit" class="magic-btn bg-[#6b151e] text-[#f3d27a] py-2.5 rounded-xl font-serif-magic font-bold text-lg mt-1">입장하기</button>
+      </form>
+
+      <div class="mt-4 bg-[#efe4cb] border-2 border-[#c99738] rounded-xl p-3 text-xs font-bold">
+        <p class="mb-1 text-[#6b151e]">🎁 체험용 기본 계정</p>
+        <p class="font-mono-receipt">ID: <span class="bg-white px-1 rounded">harry</span> / PW: <span class="bg-white px-1 rounded">1234</span></p>
+        <button id="quickDemoLoginBtn" type="button" class="mt-2 w-full magic-btn bg-[#2b1d12] text-[#f3d27a] py-1.5 rounded-lg text-xs font-bold">
+          해리 계정으로 1초 로그인 ⚡
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달: 나만의 꿀조합 등록 ==================== -->
+  <div id="customComboModal" class="fixed inset-0 z-50 bg-black/65 hidden items-center justify-center p-4">
+    <div class="parchment-card rounded-3xl w-full max-w-sm p-5 relative">
+      <button id="closeCustomModal" type="button" class="absolute right-3.5 top-3.5 magic-btn bg-[#6b151e] text-[#f3d27a] w-8 h-8 rounded-full font-bold text-sm">✕</button>
+      <h2 class="font-serif-magic font-bold text-2xl text-[#6b151e] mb-1">🧪 나만의 꿀조합 등록</h2>
+      <p class="text-xs font-bold text-[#5c3d28] mb-3">직접 발견한 마법 같은 매점 조합을 기록하세요!</p>
+      <form id="customComboForm" class="flex flex-col gap-2.5">
+        <input id="customMain" type="text" placeholder="메인 간식 (예: 떡볶이)" required class="bg-white border-2 border-[#c99738] rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#6b151e]">
+        <input id="customPartner" type="text" placeholder="꿀조합 짝꿍 (예: 구운계란 + 우유)" required class="bg-white border-2 border-[#c99738] rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#6b151e]">
+        <textarea id="customNote" rows="2" placeholder="왜 맛있고 건강한지 한 줄 메모!" required class="bg-white border-2 border-[#c99738] rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#6b151e] resize-none"></textarea>
+        <button type="submit" class="magic-btn bg-[#6b151e] text-[#f3d27a] py-2.5 rounded-xl font-serif-magic font-bold text-lg mt-1">양피지에 저장 ✨</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 모달: 마이페이지 ==================== -->
+  <div id="mypageModal" class="fixed inset-0 z-50 bg-black/65 hidden items-center justify-center p-4">
+    <div class="parchment-card rounded-3xl w-full max-w-sm p-5 relative max-h-[90vh] overflow-y-auto custom-scroll">
+      <button id="closeMypageModal" type="button" class="absolute right-3.5 top-3.5 magic-btn bg-[#6b151e] text-[#f3d27a] w-8 h-8 rounded-full font-bold text-sm">✕</button>
+      <div class="text-center">
+        <p class="text-5xl mb-1" id="badgeEmoji">⚡</p>
+        <h2 class="font-serif-magic font-bold text-2xl text-[#2b1d12]" id="mypageNick">해리</h2>
+        <p class="inline-block mt-1 bg-[#6b151e] text-[#f3d27a] border border-[#c99738] px-3 py-0.5 rounded-full font-serif-magic font-bold text-xs" id="mypageTitle">머글 뉴비</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 my-4 text-center">
+        <div class="bg-[#efe4cb] border-2 border-[#c99738] rounded-xl p-2">
+          <p class="text-[11px] font-bold text-[#5c3d28]">총 분석</p>
+          <p class="font-serif-magic font-bold text-xl text-[#6b151e]" id="statAnalyzed">0회</p>
+        </div>
+        <div class="bg-[#efe4cb] border-2 border-[#c99738] rounded-xl p-2">
+          <p class="text-[11px] font-bold text-[#5c3d28]">찜한 간식</p>
+          <p class="font-serif-magic font-bold text-xl text-[#6b151e]" id="statBookmarked">0개</p>
+        </div>
+        <div class="bg-[#efe4cb] border-2 border-[#c99738] rounded-xl p-2">
+          <p class="text-[11px] font-bold text-[#5c3d28]">스탬프</p>
+          <p class="font-serif-magic font-bold text-xl text-[#6b151e]" id="statStamps">0개</p>
+        </div>
+      </div>
+
+      <div id="mypageWinnerBadge" class="bg-[#f3d27a] border-2 border-[#8c6239] rounded-xl p-2.5 text-center text-xs font-bold mb-3 hidden text-[#2b1d12]"></div>
+
+      <!-- 알레르기 / 못 먹는 재료 필터 -->
+      <div class="bg-[#efe4cb] border-2 border-[#c99738] rounded-xl p-3 mb-3">
+        <p class="font-serif-magic font-bold text-sm text-[#6b151e] mb-1">🚫 알레르기 / 못 먹는 재료 필터</p>
+        <p class="text-[11px] font-bold text-[#5c3d28] mb-2">체크하면 양피지 주문서에 경고와 대체 간식을 표시해요!</p>
+        <div id="allergyCheckboxes" class="grid grid-cols-2 gap-1.5 text-xs font-bold"></div>
+      </div>
+
+      <div class="bg-[#fffaf0] border border-[#c99738] rounded-xl p-3 text-left text-xs font-bold space-y-1 text-[#4e3422]">
+        <p class="font-serif-magic font-bold text-sm text-[#6b151e] mb-1">🏅 간식 성향 칭호 안내</p>
+        <p>🐣 머글 뉴비: 분석 0~2회</p>
+        <p>🧭 호그와트 탐험가: 분석 3~6회</p>
+        <p>👑 허니듀크 마스터: 분석 7회 이상</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastText" class="bg-[#6b151e] text-[#f3d27a] font-serif-magic font-bold text-sm px-5 py-2.5 rounded-full border-2 border-[#c99738] shadow-xl whitespace-nowrap"></div>
+  </div>
+
+  <!-- 영수증 PNG 저장용 숨김 Canvas -->
+  <canvas id="receiptCanvas" class="hidden" width="460" height="680"></canvas>
+
+  <script>
+    // ==================== 간식 데이터베이스 (16종) ====================
+    const SNACK_DB = {
+      '피자빵': {
+        emoji: '🍕', grade: '낮음', kcal: 335, sugar: 8, sodium: 610, protein: 9,
+        alt: '통밀 샌드위치 + 방울토마토', tags: ['밀가루', '우유'],
+        disease: '나트륨과 포화지방이 높아 자주 먹으면 비만·고혈압에 주의해요.',
+        partner: '흰우유 + 방울토마토',
+        reason: '칼륨이 풍부한 토마토가 짠맛을 배출하고 칼슘을 채워줘요!',
+        comment: '따끈한 피자빵은 못 참지! 오늘은 우유랑 같이 먹자.'
+      },
+      '초코우유': {
+        emoji: '🍫', grade: '중간', kcal: 215, sugar: 26, sodium: 120, protein: 7,
+        alt: '흰우유 + 바나나 반 개', tags: ['우유'],
+        disease: '당류가 많아 매일 마시면 충치·혈당 스파이크 위험이 있어요.',
+        partner: '견과류 한 줌',
+        reason: '식이섬유가 당 흡수를 천천히 도와주고 고소함을 더해줘요!',
+        comment: '당 떨어질 땐 최고지만, 견과류랑 같이 마시면 더 똑똑해.'
+      },
+      '떡볶이': {
+        emoji: '🌶️', grade: '낮음', kcal: 380, sugar: 16, sodium: 920, protein: 6,
+        alt: '삶은 계란 + 보리차', tags: ['밀가루', '매운맛'],
+        disease: '매운 나트륨·당류 조합! 위염, 부종, 비만을 조심해요.',
+        partner: '구운계란 + 흰우유',
+        reason: '부족한 단백질을 채우고 매운 소스를 부드럽게 중화해 줘요!',
+        comment: '국물은 살짝 남기고 계란 하나 곁들이면 밸런스 굿!'
+      },
+      '초코파이': {
+        emoji: '🥧', grade: '낮음', kcal: 171, sugar: 12, sodium: 90, protein: 2,
+        alt: '통밀 크래커 + 무가당 요거트', tags: ['우유', '밀가루'],
+        disease: '자주 먹으면 충치, 비만, 혈당 스파이크 위험이 높아져요.',
+        partner: '흰우유 + 아몬드 한 줌',
+        reason: '칼슘과 좋은 지방이 단맛의 흡수를 천천히 도와줘요!',
+        comment: '달콤한 초코파이, 우유랑 먹으면 부드러움 2배!'
+      },
+      '컵라면': {
+        emoji: '🍜', grade: '낮음', kcal: 300, sugar: 4, sodium: 1050, protein: 6,
+        alt: '구운계란 + 삼각김밥 반 개', tags: ['밀가루'],
+        disease: '국물까지 다 마시면 고혈압, 부종, 신장 부담 위험이 커져요.',
+        partner: '구운계란 + 스트링 치즈',
+        reason: '국물은 절반만 남기고 단백질 짝꿍을 더해 밸런스를 맞춰요!',
+        comment: '기숙사 야식 1티어! 계란 하나 넣으면 든든함 UP.'
+      },
+      '불닭볶음면': {
+        emoji: '🔥', grade: '낮음', kcal: 420, sugar: 7, sodium: 1120, protein: 9,
+        alt: '훈제 닭가슴살 + 보리차', tags: ['밀가루', '매운맛'],
+        disease: '매운 나트륨 폭탄! 위염, 역류성 식도염, 비만을 주의해요.',
+        partner: '구운계란 + 바나나우유',
+        reason: '매운맛을 부드럽게 달래고 부족한 단백질과 칼슘을 채워요.',
+        comment: '용의 불꽃 같은 맛! 우유는 꼭 옆에 챙기기.'
+      },
+      '삼각김밥': {
+        emoji: '🍙', grade: '중간', kcal: 210, sugar: 2, sodium: 420, protein: 5,
+        alt: '현미 주먹밥 + 구운계란', tags: [],
+        disease: '이것만 계속 먹으면 채소·단백질 부족으로 영양 불균형이 생겨요.',
+        partner: '훈제 닭가슴살 바 + 보리차',
+        reason: '든든한 단백질과 수분을 더해 수업 집중력을 지켜줘요!',
+        comment: '간편하고 든든한 쉬는 시간 필수템.'
+      },
+      '바나나우유': {
+        emoji: '🍌', grade: '중간', kcal: 208, sugar: 27, sodium: 110, protein: 7,
+        alt: '생 바나나 + 흰우유(또는 두유)', tags: ['우유'],
+        disease: '당류가 높은 편이라 하루 1개 이상 마시면 충치·비만 위험이 있어요.',
+        partner: '견과류 한 봉',
+        reason: '식이섬유가 풍부한 견과류가 당 흡수를 완화해 줘요.',
+        comment: '달달한 호그와트식 물약! 견과류랑 같이 먹으면 더 고소해요.'
+      },
+      '매점소시지': {
+        emoji: '🌭', grade: '중간', kcal: 175, sugar: 4, sodium: 560, protein: 10,
+        alt: '훈제 닭가슴살 바', tags: ['밀가루'],
+        disease: '가공육이라 나트륨이 꽤 높아 고혈압·부종을 주의해야 해요.',
+        partner: '방울토마토 + 보리차',
+        reason: '칼륨이 풍부한 토마토가 나트륨 배출을 도와줘요!',
+        comment: '단백질은 괜찮지만 소스는 조금만 뿌리기.'
+      },
+      '감자칩': {
+        emoji: '🥔', grade: '낮음', kcal: 340, sugar: 1, sodium: 280, protein: 3,
+        alt: '구운 감자칩 or 방울토마토', tags: [],
+        disease: '기름에 튀긴 과자라 고지혈증, 비만, 피부 트러블에 주의해요.',
+        partner: '그릭요거트 + 물 한 잔',
+        reason: '짠맛을 씻어주고 유산균과 단백질로 속을 편안하게 해줘요.',
+        comment: '바삭한 유혹! 친구랑 나눠 먹으면 칼로리도 반으로.'
+      },
+      '샌드위치': {
+        emoji: '🥪', grade: '높음', kcal: 265, sugar: 7, sodium: 410, protein: 12,
+        alt: '에그 샐러드 샌드위치 + 물', tags: ['밀가루', '우유'],
+        disease: '마요네즈가 많이 든 제품은 열량이 높을 수 있어요.',
+        partner: '무가당 두유 + 사과',
+        reason: '탄·단·지 균형이 잘 잡힌 든든한 한 끼 간식 완성!',
+        comment: '영양 밸런스 아주 좋은 선택이야!'
+      },
+      '탄산음료': {
+        emoji: '🥤', grade: '낮음', kcal: 110, sugar: 27, sodium: 25, protein: 0,
+        alt: '레몬 탄산수 or 시원한 보리차', tags: [],
+        disease: '액상과당과 산 성분으로 충치, 비만, 뼈 건강 저하에 주의해요.',
+        partner: '레몬 탄산수로 갈아타기',
+        reason: '톡 쏘는 청량감은 그대로, 당류는 0g으로 줄여요!',
+        comment: '가끔 한 모금은 OK, 평소엔 물이나 탄산수 추천!'
+      },
+      '사과': {
+        emoji: '🍎', grade: '높음', kcal: 95, sugar: 19, sodium: 2, protein: 1,
+        alt: '방울토마토 + 스트링 치즈', tags: [],
+        disease: '큰 질병 위험은 없지만 빈속에 많이 먹으면 속쓰림이 있을 수 있어요.',
+        partner: '스트링 치즈 or 견과류',
+        reason: '아삭한 비타민에 고소한 단백질을 더해 완벽한 건강 간식 완성!',
+        comment: '매일 먹어도 칭찬받는 건강 만점 간식!'
+      },
+      '구운계란': {
+        emoji: '🥚', grade: '높음', kcal: 78, sugar: 0, sodium: 70, protein: 6,
+        alt: '무가당 두유 + 바나나', tags: [],
+        disease: '아주 훌륭한 단백질 간식! 하루 2~3개 정도가 딱 좋아요.',
+        partner: '바나나 + 흰우유',
+        reason: '성장기 뼈와 근육을 튼튼하게 해주는 최강의 조합!',
+        comment: '가성비·영양·포만감 삼박자 완벽!'
+      },
+      '견과류': {
+        emoji: '🥜', grade: '높음', kcal: 160, sugar: 2, sodium: 5, protein: 5,
+        alt: '호박씨·해바라기씨 or 구운계란', tags: ['땅콩'],
+        disease: '열량이 높으니 하루 한 줌만! 견과류 알레르기를 꼭 확인하세요.',
+        partner: '그릭요거트 + 사과',
+        reason: '두뇌 회전에 좋은 지방과 유산균이 만나 시험 집중력 UP!',
+        comment: 'O.W.L. 시험 기간 책상 위 필수 아이템!'
+      },
+      '요거트': {
+        emoji: '🥛', grade: '높음', kcal: 115, sugar: 5, sodium: 45, protein: 10,
+        alt: '무가당 두유 + 사과', tags: ['우유'],
+        disease: '설탕이 안 들어간 제품을 고르면 아주 건강하게 먹을 수 있어요.',
+        partner: '사과 조각 + 견과류 한 줌',
+        reason: '디저트 못지않은 맛과 장 건강까지 동시에 챙겨요!',
+        comment: '꾸덕하고 고소한 단백질 덩어리!'
+      }
+    };
+
+    const MOOD_PRESETS = [
+      { label: '📚 시험(O.W.L.) 끝나고 당 떨어질 때', snack: '초코우유' },
+      { label: '🧹 퀴디치 체육 끝난 후', snack: '구운계란' },
+      { label: '😴 졸린 마법의 약 5교시', snack: '사과' },
+      { label: '🔥 벽난로 앞 수다 타임', snack: '피자빵' },
+      { label: '🌙 야자 전 에너지 충전', snack: '삼각김밥' }
+    ];
+
+    const ALLERGY_OPTIONS = ['우유', '땅콩', '밀가루', '매운맛'];
+
+    const WORLDCUP_POOL = [
+      { name: '피자빵 + 흰우유', emoji: '🍕🥛' },
+      { name: '삼각김밥 + 닭가슴살', emoji: '🍙🍗' },
+      { name: '떡볶이 + 구운계란', emoji: '🌶️🥚' },
+      { name: '사과 + 스트링치즈', emoji: '🍎🧀' },
+      { name: '컵라면 + 스트링치즈', emoji: '🍜🧀' },
+      { name: '초코우유 + 견과류', emoji: '🍫🥜' },
+      { name: '요거트 + 사과', emoji: '🥛🍎' },
+      { name: '매점소시지 + 방울토마토', emoji: '🌭🍅' }
+    ];
+
+    const TONE_LABELS = {
+      harry: '⚡ 든든한 반장톤',
+      ron: '🍗 유쾌한 먹보 친구톤',
+      hermione: '📚 꼼꼼한 우등생톤'
+    };
+
+    // ==================== 상태 & localStorage 키 ====================
+    const KEYS = {
+      USERS: 'hp_snack_users_v1',
+      SESSION: 'hp_snack_session_v1',
+      MODE: 'hp_snack_mode_v1',
+      BG: 'hp_snack_bg_v1'
+    };
+
+    let currentMode = localStorage.getItem(KEYS.MODE) || 'laptop';
+    let currentTab = 'receipt';
+    let currentSnackName = null;
+    let authModalMode = 'login';
+    let wcRound = [], wcNextRound = [], wcIndex = 0;
+
+    function loadBgSettings() {
+      const raw = localStorage.getItem(KEYS.BG);
+      return raw ? JSON.parse(raw) : {
+        theme: 'gryffindor',
+        opacity: 90,
+        blur: 1,
+        customImg: '',
+        wizardName: '해리',
+        wizardTone: 'harry'
+      };
+    }
+    function saveBgSettings(cfg) { localStorage.setItem(KEYS.BG, JSON.stringify(cfg)); }
+
+    // 마법사 캐릭터 아바타 SVG
+    function getWizardAvatarSvg(tone) {
+      const p = {
+        harry: { bg: '#480c13', hair: '#1d1815', scarf: '#b81d24', stripe: '#ecb939', glasses: true },
+        ron: { bg: '#5c2c16', hair: '#c85a17', scarf: '#b81d24', stripe: '#ecb939', glasses: false },
+        hermione: { bg: '#3b2435', hair: '#6f4e37', scarf: '#6b151e', stripe: '#f3d27a', glasses: false }
+      }[tone] || { bg: '#480c13', hair: '#1d1815', scarf: '#b81d24', stripe: '#ecb939', glasses: true };
+
+      return `
+        <svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="80" height="80" fill="${p.bg}"/>
+          <path d="M16 78 C16 56, 64 56, 64 78 Z" fill="#1c1917"/>
+          <path d="M26 56 L54 56 L50 66 L30 66 Z" fill="${p.scarf}"/>
+          <rect x="33" y="56" width="5" height="10" fill="${p.stripe}"/>
+          <rect x="44" y="56" width="5" height="10" fill="${p.stripe}"/>
+          <circle cx="40" cy="39" r="17" fill="#f5d0b5"/>
+          <path d="M22 36 C22 18, 58 18, 58 36 C51 27, 29 27, 22 36 Z" fill="${p.hair}"/>
+          ${p.glasses ? `
+            <circle cx="33" cy="40" r="5" fill="none" stroke="#1a1a1a" stroke-width="1.8"/>
+            <circle cx="47" cy="40" r="5" fill="none" stroke="#1a1a1a" stroke-width="1.8"/>
+            <line x1="38" y1="40" x2="42" y2="40" stroke="#1a1a1a" stroke-width="1.8"/>
+            <path d="M40 24 L38 29 L41 29 L39 33" stroke="#ecb939" stroke-width="1.6" fill="none"/>
+          ` : ''}
+          <circle cx="33" cy="40" r="2" fill="#1a1a1a"/>
+          <circle cx="47" cy="40" r="2" fill="#1a1a1a"/>
+          <path d="M36 47 Q40 50 44 47" stroke="#1a1a1a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function buildWizardMessage(type, payload = {}) {
+      const tone = loadBgSettings().wizardTone || 'harry';
+      if (type === 'home') {
+        if (tone === 'ron') return '우와, 배고프다! 오늘 허니듀크 매점 뭐 먹으러 갈까? 간식 이름만 적으면 내가 맛있는 꿀조합 바로 알려줄게! 🍗';
+        if (tone === 'hermione') return '안녕! 영양 성분도 꼼꼼하게 확인하고 먹는 게 중요해. 간식 이름을 입력하면 정확한 양피지 분석표를 만들어 줄게! 📚';
+        return '오늘 호그와트 수업도 고생 많았어! 벽난로 앞에서 같이 쉬면서 건강하고 맛있는 꿀조합을 골라볼까? ⚡';
+      }
+      if (type === 'analyze') {
+        const { snackName, data } = payload;
+        if (tone === 'ron') return `오~ '${snackName}'! 진짜 맛있겠다! 근데 여기에 '${data.partner}'까지 곁들이면 완전 꿀맛일걸? 😋`;
+        if (tone === 'hermione') return `'${snackName}'은(는) 열량 ${data.kcal}kcal, 당류 ${data.sugar}g이야. ${data.grade === '낮음' ? `대신 '${data.alt}'로 바꾸거나 ` : ''}'${data.partner}'를 챙기면 완벽해!`;
+        return `'${snackName}' 골랐구나! '${data.partner}'랑 같이 먹으면 든든하고 건강도 챙길 수 있어. 맛있게 먹어! ✨`;
+      }
+      if (type === 'worldcup') {
+        const { winner } = payload;
+        if (tone === 'ron') return `만세! '${winner}'가 1등이라니 역시 너도 먹는 걸 좀 아는구나! 당장 매점으로 가자! 🏆`;
+        if (tone === 'hermione') return `최종 우승 조합은 '${winner}'! 맛과 영양의 균형을 잘 생각해서 고른 것 같아. 훌륭해!`;
+        return `우승 조합은 '${winner}'구나! 오늘 기숙사 휴게실 간식은 이걸로 정하자! ⚡`;
+      }
+      return '오늘도 건강한 호그와트 매점 선택!';
+    }
+
+    function updateWizardUI(type = 'home', payload = {}) {
+      const cfg = loadBgSettings();
+      const name = (cfg.wizardName || '해리').trim() || '해리';
+      document.querySelectorAll('.wizard-name-display').forEach(el => { el.textContent = name; });
+      document.getElementById('appWizardToneBadge').textContent = TONE_LABELS[cfg.wizardTone] || TONE_LABELS.harry;
+      const avatarHtml = getWizardAvatarSvg(cfg.wizardTone);
+      document.querySelectorAll('.home-wizard-avatar').forEach(el => { el.innerHTML = avatarHtml; });
+      document.getElementById('appWizardAvatar').innerHTML = avatarHtml;
+      document.getElementById('homeWizardGreeting').textContent = buildWizardMessage('home');
+      document.getElementById('appWizardMessage').textContent = buildWizardMessage(type, payload);
+      document.getElementById('wizardNameInput').value = name;
+      document.querySelectorAll('.tone-btn').forEach(btn => {
+        const active = btn.dataset.tone === (cfg.wizardTone || 'harry');
+        btn.classList.toggle('bg-[#6b151e]', active);
+        btn.classList.toggle('text-[#f3d27a]', active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('text-[#2b1d12]', !active);
+      });
+    }
+
+    function applyMagicBg() {
+      const cfg = loadBgSettings();
+      const layer = document.getElementById('magicBgLayer');
+      layer.style.opacity = String(cfg.opacity / 100);
+      layer.style.filter = `blur(${cfg.blur}px)`;
+
+      document.getElementById('bgOpacitySlider').value = cfg.opacity;
+      document.getElementById('opacityVal').textContent = `${cfg.opacity}%`;
+      document.getElementById('bgBlurSlider').value = cfg.blur;
+      document.getElementById('blurVal').textContent = `${cfg.blur}px`;
+      document.getElementById('bgClearUploadBtn').classList.toggle('hidden', !cfg.customImg);
+
+      if (cfg.customImg) {
+        layer.style.background = '#1c120c';
+        layer.innerHTML = `<img src="${cfg.customImg}" alt="호그와트 배경" class="magic-custom-img">`;
+        return;
+      }
+
+      const themes = {
+        gryffindor: {
+          bg: 'radial-gradient(circle at 18% 85%, #8f2f14 0%, #480c13 38%, #1e0e0b 100%)',
+          glow: 'radial-gradient(circle, rgba(255,158,68,0.85) 0%, rgba(198,64,20,0.45) 45%, transparent 72%)'
+        },
+        slytherin: {
+          bg: 'radial-gradient(circle at 20% 80%, #1a472a 0%, #0d2b1d 45%, #071410 100%)',
+          glow: 'radial-gradient(circle, rgba(116,198,157,0.55) 0%, rgba(26,71,42,0.35) 50%, transparent 72%)'
+        },
+        ravenclaw: {
+          bg: 'radial-gradient(circle at 80% 25%, #223b7a 0%, #0e1a40 48%, #070d1f 100%)',
+          glow: 'radial-gradient(circle, rgba(147,197,253,0.45) 0%, rgba(30,58,138,0.35) 50%, transparent 72%)'
+        },
+        hufflepuff: {
+          bg: 'radial-gradient(circle at 20% 85%, #b58319 0%, #5c4014 45%, #241809 100%)',
+          glow: 'radial-gradient(circle, rgba(243,210,122,0.7) 0%, rgba(212,160,23,0.35) 50%, transparent 72%)'
+        }
+      };
+      const t = themes[cfg.theme] || themes.gryffindor;
+      layer.style.background = t.bg;
+      layer.innerHTML = `
+        <div class="fireplace-glow" style="background:${t.glow};"></div>
+        <div class="magic-dust" style="width:4px;height:4px;top:22%;left:18%;animation-delay:0s;"></div>
+        <div class="magic-dust" style="width:3px;height:3px;top:35%;left:78%;animation-delay:1.2s;"></div>
+        <div class="magic-dust" style="width:5px;height:5px;top:65%;left:26%;animation-delay:0.6s;"></div>
+        <div class="magic-dust" style="width:3px;height:3px;top:50%;left:62%;animation-delay:2.1s;"></div>
+        <div class="magic-dust" style="width:4px;height:4px;top:78%;left:82%;animation-delay:1.6s;"></div>
+      `;
+    }
+
+    // 클릭 시 작은 지팡이 스파클 효과
+    document.addEventListener('click', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const spark = document.createElement('span');
+      spark.className = 'wand-sparkle';
+      spark.textContent = '✨';
+      spark.style.left = `${e.clientX}px`;
+      spark.style.top = `${e.clientY}px`;
+      document.body.appendChild(spark);
+      setTimeout(() => spark.remove(), 650);
+    });
+
+    // ==================== 사용자 관리 (localStorage) ====================
+    function loadUsers() {
+      const raw = localStorage.getItem(KEYS.USERS);
+      let users = raw ? JSON.parse(raw) : {};
+      if (!users['harry']) {
+        users['harry'] = {
+          pw: '1234', nickname: '해리 포터', bookmarks: ['피자빵', '사과'],
+          history: [{ name: '피자빵', date: formatDate(new Date()) }],
+          customCombos: [{ main: '떡볶이', partner: '구운계란 + 흰우유', note: '매운맛 중화 + 단백질 보충 완벽!' }],
+          analyzeCount: 2, stamps: 2, allergies: [], wcWinner: ''
+        };
+        localStorage.setItem(KEYS.USERS, JSON.stringify(users));
+      }
+      return users;
+    }
+    function saveUsers(users) { localStorage.setItem(KEYS.USERS, JSON.stringify(users)); }
+    function getSessionId() { return localStorage.getItem(KEYS.SESSION); }
+    function getCurrentUser() {
+      const id = getSessionId();
+      if (!id) return null;
+      const users = loadUsers();
+      return users[id] ? { id, ...users[id] } : null;
+    }
+    function updateCurrentUser(mutator) {
+      const id = getSessionId();
+      if (!id) return;
+      const users = loadUsers();
+      if (!users[id]) return;
+      mutator(users[id]);
+      saveUsers(users);
+    }
+
+    function formatDate(d) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function getSnackData(rawName) {
+      const cleaned = rawName.replace(/\s+/g, '');
+      if (SNACK_DB[cleaned]) return SNACK_DB[cleaned];
+      for (const k of Object.keys(SNACK_DB)) {
+        if (cleaned.includes(k) || k.includes(cleaned)) return SNACK_DB[k];
+      }
+      if (/우유|과일|토마토|샐러드|계란|달걀|요거트|고구마|두유|바나나|귤/.test(rawName)) {
+        return {
+          emoji: '🥗', grade: '높음', kcal: 130, sugar: 10, sodium: 55, protein: 6,
+          alt: '구운계란 + 사과 반 쪽', tags: [],
+          disease: '건강하게 즐기기 좋은 간식이에요! 편식만 피하면 최고.',
+          partner: '하루 견과 한 봉 + 물',
+          reason: '좋은 지방과 비타민을 더해 성장기 영양 밸런스를 맞춰줘요.',
+          comment: '오늘의 아주 훌륭한 건강 선택!'
+        };
+      }
+      if (/라면|면|칩|과자|소시지|버거|피자|치킨|떡볶이|튀김/.test(rawName)) {
+        return {
+          emoji: '⚡', grade: '낮음', kcal: 360, sugar: 8, sodium: 780, protein: 7,
+          alt: '구운계란 + 보리차', tags: ['밀가루'],
+          disease: '자주 먹으면 비만, 고혈압, 위염 위험이 높아질 수 있어요.',
+          partner: '구운계란 + 보리차',
+          reason: '짠맛을 줄이고 단백질을 보충해 건강하게 즐겨요!',
+          comment: '가끔 먹는 건 OK! 친구랑 나눠 먹으면 더 좋아요.'
+        };
+      }
+      return {
+        emoji: '😋', grade: '중간', kcal: 220, sugar: 12, sodium: 260, protein: 5,
+        alt: '사과 + 흰우유(또는 두유)', tags: [],
+        disease: '편식하거나 한 번에 많이 먹으면 영양 불균형이 생길 수 있어요.',
+        partner: '흰우유 + 사과 반 쪽',
+        reason: '부족한 칼슘과 비타민을 채워 완벽한 간식 밸런스를 만들어요.',
+        comment: '적당량씩 건강 짝꿍과 함께 먹어보세요!'
+      };
+    }
+
+    // ==================== 헤더 / 모드 / 탭 제어 ====================
+    function renderAuthHeader() {
+      const area = document.getElementById('authHeaderArea');
+      const user = getCurrentUser();
+      document.getElementById('bookmarkLockIcon').textContent = user ? '' : '🔒';
+      document.getElementById('historyLockIcon').textContent = user ? '' : '🔒';
+      document.getElementById('couponLockIcon').textContent = user ? '' : '🔒';
+      document.getElementById('customLockBadge').textContent = user ? '이용 가능 ✨' : '회원 전용 🔒';
+
+      if (!user) {
+        area.innerHTML = `
+          <button id="openLoginBtn" type="button" class="magic-btn bg-[#fbf6ea] text-[#2b1d12] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold">로그인</button>
+          <button id="openSignupBtn" type="button" class="magic-btn bg-[#c99738] text-[#2b1d12] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold">회원가입</button>
+        `;
+        document.getElementById('openLoginBtn').addEventListener('click', () => openAuthModal('login'));
+        document.getElementById('openSignupBtn').addEventListener('click', () => openAuthModal('signup'));
+      } else {
+        area.innerHTML = `
+          <button id="openMypageBtn" type="button" class="magic-btn bg-[#c99738] text-[#2b1d12] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1">
+            <span>⚡</span><span>${escapeHtml(user.nickname)}</span>
+          </button>
+          <button id="logoutBtn" type="button" class="magic-btn bg-[#fbf6ea] text-[#2b1d12] px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold">로그아웃</button>
+        `;
+        document.getElementById('openMypageBtn').addEventListener('click', openMypageModal);
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+          localStorage.removeItem(KEYS.SESSION);
+          showToast('로그아웃 되었어요! 👋');
+          renderAuthHeader();
+          renderMemberPanels();
+          if (['bookmark', 'history', 'coupon'].includes(currentTab)) switchTab('receipt');
+          if (currentSnackName) renderReceipt(currentSnackName, false);
+        });
+      }
+    }
+
+    function applyMode(mode) {
+      currentMode = mode;
+      localStorage.setItem(KEYS.MODE, mode);
+      const wrapper = document.getElementById('layoutWrapper');
+      const notch = document.getElementById('phoneNotch');
+      const phoneBtn = document.getElementById('modePhoneBtn');
+      const laptopBtn = document.getElementById('modeLaptopBtn');
+
+      if (mode === 'phone') {
+        wrapper.className = 'phone-frame flex flex-col gap-4';
+        notch.classList.remove('hidden');
+        phoneBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-[#c99738] text-[#2b1d12] cursor-pointer';
+        laptopBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-transparent text-[#f3d27a] cursor-pointer';
+      } else {
+        wrapper.className = 'laptop-grid';
+        notch.classList.add('hidden');
+        laptopBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-[#c99738] text-[#2b1d12] cursor-pointer';
+        phoneBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-transparent text-[#f3d27a] cursor-pointer';
+      }
+    }
+
+    function showView(view) {
+      document.getElementById('homeView').classList.toggle('hidden', view !== 'home');
+      document.getElementById('appView').classList.toggle('hidden', view !== 'app');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchTab(tab) {
+      const user = getCurrentUser();
+      if (['bookmark', 'history', 'coupon'].includes(tab) && !user) {
+        showToast('회원 전용 기능이에요! 로그인해 주세요 🔒');
+        return openAuthModal('login');
+      }
+      currentTab = tab;
+      ['receipt', 'worldcup', 'bookmark', 'history', 'coupon'].forEach(t => {
+        document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', tab !== t);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-[#6b151e]', active);
+        btn.classList.toggle('text-[#f3d27a]', active);
+        btn.classList.toggle('bg-[#fbf6ea]', !active);
+        btn.classList.toggle('text-[#2b1d12]', !active);
+      });
+      if (tab === 'worldcup' && wcRound.length === 0) initWorldcup();
+      renderMemberPanels();
+    }
+
+    // ==================== 칩 렌더링 ====================
+    function renderChips() {
+      const moodBox = document.getElementById('moodChips');
+      moodBox.innerHTML = MOOD_PRESETS.map(m => `
+        <button type="button" data-snack="${escapeHtml(m.snack)}" class="quick-snack magic-btn bg-[#fffaf0] text-[#2b1d12] px-2.5 py-1 rounded-full text-xs font-bold">
+          ${m.label}
+        </button>
+      `).join('');
+
+      const popBox = document.getElementById('popularChips');
+      popBox.innerHTML = Object.keys(SNACK_DB).map(name => `
+        <button type="button" data-snack="${escapeHtml(name)}" class="quick-snack magic-btn bg-[#fffaf0] text-[#2b1d12] px-2.5 py-1 rounded-full text-xs font-bold">
+          ${SNACK_DB[name].emoji} ${escapeHtml(name)}
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.quick-snack').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('snackInput').value = btn.dataset.snack;
+          runAnalyze(btn.dataset.snack);
+        });
+      });
+    }
+
+    // ==================== 양피지 영수증 렌더링 ====================
+    function getTrafficColor(type, val) {
+      if (type === 'kcal') return val >= 300 ? 'bg-[#e8a1a1]' : val >= 180 ? 'bg-[#f3d27a]' : 'bg-[#b7e4c7]';
+      if (type === 'sugar') return val >= 20 ? 'bg-[#e8a1a1]' : val >= 10 ? 'bg-[#f3d27a]' : 'bg-[#b7e4c7]';
+      return val >= 600 ? 'bg-[#e8a1a1]' : val >= 250 ? 'bg-[#f3d27a]' : 'bg-[#b7e4c7]';
+    }
+    function getTrafficLabel(type, val) {
+      if (type === 'kcal') return val >= 300 ? '높음' : val >= 180 ? '보통' : '낮음';
+      if (type === 'sugar') return val >= 20 ? '높음' : val >= 10 ? '보통' : '낮음';
+      return val >= 600 ? '높음' : val >= 250 ? '보통' : '낮음';
+    }
+
+    function renderReceipt(snackName, recordHistory = true) {
+      currentSnackName = snackName;
+      const data = getSnackData(snackName);
+      const user = getCurrentUser();
+      const isBookmarked = user && user.bookmarks.includes(snackName);
+      const now = new Date();
+      const receiptNo = String(1000 + Math.floor(Math.random() * 8999));
+
+      updateWizardUI('analyze', { snackName, data });
+
+      if (recordHistory && user) {
+        updateCurrentUser(u => {
+          u.analyzeCount = (u.analyzeCount || 0) + 1;
+          u.stamps = Math.min(10, (u.stamps || 0) + 1);
+          u.history = [{ name: snackName, date: formatDate(now) }, ...u.history.filter(h => h.name !== snackName)].slice(0, 20);
+        });
+        renderMemberPanels();
+      }
+
+      let allergyWarning = '';
+      if (user && user.allergies && user.allergies.length > 0) {
+        const matched = (data.tags || []).filter(t => user.allergies.includes(t));
+        if (matched.length > 0) {
+          allergyWarning = `
+            <div class="my-2.5 bg-[#e8a1a1] border-2 border-[#6b151e] rounded-xl p-2.5 text-xs font-bold text-[#2b1d12]">
+              🚨 알레르기 주의! 내 설정(${matched.join(', ')}) 성분이 포함될 수 있어요. 대신 <u>${escapeHtml(data.alt)}</u> 추천!
+            </div>
+          `;
+        }
+      }
+
+      const gradeStyle = { '높음': 'bg-[#1a472a] text-[#d8f3dc]', '중간': 'bg-[#d4a017] text-[#2b1d12]', '낮음': 'bg-[#6b151e] text-[#f3d27a]' }[data.grade] || 'bg-[#d4a017]';
+
+      const body = document.getElementById('receiptBody');
+      body.innerHTML = `
+        <div class="text-center font-mono-receipt border-b-2 border-dashed border-[#8c6239] pb-3">
+          <p class="font-serif-magic font-bold text-2xl text-[#6b151e]">허니듀크 양피지 주문서</p>
+          <p class="text-[11px] font-bold text-[#5c3d28]">HOGWARTS SNACK LAB · HONEYDUKES</p>
+          <div class="flex justify-between text-[11px] mt-1.5 px-1 text-[#6e5239]">
+            <span>NO. #${receiptNo}</span>
+            <span>${formatDate(now)}</span>
+          </div>
+        </div>
+
+        ${allergyWarning}
+
+        <div class="py-3 border-b-2 border-dashed border-[#8c6239] text-center">
+          <p class="text-xs font-bold text-[#6e5239]">분석된 마법 간식</p>
+          <p class="font-serif-magic font-bold text-3xl mt-0.5 text-[#2b1d12]">${data.emoji} ${escapeHtml(snackName)}</p>
+          <div class="mt-2 inline-flex items-center gap-2 border-2 border-[#c99738] rounded-2xl px-4 py-1 shadow ${gradeStyle}">
+            <span class="text-xs font-bold">영양 등급</span>
+            <span class="font-serif-magic font-bold text-2xl">${data.grade}</span>
+          </div>
+        </div>
+
+        <div class="py-3 border-b-2 border-dashed border-[#8c6239]">
+          <p class="font-serif-magic font-bold text-base text-[#6b151e] mb-2">🚦 영양 신호등 & 성분 분석</p>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs font-bold text-[#2b1d12]">
+            <div class="border-2 border-[#8c6239] rounded-xl p-2 ${getTrafficColor('kcal', data.kcal)}">
+              <p>열량</p>
+              <p class="font-serif-magic font-bold text-base">${data.kcal}kcal</p>
+              <p class="text-[10px]">${getTrafficLabel('kcal', data.kcal)}</p>
+            </div>
+            <div class="border-2 border-[#8c6239] rounded-xl p-2 ${getTrafficColor('sugar', data.sugar)}">
+              <p>당류</p>
+              <p class="font-serif-magic font-bold text-base">${data.sugar}g</p>
+              <p class="text-[10px]">${getTrafficLabel('sugar', data.sugar)}</p>
+            </div>
+            <div class="border-2 border-[#8c6239] rounded-xl p-2 ${getTrafficColor('sodium', data.sodium)}">
+              <p>나트륨</p>
+              <p class="font-serif-magic font-bold text-base">${data.sodium}mg</p>
+              <p class="text-[10px]">${getTrafficLabel('sodium', data.sodium)}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="py-3 border-b-2 border-dashed border-[#8c6239] space-y-2">
+          <div class="bg-[#e9f5db] border border-[#8c6239] rounded-xl p-2.5 text-xs sm:text-sm font-bold text-[#2b1d12]">
+            <p class="font-serif-magic font-bold text-sm text-[#1a472a] mb-0.5">🔄 건강 만점 1:1 대체 간식</p>
+            <p>이거 대신 <b>${escapeHtml(data.alt)}</b> 어때요?</p>
+          </div>
+          <div class="bg-[#f3e8ee] border border-[#8c6239] rounded-xl p-2.5 text-xs sm:text-sm font-bold text-[#2b1d12]">
+            <p class="font-serif-magic font-bold text-sm text-[#6b151e] mb-0.5">⚠️ 걸릴 수 있는 질병 & 주의사항</p>
+            <p>${escapeHtml(data.disease)}</p>
+          </div>
+        </div>
+
+        <div class="py-3 border-b-2 border-dashed border-[#8c6239]">
+          <p class="font-serif-magic font-bold text-base text-[#6b151e] mb-1">🍯 AI 매점 꿀조합 처방</p>
+          <div class="bg-[#efe4cb] border-2 border-[#c99738] rounded-xl p-3 text-center">
+            <p class="text-[11px] font-bold text-[#5c3d28]">"${escapeHtml(data.comment)}"</p>
+            <p class="font-serif-magic font-bold text-xl mt-1 text-[#2b1d12]">${escapeHtml(snackName)} + ${escapeHtml(data.partner)}</p>
+            <p class="text-xs font-bold mt-1 text-[#4e3422]">${escapeHtml(data.reason)}</p>
+          </div>
+        </div>
+
+        <div class="pt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button id="bookmarkToggleBtn" type="button" class="magic-btn py-2 rounded-xl font-serif-magic font-bold text-sm ${isBookmarked ? 'bg-[#6b151e] text-[#f3d27a]' : 'bg-white text-[#2b1d12]'}">
+            ${isBookmarked ? '💖 찜 완료' : '🤍 찜하기'}
+          </button>
+          <button id="savePngBtn" type="button" class="magic-btn bg-[#c99738] text-[#2b1d12] py-2 rounded-xl font-serif-magic font-bold text-sm">
+            📸 이미지 저장
+          </button>
+          <button id="shareTextBtn" type="button" class="magic-btn bg-[#2b1d12] text-[#f3d27a] py-2 rounded-xl font-serif-magic font-bold text-sm">
+            📋 텍스트 공유
+          </button>
+        </div>
+
+        <div class="pt-3 text-center">
+          <div class="barcode"></div>
+          <p class="font-mono-receipt text-[10px] mt-1 tracking-widest text-[#5c3d28]">978 ${receiptNo} 2026 0909</p>
+        </div>
+      `;
+
+      const rc = document.getElementById('receiptContainer');
+      rc.classList.remove('animate-print'); void rc.offsetWidth; rc.classList.add('animate-print');
+
+      document.getElementById('bookmarkToggleBtn').addEventListener('click', () => {
+        if (!getCurrentUser()) { showToast('찜하기는 회원 전용이에요! 🔒'); return openAuthModal('login'); }
+        updateCurrentUser(u => {
+          const idx = u.bookmarks.indexOf(snackName);
+          if (idx >= 0) { u.bookmarks.splice(idx, 1); showToast(`'${snackName}' 보관함에서 삭제`); }
+          else { u.bookmarks.unshift(snackName); showToast(`'${snackName}' 보관함 저장! 💖`); }
+        });
+        renderReceipt(snackName, false);
+        renderMemberPanels();
+      });
+
+      document.getElementById('savePngBtn').addEventListener('click', () => downloadReceiptPng(snackName, data, receiptNo));
+      document.getElementById('shareTextBtn').addEventListener('click', () => {
+        const text = `[호그와트 허니듀크 주문서]\n간식: ${snackName} (${data.grade})\n열량 ${data.kcal}kcal / 당류 ${data.sugar}g / 나트륨 ${data.sodium}mg\n꿀조합: ${snackName} + ${data.partner}`;
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        showToast('주문서 내용이 복사되었어요! 📋');
+      });
+    }
+
+    function downloadReceiptPng(name, data, receiptNo) {
+      const canvas = document.getElementById('receiptCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fbf4e2';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#6b151e';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+      ctx.strokeStyle = '#c99738';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(22, 22, canvas.width - 44, canvas.height - 44);
+
+      ctx.fillStyle = '#6b151e';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 30px serif';
+      ctx.fillText('허니듀크 양피지 주문서', 230, 74);
+      ctx.fillStyle = '#5c3d28';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(`NO. #${receiptNo}  |  HOGWARTS LAB`, 230, 104);
+
+      ctx.fillStyle = '#2b1d12';
+      ctx.font = 'bold 38px serif';
+      ctx.fillText(`${data.emoji} ${name}`, 230, 195);
+      ctx.font = 'bold 26px serif';
+      ctx.fillText(`영양 등급: ${data.grade}`, 230, 245);
+
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 19px sans-serif';
+      ctx.fillText(`• 열량: ${data.kcal}kcal`, 50, 315);
+      ctx.fillText(`• 당류: ${data.sugar}g`, 50, 355);
+      ctx.fillText(`• 나트륨: ${data.sodium}mg`, 50, 395);
+      ctx.fillText(`• 대체 간식: ${data.alt}`, 50, 445);
+
+      ctx.fillStyle = '#efe4cb';
+      ctx.fillRect(40, 480, 380, 95);
+      ctx.strokeStyle = '#c99738';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(40, 480, 380, 95);
+
+      ctx.fillStyle = '#6b151e';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 21px serif';
+      ctx.fillText(`🍯 ${name} + ${data.partner}`, 230, 524);
+      ctx.fillStyle = '#2b1d12';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(data.comment, 230, 558);
+
+      const link = document.createElement('a');
+      link.download = `호그와트주문서_${name}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('양피지 주문서 이미지 저장 완료! 📸');
+    }
+
+    function runAnalyze(nameInput) {
+      const name = (nameInput || document.getElementById('snackInput').value).trim();
+      if (!name) {
+        showToast('간식 이름을 먼저 입력해 주세요! ✍️');
+        document.getElementById('snackInput').focus();
+        return;
+      }
+      showView('app');
+      switchTab('receipt');
+      renderReceipt(name, true);
+    }
+
+    // ==================== 매점 꿀조합 월드컵 ====================
+    function initWorldcup() {
+      wcRound = [...WORLDCUP_POOL].sort(() => Math.random() - 0.5);
+      wcNextRound = []; wcIndex = 0;
+      renderWorldcupMatch();
+    }
+    function renderWorldcupMatch() {
+      const status = document.getElementById('wcStatus');
+      const arena = document.getElementById('wcArena');
+      if (wcRound.length === 1) {
+        const winner = wcRound[0];
+        status.textContent = '🎉 최종 우승!';
+        arena.innerHTML = `
+          <div class="sm:col-span-2 bg-[#efe4cb] border-2 border-[#c99738] rounded-3xl p-6 text-center shadow">
+            <p class="text-5xl mb-2">${winner.emoji}</p>
+            <p class="font-serif-magic font-bold text-3xl text-[#6b151e]">${escapeHtml(winner.name)}</p>
+            <p class="text-sm font-bold mt-2 text-[#4e3422]">호그와트 최강 꿀조합으로 등극했어요! 👑</p>
+          </div>
+        `;
+        updateWizardUI('worldcup', { winner: winner.name });
+        if (getCurrentUser()) {
+          updateCurrentUser(u => { u.wcWinner = winner.name; });
+          showToast(`우승 조합 '${winner.name}' 저장 완료! 🏅`);
+        }
+        return;
+      }
+      const roundName = wcRound.length === 8 ? '8강' : wcRound.length === 4 ? '4강' : '결승';
+      status.textContent = `${roundName} · ${wcIndex + 1} / ${wcRound.length / 2}`;
+      const a = wcRound[wcIndex * 2], b = wcRound[wcIndex * 2 + 1];
+      arena.innerHTML = [a, b].map(item => `
+        <button type="button" data-wc-name="${escapeHtml(item.name)}" data-wc-emoji="${item.emoji}" class="wc-pick magic-btn bg-[#fffaf0] rounded-3xl p-6 text-center flex flex-col items-center justify-center gap-2">
+          <span class="text-5xl">${item.emoji}</span>
+          <span class="font-serif-magic font-bold text-xl text-[#2b1d12]">${escapeHtml(item.name)}</span>
+          <span class="text-xs font-bold bg-[#6b151e] text-[#f3d27a] px-3 py-0.5 rounded-full mt-1">이 조합 선택!</span>
+        </button>
+      `).join('');
+      arena.querySelectorAll('.wc-pick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          wcNextRound.push({ name: btn.dataset.wcName, emoji: btn.dataset.wcEmoji });
+          wcIndex++;
+          if (wcIndex >= wcRound.length / 2) { wcRound = wcNextRound; wcNextRound = []; wcIndex = 0; }
+          renderWorldcupMatch();
+        });
+      });
+    }
+
+    // ==================== 회원 패널 ====================
+    function renderMemberPanels() {
+      const user = getCurrentUser();
+      const bList = document.getElementById('bookmarkList');
+      if (!user || user.bookmarks.length === 0) {
+        bList.innerHTML = `<p class="text-sm font-bold text-center py-6 bg-[#fffaf0] border border-[#c99738] rounded-2xl">아직 찜한 간식이 없어요! 💖</p>`;
+      } else {
+        bList.innerHTML = user.bookmarks.map(name => {
+          const d = getSnackData(name);
+          return `
+            <div class="bg-[#fffaf0] border-2 border-[#c99738] rounded-2xl p-3 flex items-center justify-between gap-2">
+              <button type="button" data-open="${escapeHtml(name)}" class="bm-open text-left flex-1 cursor-pointer">
+                <p class="font-serif-magic font-bold text-lg">${d.emoji} ${escapeHtml(name)}</p>
+                <p class="text-xs font-bold text-[#5c3d28]">꿀조합: ${escapeHtml(d.partner)}</p>
+              </button>
+              <button type="button" data-del="${escapeHtml(name)}" class="bm-del magic-btn bg-[#6b151e] text-[#f3d27a] px-2.5 py-1 rounded-lg text-xs font-bold">삭제</button>
+            </div>
+          `;
+        }).join('');
+        bList.querySelectorAll('.bm-open').forEach(b => b.addEventListener('click', () => runAnalyze(b.dataset.open)));
+        bList.querySelectorAll('.bm-del').forEach(b => b.addEventListener('click', () => {
+          updateCurrentUser(u => { u.bookmarks = u.bookmarks.filter(n => n !== b.dataset.del); });
+          renderMemberPanels();
+        }));
+      }
+
+      const hList = document.getElementById('historyList');
+      if (!user || user.history.length === 0) {
+        hList.innerHTML = `<p class="text-sm font-bold text-center py-6 bg-[#fffaf0] border border-[#c99738] rounded-2xl">아직 분석 기록이 없어요! 🕒</p>`;
+      } else {
+        hList.innerHTML = user.history.map(item => `
+          <button type="button" data-open="${escapeHtml(item.name)}" class="hs-open magic-btn bg-[#fffaf0] rounded-xl p-2.5 flex items-center justify-between text-left">
+            <span class="font-serif-magic font-bold text-base">${getSnackData(item.name).emoji} ${escapeHtml(item.name)}</span>
+            <span class="font-mono-receipt text-[10px] text-[#5c3d28]">${item.date}</span>
+          </button>
+        `).join('');
+        hList.querySelectorAll('.hs-open').forEach(b => b.addEventListener('click', () => runAnalyze(b.dataset.open)));
+      }
+
+      const cList = document.getElementById('customComboList');
+      if (!user) cList.innerHTML = `<p class="text-xs font-bold text-[#6e5239] text-center">로그인하면 나만의 꿀조합을 저장할 수 있어요!</p>`;
+      else if (!user.customCombos || user.customCombos.length === 0) cList.innerHTML = `<p class="text-xs font-bold text-[#6e5239] text-center">첫 꿀조합을 등록해 보세요!</p>`;
+      else {
+        cList.innerHTML = user.customCombos.map((c, idx) => `
+          <div class="bg-[#fffaf0] border border-[#c99738] rounded-xl p-2.5 relative">
+            <button type="button" data-cidx="${idx}" class="c-del absolute right-2 top-2 text-xs font-bold text-[#6b151e] cursor-pointer">✕</button>
+            <p class="font-serif-magic font-bold text-sm pr-5">${escapeHtml(c.main)} + ${escapeHtml(c.partner)}</p>
+            <p class="text-xs font-bold text-[#5c3d28] mt-0.5">${escapeHtml(c.note)}</p>
+          </div>
+        `).join('');
+        cList.querySelectorAll('.c-del').forEach(b => b.addEventListener('click', () => {
+          updateCurrentUser(u => { u.customCombos.splice(Number(b.dataset.cidx), 1); });
+          renderMemberPanels();
+        }));
+      }
+
+      const stamps = user ? Math.min(10, user.stamps || 0) : 0;
+      document.getElementById('stampCountText').textContent = `${stamps} / 10`;
+      document.getElementById('stampGrid').innerHTML = Array.from({ length: 10 }, (_, i) => `
+        <div class="aspect-square rounded-2xl border-2 border-[#c99738] flex items-center justify-center text-2xl ${i < stamps ? 'bg-[#6b151e] text-[#f3d27a] shadow' : 'bg-[#fffaf0] opacity-70'}">
+          ${i < stamps ? '⚡' : `<span class="text-xs font-bold text-[#8c6239]">${i + 1}</span>`}
+        </div>
+      `).join('');
+      const secret = document.getElementById('hiddenRecipeBox');
+      secret.innerHTML = stamps >= 10
+        ? `<p class="font-serif-magic font-bold text-lg text-[#6b151e]">🎉 히든 마법 레시피 해금 완료!</p><p class="font-serif-magic font-bold text-xl mt-1">구운계란 + 요거트 + 사과 조각 + 견과류</p><p class="text-xs font-bold text-[#4e3422] mt-1">O.W.L. 시험 기간 두뇌 회전 최강 시크릿 볼!</p>`
+        : `<p class="text-sm font-bold text-[#5c3d28]">🔒 황금 도장 <b>${10 - stamps}개</b> 더 모으면 히든 레시피가 열려요!</p>`;
+    }
+
+    // ==================== 모달 제어 ====================
+    function openBgModal() {
+      updateWizardUI(currentSnackName ? 'analyze' : 'home', currentSnackName ? { snackName: currentSnackName, data: getSnackData(currentSnackName) } : {});
+      document.getElementById('bgModal').classList.remove('hidden');
+      document.getElementById('bgModal').classList.add('flex');
+    }
+    function closeBgModal() {
+      document.getElementById('bgModal').classList.add('hidden');
+      document.getElementById('bgModal').classList.remove('flex');
+    }
+    function openAuthModal(mode = 'login') {
+      authModalMode = mode;
+      const modal = document.getElementById('authModal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      const isSignup = mode === 'signup';
+      document.getElementById('authModalTitle').textContent = isSignup ? '호그와트 입학(가입) ✨' : '호그와트 로그인 🔑';
+      document.getElementById('authSubmitBtn').textContent = isSignup ? '가입하고 시작하기' : '입장하기';
+      document.getElementById('authNick').classList.toggle('hidden', !isSignup);
+      document.getElementById('authNick').required = isSignup;
+      document.getElementById('switchLoginBtn').className = `magic-btn py-1.5 rounded-xl font-serif-magic font-bold text-sm ${!isSignup ? 'bg-[#6b151e] text-[#f3d27a]' : 'bg-white text-[#2b1d12]'}`;
+      document.getElementById('switchSignupBtn').className = `magic-btn py-1.5 rounded-xl font-serif-magic font-bold text-sm ${isSignup ? 'bg-[#6b151e] text-[#f3d27a]' : 'bg-white text-[#2b1d12]'}`;
+    }
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+      document.getElementById('authModal').classList.remove('flex');
+    }
+    function openMypageModal() {
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+      const cnt = user.analyzeCount || 0;
+      let emoji = '🐣', title = '머글 뉴비';
+      if (cnt >= 7) { emoji = '👑'; title = '허니듀크 마스터'; }
+      else if (cnt >= 3) { emoji = '🧭'; title = '호그와트 탐험가'; }
+      document.getElementById('badgeEmoji').textContent = emoji;
+      document.getElementById('mypageNick').textContent = user.nickname;
+      document.getElementById('mypageTitle').textContent = title;
+      document.getElementById('statAnalyzed').textContent = `${cnt}회`;
+      document.getElementById('statBookmarked').textContent = `${user.bookmarks.length}개`;
+      document.getElementById('statStamps').textContent = `${Math.min(10, user.stamps || 0)}개`;
+      const winBox = document.getElementById('mypageWinnerBadge');
+      if (user.wcWinner) { winBox.classList.remove('hidden'); winBox.textContent = `🏆 역대 월드컵 1위: ${user.wcWinner}`; }
+      else winBox.classList.add('hidden');
+
+      const aBox = document.getElementById('allergyCheckboxes');
+      const userAllergies = user.allergies || [];
+      aBox.innerHTML = ALLERGY_OPTIONS.map(tag => `
+        <label class="flex items-center gap-1.5 bg-white border border-[#c99738] rounded-lg px-2 py-1.5 cursor-pointer">
+          <input type="checkbox" value="${tag}" ${userAllergies.includes(tag) ? 'checked' : ''} class="allergy-chk accent-[#6b151e]">
+          <span>${tag}</span>
+        </label>
+      `).join('');
+      aBox.querySelectorAll('.allergy-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const checked = Array.from(aBox.querySelectorAll('.allergy-chk:checked')).map(c => c.value);
+          updateCurrentUser(u => { u.allergies = checked; });
+          showToast('알레르기 필터가 저장되었어요!');
+          if (currentSnackName) renderReceipt(currentSnackName, false);
+        });
+      });
+      document.getElementById('mypageModal').classList.remove('hidden');
+      document.getElementById('mypageModal').classList.add('flex');
+    }
+
+    // ==================== 이벤트 바인딩 ====================
+    document.getElementById('logoBtn').addEventListener('click', () => showView('home'));
+    document.getElementById('startAppBtn').addEventListener('click', () => showView('app'));
+    document.getElementById('modePhoneBtn').addEventListener('click', () => { applyMode('phone'); showView('app'); });
+    document.getElementById('modeLaptopBtn').addEventListener('click', () => { applyMode('laptop'); showView('app'); });
+    document.querySelectorAll('.home-sticker').forEach(btn => btn.addEventListener('click', () => {
+      document.getElementById('snackInput').value = btn.dataset.homeSnack;
+      runAnalyze(btn.dataset.homeSnack);
+    }));
+    document.getElementById('analyzeBtn').addEventListener('click', () => runAnalyze());
+    document.getElementById('snackInput').addEventListener('keydown', e => { if (e.key === 'Enter') runAnalyze(); });
+    document.getElementById('starRouletteBtn').addEventListener('click', () => {
+      const icon = document.getElementById('starIcon');
+      icon.classList.remove('spin-once'); void icon.offsetWidth; icon.classList.add('spin-once');
+      const keys = Object.keys(SNACK_DB);
+      const pick = keys[Math.floor(Math.random() * keys.length)];
+      document.getElementById('snackInput').value = pick;
+      showToast(`⭐ 랜덤 당첨! '${pick}' 분석 중!`);
+      runAnalyze(pick);
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('wcRestartBtn').addEventListener('click', initWorldcup);
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      updateCurrentUser(u => { u.history = []; }); renderMemberPanels();
+    });
+
+    // 배경 & 마법사 모달
+    document.getElementById('openBgModalBtn').addEventListener('click', openBgModal);
+    document.querySelectorAll('.open-wizard-quick').forEach(b => b.addEventListener('click', openBgModal));
+    document.getElementById('closeBgModal').addEventListener('click', closeBgModal);
+    document.getElementById('wizardNameInput').addEventListener('input', e => {
+      const cfg = loadBgSettings(); cfg.wizardName = e.target.value; saveBgSettings(cfg);
+      updateWizardUI(currentSnackName ? 'analyze' : 'home', currentSnackName ? { snackName: currentSnackName, data: getSnackData(currentSnackName) } : {});
+    });
+    document.querySelectorAll('.tone-btn').forEach(btn => btn.addEventListener('click', () => {
+      const cfg = loadBgSettings(); cfg.wizardTone = btn.dataset.tone; saveBgSettings(cfg);
+      updateWizardUI(currentSnackName ? 'analyze' : 'home', currentSnackName ? { snackName: currentSnackName, data: getSnackData(currentSnackName) } : {});
+      showToast(`${TONE_LABELS[btn.dataset.tone]} 적용 완료! 🪄`);
+    }));
+    document.querySelectorAll('.bg-theme-btn').forEach(btn => btn.addEventListener('click', () => {
+      const cfg = loadBgSettings(); cfg.theme = btn.dataset.theme; cfg.customImg = ''; saveBgSettings(cfg);
+      applyMagicBg(); showToast('기숙사 배경이 변경되었어요! 🏰');
+    }));
+    document.getElementById('bgOpacitySlider').addEventListener('input', e => {
+      const cfg = loadBgSettings(); cfg.opacity = Number(e.target.value); saveBgSettings(cfg); applyMagicBg();
+    });
+    document.getElementById('bgBlurSlider').addEventListener('input', e => {
+      const cfg = loadBgSettings(); cfg.blur = Number(e.target.value); saveBgSettings(cfg); applyMagicBg();
+    });
+    document.getElementById('bgUploadInput').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const cfg = loadBgSettings(); cfg.customImg = ev.target.result; saveBgSettings(cfg);
+        applyMagicBg(); showToast('내 호그와트 사진이 배경에 적용되었어요! 🖼️');
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('bgClearUploadBtn').addEventListener('click', () => {
+      const cfg = loadBgSettings(); cfg.customImg = ''; saveBgSettings(cfg);
+      applyMagicBg(); showToast('업로드한 사진을 지웠어요.');
+    });
+
+    // 커스텀 꿀조합 모달
+    document.getElementById('openCustomComboBtn').addEventListener('click', () => {
+      if (!getCurrentUser()) { showToast('회원 전용 기능이에요! 🔒'); return openAuthModal('login'); }
+      document.getElementById('customComboModal').classList.remove('hidden');
+      document.getElementById('customComboModal').classList.add('flex');
+    });
+    document.getElementById('closeCustomModal').addEventListener('click', () => {
+      document.getElementById('customComboModal').classList.add('hidden');
+      document.getElementById('customComboModal').classList.remove('flex');
+    });
+    document.getElementById('customComboForm').addEventListener('submit', e => {
+      e.preventDefault();
+      updateCurrentUser(u => {
+        u.customCombos = u.customCombos || [];
+        u.customCombos.unshift({
+          main: document.getElementById('customMain').value.trim(),
+          partner: document.getElementById('customPartner').value.trim(),
+          note: document.getElementById('customNote').value.trim()
+        });
+      });
+      e.target.reset();
+      document.getElementById('customComboModal').classList.add('hidden');
+      document.getElementById('customComboModal').classList.remove('flex');
+      showToast('나만의 꿀조합 저장 완료! 🧪'); renderMemberPanels();
+    });
+
+    // 인증 모달
+    document.getElementById('closeAuthModal').addEventListener('click', closeAuthModal);
+    document.getElementById('switchLoginBtn').addEventListener('click', () => openAuthModal('login'));
+    document.getElementById('switchSignupBtn').addEventListener('click', () => openAuthModal('signup'));
+    document.getElementById('closeMypageModal').addEventListener('click', () => {
+      document.getElementById('mypageModal').classList.add('hidden');
+      document.getElementById('mypageModal').classList.remove('flex');
+    });
+    document.getElementById('quickDemoLoginBtn').addEventListener('click', () => {
+      loadUsers(); localStorage.setItem(KEYS.SESSION, 'harry');
+      closeAuthModal(); renderAuthHeader(); renderMemberPanels();
+      showToast('해리 포터 계정으로 로그인 완료! ⚡');
+      if (currentSnackName) renderReceipt(currentSnackName, false);
+    });
+    document.getElementById('authForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('authId').value.trim();
+      const pw = document.getElementById('authPw').value.trim();
+      const nick = document.getElementById('authNick').value.trim();
+      const users = loadUsers();
+      if (authModalMode === 'signup') {
+        if (users[id]) return showToast('이미 존재하는 아이디예요!');
+        users[id] = { pw, nickname: nick || id, bookmarks: [], history: [], customCombos: [], analyzeCount: 0, stamps: 0, allergies: [], wcWinner: '' };
+        saveUsers(users); localStorage.setItem(KEYS.SESSION, id);
+        showToast(`${users[id].nickname}님 호그와트 입학을 환영해요! ⚡`);
+      } else {
+        if (!users[id] || users[id].pw !== pw) return showToast('아이디 또는 비밀번호가 맞지 않아요!');
+        localStorage.setItem(KEYS.SESSION, id);
+        showToast(`${users[id].nickname}님 반가워요! ✨`);
+      }
+      e.target.reset(); closeAuthModal(); renderAuthHeader(); renderMemberPanels();
+      if (currentSnackName) renderReceipt(currentSnackName, false);
+    });
+
+    // 초기화
+    loadUsers();
+    applyMagicBg();
+    updateWizardUI('home');
+    renderAuthHeader();
+    renderChips();
+    renderMemberPanels();
+    applyMode(currentMode);
+  </script>
+</body>
+</html>

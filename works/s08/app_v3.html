@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>편식이 - 매점 꿀조합</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 캔버스 폭죽 효과 로드 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- 구글 폰트 로드 -->
+    <link href="https://fonts.googleapis.com/css2?family=Gmarket+Sans:wght@400;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                        title: ['"Gmarket Sans"', 'sans-serif'],
+                    },
+                    animation: {
+                        'spin-slow': 'spin 15s linear infinite',
+                        'pulse-glow': 'pulseGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'shake': 'shake 0.4s ease-in-out',
+                    },
+                    keyframes: {
+                        pulseGlow: {
+                            '0%, 100%': { opacity: 1, transform: 'scale(1)' },
+                            '50%': { opacity: .7, transform: 'scale(1.05)' },
+                        },
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '25%': { transform: 'translateX(-10px)' },
+                            '50%': { transform: 'translateX(10px)' },
+                            '75%': { transform: 'translateX(-10px)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 블랙홀 배경 효과 */
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+        }
+        
+        .blackhole-bg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 150vw;
+            height: 150vw;
+            max-width: 800px;
+            max-height: 800px;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(107,33,168,0.2) 0%, rgba(0,0,0,1) 60%);
+            border-radius: 50%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .blackhole-core {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200px;
+            height: 200px;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(0,0,0,1) 20%, rgba(168,85,247,0.3) 50%, transparent 70%);
+            border-radius: 50%;
+            box-shadow: 0 0 100px 20px rgba(168, 85, 247, 0.4);
+        }
+
+        /* 모바일 앱 컨테이너 스타일 */
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+</head>
+<body>
+    <!-- 사이렌 오버레이 (위험 시 깜빡임) -->
+    <div id="sirenOverlay" class="fixed inset-0 bg-red-600/30 opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+    <!-- 배경 블랙홀 효과 -->
+    <div class="blackhole-bg animate-spin-slow"></div>
+    <div class="blackhole-core"></div>
+
+    <div id="mainContainer" class="app-container backdrop-blur-sm transition-transform duration-300">
+        <!-- 1. 맨 위 : 앱 이름과 한 줄 설명 -->
+        <header class="text-center mb-10 mt-6 flex flex-col items-center">
+            <div class="flex items-center justify-center gap-3 mb-3">
+                <!-- 첫 번째 사진: 편식이 타이틀 옆에 배치 -->
+                <img id="mascotImg" src="https://api.dicebear.com/9.x/bottts/svg?seed=Felix&backgroundColor=6b21a8" alt="편식이 마스코트" class="w-16 h-16 md:w-20 md:h-20 rounded-2xl shadow-[0_0_15px_rgba(168,85,247,0.5)] border-2 border-purple-400 object-cover cursor-pointer transition-transform active:scale-90" onclick="pokeMascot()">
+                <h1 class="text-6xl md:text-7xl font-black font-title text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-red-500 drop-shadow-[0_0_10px_rgba(236,72,153,0.8)] tracking-wider">
+                    편식이
+                </h1>
+            </div>
+            <p class="text-xl text-gray-300 font-bold">당신의 매점 간식을 우주 최강으로! 🚀</p>
+        </header>
+
+        <!-- 2. 입력칸 & 버튼 -->
+        <main class="flex-grow flex flex-col gap-4">
+            <div class="relative">
+                <input 
+                    type="text" 
+                    id="snackInput" 
+                    placeholder="예: 새우깡, 초코파이, 신라면" 
+                    class="w-full bg-gray-900/80 border-2 border-purple-500/50 rounded-2xl p-5 text-2xl text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 focus:ring-4 focus:ring-pink-500/30 transition-all font-bold shadow-[0_4px_20px_rgba(0,0,0,0.5)]"
+                    onkeypress="handleEnter(event)"
+                >
+                <div id="errorMsg" class="absolute -bottom-8 left-2 text-red-400 font-bold hidden text-sm md:text-base">간식 이름을 입력해줘! 👀</div>
+            </div>
+            
+            <div id="btnContainer" class="flex gap-2 mt-4 transition-all duration-300">
+                <button 
+                    id="analyzeBtn" 
+                    onclick="analyzeSnack()"
+                    class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-black text-2xl py-5 rounded-2xl shadow-[0_0_20px_rgba(236,72,153,0.5)] transition-all transform active:scale-95 border border-pink-400/50"
+                >
+                    AI 분석하기 🔍
+                </button>
+                <button 
+                    onclick="randomGacha()"
+                    class="w-1/4 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-400 hover:to-orange-400 text-white font-black text-xl py-5 rounded-2xl shadow-[0_0_20px_rgba(245,158,11,0.5)] transition-all transform active:scale-95 border border-yellow-400/50 flex flex-col items-center justify-center gap-1"
+                >
+                    <span class="text-2xl">🎲</span>
+                    <span class="text-sm">뽑기</span>
+                </button>
+            </div>
+
+            <!-- 로딩 애니메이션 (숨김) -->
+            <div id="loading" class="hidden flex-col items-center justify-center mt-12 gap-5">
+                <div class="relative w-32 h-32 flex items-center justify-center">
+                    <!-- 빙글빙글 도는 로딩 동그라미 -->
+                    <div class="absolute inset-0 border-4 border-purple-500/30 border-t-pink-500 rounded-full animate-spin"></div>
+                    <!-- 두 번째 사진: 로딩 동그라미 안에서 고민하는 표정 -->
+                    <img src="https://api.dicebear.com/9.x/bottts/svg?seed=Aneka&backgroundColor=ec4899" alt="고민중" class="w-28 h-28 rounded-full object-cover shadow-[0_0_20px_rgba(236,72,153,0.3)] animate-pulse">
+                </div>
+                <p class="text-xl font-bold text-purple-300 animate-pulse">어떤 간식일까 고민하는 중... 🤔</p>
+            </div>
+
+            <!-- 3. 결과 & 4. 추천 영역 (숨김) -->
+            <div id="resultArea" class="hidden mt-10 flex flex-col items-center opacity-0 transition-opacity duration-700">
+                <!-- 간식 이름을 크게 보여주는 영역 -->
+                <h2 id="resultTitle" class="text-3xl font-black text-white mb-2 text-center break-keep">
+                    [<span id="resultSnackName" class="text-pink-400">간식명</span>] 영양 등급
+                </h2>
+                
+                <!-- MBTI 칭호 -->
+                <div id="mbtiTitle" class="mb-6 px-5 py-1.5 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-bold text-lg shadow-lg border border-white/20">
+                    👑 <span class="tracking-wide">분석 중...</span>
+                </div>
+
+                <!-- 큰 영양 등급 표시 -->
+                <div id="gradeBox" class="w-40 h-40 rounded-3xl flex flex-col items-center justify-center mb-8 border-4 transform transition-transform duration-500 hover:scale-105">
+                    <span id="gradeLetter" class="text-5xl font-black mb-2">높음</span>
+                    <span id="gradeText" class="text-sm font-bold text-gray-300">건강 점수</span>
+                </div>
+
+                <!-- 영양 성분 표시 영역 (실제 데이터 렌더링) -->
+                <div class="w-full bg-gray-900/80 p-5 rounded-2xl mb-8 border border-gray-700 shadow-lg flex justify-around text-center">
+                    <div class="flex flex-col">
+                        <span class="text-sm text-gray-400 mb-1">당류</span>
+                        <span id="nutriSugar" class="font-bold text-2xl text-white">0g</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-sm text-gray-400 mb-1">포화지방</span>
+                        <span id="nutriFat" class="font-bold text-2xl text-white">0g</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-sm text-gray-400 mb-1">나트륨</span>
+                        <span id="nutriSodium" class="font-bold text-2xl text-white">0mg</span>
+                    </div>
+                </div>
+
+                <!-- 꿀조합 / 피드백 영역 -->
+                <div id="reportBox" class="w-full p-6 rounded-3xl border shadow-2xl relative overflow-hidden transition-colors duration-500">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-white opacity-30"></div>
+                    <h3 class="text-2xl font-black text-white mb-4 flex items-center gap-2">
+                        <span>✨</span> AI 분석 리포트
+                    </h3>
+                    <p id="recommendationText" class="text-xl leading-relaxed text-white font-bold break-keep">
+                        ...
+                    </p>
+                </div>
+                
+                <button onclick="resetApp()" class="mt-8 text-gray-400 hover:text-white underline text-lg font-bold">
+                    다른 간식 분석하기
+                </button>
+            </div>
+            
+            <!-- 5. 면책 조항 (안내 문구) -->
+            <footer class="mt-auto pt-10 pb-4 text-center">
+                <p class="text-gray-500 text-xs font-normal">
+                    ※ 본 결과는 학습용 참고 정보이며 의학적 판단이 아닙니다.
+                </p>
+            </footer>
+        </main>
+    </div>
+
+    <!-- 로직 스크립트 -->
+    <script>
+        // 요청하신 원본 CSV 데이터
+        const rawData = `새우깡 90g,과자,5,610,8,6
+포카칩오리지널 66g,과자,0.9,253,9,4.4
+감자깡 75g,과자,4,475,4.5,5
+양파링 오리지널 80g,과자,5,550,6,2.8
+꼬깔콘고소한맛 67g,과자,2.2,380,8,3.1
+오징어땅콩고추장마요맛 92g,과자,18.4,644,6.1,9.2
+홈런볼 커스타드 41g,과자,14,90,5,3
+칸쵸 54g,과자,17,155,7,3.5
+빼빼로 54g,과자,15,250,7,5
+초코송이 36g,과자,15,80,6,2
+고래밥볶음양념맛 46g,과자,5,320,3.5,4
+꿀꽈배기 90g,과자,21,230,8,2.8
+바나나킥 75g,과자,37,100,1.7,3
+인디안밥 83g,과자,3.3,620,7,5
+조청유과 96g,과자,24,250,11,2.4
+참크래커 56g,과자,1,390,4.4,5
+쿠크다스화이트토르테 72g,과자,28,150,15,4
+초코파이 40g,과자,15,105,4.5,2
+몽쉘 딸기 32g,과자,9,65,6,2.2
+허니버터칩 60g,과자,3,230,7,3
+수미칩오리지널 85g,과자,6,368,7.7,5.7
+도리토스나쵸치즈맛 84g,과자,3.9,504,6.4,6.2
+치토스매콤달콤한맛 64g,과자,2,530,8,3.7
+케이준눈을감자 56g,과자,1.9,410,7.8,3.7
+프링글스오리지날 53g,과자,0,249,6.5,2.7
+카라멜콘땅콩 24g,과자,7,40,2,1
+죠리퐁 74g,과자,23,120,4.4,3
+마이쮸사과 44g,과자,24.8,10,3.9,0.7
+왕꿈틀이 67g,과자,12,20,0,4
+새콤달콤포도 29g,과자,16.3,0,2.9,0
+목캔디 허브민트 38g,과자,28,0,0,0
+자유시간아몬드 36g,과자,17,65,3.5,3
+자유시간 36g,과자,19,55,4,3
+프레첼솔티카라멜맛 80g,과자,21,340,6,3
+쌀과자 90g,과자,27,30,0,6
+맛동산 프레첼맛 90g,과자,17,490,4.8,7
+코카콜라 300ml,음료,32,9,0,0
+코카-콜라 제로제로 350ml,음료,0,21,0,0
+펩시 245ml,음료,27,5,0,0
+칠성사이다 355ml,음료,37.7,7,0,0
+칠성사이다제로 250ml,음료,0.1,10,0,0
+스프라이트 250ml,음료,30,25,0,0.8
+환타오렌지향 355ml,음료,48,11,0,0
+밀키스 250ml,음료,31,129,0,1
+포카리스웨트 이온워터 500ml,음료,12,270,0,0
+게토레이오렌지향 600ml,음료,36,270,0,0
+파워에이드퍼플스톰 600ml,음료,16,318,0,0
+토레타! 500ml,음료,20,290,0,0.8
+데미소다자몽 250ml,음료,26,0,0,0
+델몬트오렌지 400ml,음료,37,16,0,2
+미닛메이드쿠우오렌지 300ml,음료,16,45,0,0
+쌕쌕오렌지 238ml,음료,15,26,0,0
+포도봉봉 340ml,음료,44,61,0,0
+아침햇살 180ml,음료,13,14,2.3,0
+비락식혜 238ml,음료,12,10,0,0
+비타500골드 100ml,음료,11,20,0,0
+레쓰비마일드 200ml,음료,13.7,98,0,1.1
+조지아맥스커피 240ml,음료,20,96,1.3,2
+칸타타아메리카노 275ml,음료,10,129,0,0.7
+가벼운매력옥수수수염차 500ml,음료,0,15,0,0
+트레비레몬 500ml,음료,0,15,0,0
+씨그램플레인 350ml,음료,0,11,0,0
+베지밀고칼슘두유 190ml,음료,8,160,1.5,6
+남양진콩두유 190ml,음료,6,190,1.7,6
+아몬드브리즈 오리지널 190ml,음료,5.1,116,0.2,1
+핫식스 250ml,음료,29,70,0,0
+몬스터 에너지 355ml,음료,41,273,0,1
+쿨피스복숭아 350ml,음료,30,140,0.4,0
+립톤아이스티복숭아 500ml,음료,40,25,0,0
+빅단팥빵 100g,빵,29,320,3.4,7
+정통크림빵 75g,빵,15,210,6,6
+완듀소보로 100g,빵,20,340,6,5
+화끈소시지빵 120g,빵,12,810,7,8
+하이하이소시지피자빵 105g,빵,13,420,4.5,6
+초코구움도넛 40g,빵,12,110,2.7,2
+버터구움도넛 40g,빵,13,100,3.2,2
+플레인머핀 75g,빵,22,200,1.8,3
+초코머핀 75g,빵,17,250,2.6,4
+빵부장 소금빵 55g,빵,12,300,6,3
+보름달 88g,빵,28,140,5,4
+마들렌 15g,빵,4,15,2.7,1
+핫마요 소시지빵 100g,빵,5,660,6.8,9.5
+신라면 120g,간편식,4,1790,9,10
+신라면컵 65g,간편식,3,1290,5,5
+진라면(순한맛) 120g,간편식,4,1780,8,12
+진라면Cup순한맛 65g,간편식,3,1170,3.5,7
+육개장 86g,간편식,3,1590,7,7
+불닭볶음면 140g,간편식,7,1280,8,12
+컵불닭볶음면 70g,간편식,6,630,5,6
+안성탕면 125g,간편식,3,1790,9,3
+컵누들 우동맛 38.1g,간편식,3,890,0,2
+왕뚜껑컵 65g,간편식,3,1050,4.3,5
+튀김우동컵 62g,간편식,4,1200,5,4
+갈비삼각 101g,간편식,2.4,394,0.8,6
+콘치즈삼각 101g,간편식,3.9,765,1.3,4.1
+게딱지삼각 101g,간편식,0.7,559,0.8,3.9
+참치김밥 252g,간편식,7.9,1129,3.7,19.4
+근본김밥 220g,간편식,3.5,750,1.8,10.4
+햄치즈샌드위치 189g,간편식,5,1030,4.6,16
+클럽9샌드위치 175g,간편식,7,1220,4.5,23
+오징어버거 209g,간편식,17,1252,6.1,15.8
+더블버거 277g,간편식,19.5,1357,7.7,31.7
+미트칠리핫도그 181g,간편식,11,910,9,13
+딥치즈핫도그 175g,간편식,11,940,11,12
+더블샌드위치 205g,간편식,14.9,691,4.7,9.8
+바나나맛우유 200ml,유제품,20,60,3.5,4
+연세 바나나맛우유 190ml,유제품,18,61,3,4.5
+초코우유 190ml,유제품,25,110,1.3,4
+딸기우유 200ml,유제품,17,90,2.2,4
+연세우유 190ml,유제품,9.5,95,4.8,5.7
+요플레 플레인 85g,유제품,4.8,60,1.7,3
+불가리스 사과 150ml,유제품,11,86,2.6,5
+헬리코박터 프로젝트 윌(Will) 오리지날 150ml,유제품,13,90,2.7,5
+비요뜨크런치볼 143g,유제품,19,100,5,7
+비요뜨후르트링 136g,유제품,15,105,3,6
+액티비아 컵 사과 150g,유제품,17,60,1.2,5
+딸기요거트 80g,유제품,11,50,1.2,2.2
+하루견과 베리스윗 25g,과일·견과,4.2,2,1.1,5
+하루한줌 980 견과믹스 25g,과일·견과,4.2,1,1.3,4.4
+카라멜솔티드아몬드 20g,과일·견과,3,110,1.2,4
+체다치즈맛아몬드 20g,과일·견과,1,140,0.8,5
+허니버터아몬드 18g,과일·견과,3,35,1.3,4
+한줌견과 원데이 프리미엄 20g,과일·견과,4,0,1.1,3
+화이트 치즈 아몬드 20g,과일·견과,6,35,4.9,3
+사과칩 15g,과일·견과,10,9,0,0.2
+동결건조딸기 18g,과일·견과,13.6,2,0,0.4
+군고구마 말랭이 50g,과일·견과,6,129,0,1
+감말랭이 50g,과일·견과,3.7,2,0,2.3
+츄앤리얼군밤 80g,과일·견과,7,0,0,3
+건망고 35g,과일·견과,22,44,0.2,0.8
+더연바나나칩 25g,과일·견과,13.5,0,0,1
+꼬북칩 초코츄러스 80g,과자,24,180,14,4
+오레오 화이트크림 100g,과자,38,420,13,4
+포카칩 어니언 66g,과자,2,290,8,4
+뿌셔뿌셔 불고기맛 90g,과자,8,750,7,8
+메로나 75ml,아이스크림,14,40,2.5,1
+돼지바 70ml,아이스크림,17,50,4,2
+월드콘 160ml,아이스크림,25,75,7,3
+붕어싸만코 150ml,아이스크림,24,110,4,3
+탱크보이 120ml,아이스크림,16,10,0.5,0
+하리보 골드베렌 100g,과자,46,5,0.1,6.9
+트위즐러 체리맛 100g,과자,54,340,0.5,3
+지구젤리 1개(18g),과자,10,5,0,0.5
+포켓몬빵(돌아온 고오스 초코케익) 85g,빵,31,230,7,5
+포켓몬빵(로켓단 초코롤) 85g,빵,28,210,6,5
+연세우유 우유생크림빵 130g,빵,16,210,12,6
+카프리썬 오렌지 200ml,음료,15,10,0,0
+허쉬 초코드링크 235ml,음료,28,100,2.5,6
+육개장 사발면 86g,라면,4,1590,6,7
+불닭볶음면 큰컵 105g,라면,8,970,8,10
+참깨라면 큰컵 110g,라면,4,1540,8,11
+짜파게티 범벅 70g,라면,5,840,5,5
+마이구미 포도 66g,과자,43,15,0,4
+아이셔 청사과맛 42g,과자,29,0,1.4,0
+페레로로쉐 3구 37.5g,과자,15,20,5.3,3
+맥스봉 치즈 55g,간식,2,360,3.2,6
+감동란 2알 100g,간식,0,390,2.8,12
+참치마요 삼각김밥 105g,간식,2,350,2.5,5
+전주비빔 삼각김밥 105g,간식,4,480,1,4
+스트링치즈 20g,간식,0,150,3,5
+구구콘 160ml,아이스크림,26,90,7,4
+빠삐코 130ml,아이스크림,19,45,2,2
+설레임 밀크쉐이크 160ml,아이스크림,23,65,5,3
+더위사냥 140ml,아이스크림,21,30,1,1
+엔초 85ml,아이스크림,20,55,9,3
+초코블랑 45g,빵,16,110,6,2
+뚱카롱(크림치즈) 1개 40g,간식,15,40,6,3
+콘칩 70g,과자,2,280,12,3
+포스틱 84g,과자,2,360,10,3
+눈을감자 56g,과자,1,230,8,3
+나쵸 치즈맛 92g,과자,2,540,11,5
+데미소다 사과 250ml,음료,25,15,0,0
+갈아만든배 340ml,음료,40,25,0,0
+초록매실 175ml,음료,18,10,0,0
+의성마늘 핫바 70g,간식,3,450,5,8
+숯불구이맛 후랑크 90g,간식,4,650,8,11
+천하장사 소시지 50g,간식,2,310,2,5
+편의점 매콤달콤 닭강정 200g,간식,18,850,4,15
+불닭치즈삼각(조합),찐조합,10.9,2045,12.5,15.9
+마크정식(스파게티+소시지+치즈),찐조합,20,1800,15,20
+신라면+핫바(조합),찐조합,10,2500,16,18`;
+
+        // 문자열 데이터를 객체 배열로 변환
+        const snackDB = rawData.trim().split('\n').map(line => {
+            const [name, category, sugar, sodium, satFat, protein] = line.split(',');
+            return {
+                name: name.trim(),
+                category: category.trim(),
+                sugar: parseFloat(sugar),
+                sodium: parseFloat(sodium),
+                satFat: parseFloat(satFat),
+                protein: parseFloat(protein)
+            };
+        });
+
+        // [재미 3] 캐릭터 괴롭히기 (이스터에그)
+        let pokeCount = 0;
+        function pokeMascot() {
+            pokeCount++;
+            const mascot = document.getElementById('mascotImg');
+            if (pokeCount === 3) {
+                mascot.src = "https://api.dicebear.com/9.x/bottts/svg?seed=Snort&backgroundColor=ef4444"; 
+                alert("아얏! 찌르지 마! 분석하느라 바쁘단 말이야 😡");
+            } else if (pokeCount === 7) {
+                mascot.src = "https://api.dicebear.com/9.x/bottts/svg?seed=Skull&backgroundColor=000000"; 
+                alert("...시스템 오류... 삐리릿... 더 찌르면 폭발합니다 💀");
+            } else if (pokeCount === 10) {
+                alert("아아아악! 몰라 배째! 💥 (화면이 뒤집힙니다)");
+                document.body.style.transition = "transform 0.5s";
+                document.body.style.transform = "rotate(180deg)"; // 화면 전체 뒤집기!
+                setTimeout(() => {
+                    document.body.style.transform = "rotate(0deg)"; // 4초 뒤 원상복구
+                    pokeCount = 0;
+                    mascot.src = "https://api.dicebear.com/9.x/bottts/svg?seed=Felix&backgroundColor=6b21a8";
+                }, 4000);
+            } else if (pokeCount > 7 && pokeCount < 10) {
+                document.getElementById('mainContainer').classList.add('animate-shake');
+                setTimeout(() => document.getElementById('mainContainer').classList.remove('animate-shake'), 400);
+            }
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') {
+                analyzeSnack();
+            }
+        }
+
+        // [재미 2] 우주 가챠 (랜덤 뽑기)
+        function randomGacha() {
+            const inputField = document.getElementById('snackInput');
+            const errorMsg = document.getElementById('errorMsg');
+            const resultArea = document.getElementById('resultArea');
+            const loading = document.getElementById('loading');
+            
+            errorMsg.classList.add('hidden');
+            inputField.classList.remove('border-red-500');
+            
+            resultArea.classList.add('hidden');
+            resultArea.classList.remove('opacity-100');
+            document.getElementById('btnContainer').classList.add('hidden');
+            document.getElementById('btnContainer').classList.remove('flex');
+            loading.classList.remove('hidden');
+            loading.classList.add('flex');
+
+            // 슬롯머신 효과
+            let gachaCount = 0;
+            const gachaInterval = setInterval(() => {
+                const randomTemp = snackDB[Math.floor(Math.random() * snackDB.length)];
+                inputField.value = randomTemp.name;
+                gachaCount++;
+                if (gachaCount > 10) {
+                    clearInterval(gachaInterval);
+                    // 찐조합을 제외한 일반 간식 중에서만 랜덤 추천
+                    const normalSnacks = snackDB.filter(s => s.category !== '찐조합');
+                    const finalSnack = normalSnacks[Math.floor(Math.random() * normalSnacks.length)];
+                    inputField.value = finalSnack.name;
+                    
+                    setTimeout(() => {
+                        loading.classList.add('hidden');
+                        loading.classList.remove('flex');
+                        showResult(finalSnack);
+                        resultArea.classList.remove('hidden');
+                        setTimeout(() => resultArea.classList.add('opacity-100'), 50);
+                        
+                        // [재미 1] 가챠 성공 폭죽 효과!
+                        confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+                    }, 500);
+                }
+            }, 100);
+        }
+
+        function analyzeSnack() {
+            const rawInput = document.getElementById('snackInput').value;
+            const input = rawInput.trim().replace(/\s+/g, '').toLowerCase();
+            const errorMsg = document.getElementById('errorMsg');
+            const resultArea = document.getElementById('resultArea');
+            const loading = document.getElementById('loading');
+
+            if (!input) {
+                errorMsg.innerText = "간식 이름을 입력해줘! 👀";
+                errorMsg.classList.remove('hidden');
+                document.getElementById('snackInput').classList.add('border-red-500');
+                return;
+            }
+
+            // [재미 3] 비밀 키워드 이스터에그
+            if (input.includes("민트초코") || input.includes("민초")) {
+                alert("치약은 화장실에 양보하세요 🪥 (편식이는 굳건한 반민초파입니다)");
+                document.getElementById('snackInput').value = "";
+                return;
+            }
+            if (input.includes("파인애플피자") || input.includes("하와이안피자")) {
+                alert("따뜻한 과일이라니... 편식이 시스템 과부하 🤯🍍🍕");
+                document.getElementById('snackInput').value = "";
+                return;
+            }
+            if (input.includes("오이")) {
+                alert("오이는 간식이 아니야! 🥒 당장 멈춰!");
+                document.getElementById('snackInput').value = "";
+                return;
+            }
+            if (input.includes("선생님") || input.includes("교장")) {
+                alert("쉿! 선생님 몰래 먹는 간식이 제일 맛있는 법이지... 🤫🏃‍♂️");
+                document.getElementById('snackInput').value = "";
+                return;
+            }
+            if (input.includes("다이어트") || input.includes("살빼")) {
+                alert("다이어트? 매점에 온 이상 그 단어는 잊어라! 😎🍔");
+                document.getElementById('snackInput').value = "";
+                return;
+            }
+            if (input.includes("편식이")) {
+                alert("나 불렀어? 🤖 난 간식 대신 전기를 먹고 살지! ⚡ (찌릿)");
+                document.getElementById('snackInput').value = "";
+                return;
+            }
+            if (input.includes("마라탕")) {
+                alert("혈중 마라 농도 부족! 🚨 맵찔이는 출입 금지! 🌶️🔥");
+                document.getElementById('snackInput').value = "";
+                return;
+            }
+            if (input.includes("탕후루")) {
+                alert("치과 의사 선생님이 이 검색어를 좋아합니다... 🦷✨ (혈당 스파이크 쫙!)");
+                document.getElementById('snackInput').value = "";
+                return;
+            }
+            if (input === "제로" || input.includes("제로콜라")) {
+                alert("0칼로리면 살 안 쪄! (아마도...) 😇 마이너스 칼로리 가즈아!");
+                document.getElementById('snackInput').value = "";
+                return;
+            }
+            if (input.includes("시험") || input.includes("공부")) {
+                alert("시험 기간엔 역시 당 충전이 합법이지! 📚⚡ (자기합리화 완료)");
+                document.getElementById('snackInput').value = "";
+                return;
+            }
+
+            let foundSnack = snackDB.find(snack => {
+                const dbName = snack.name.replace(/\s+/g, '').toLowerCase();
+                return dbName.includes(input);
+            });
+
+            if (!foundSnack) {
+                errorMsg.innerText = "데이터에 없는 간식이야! 다시 입력해줘 🥲";
+                errorMsg.classList.remove('hidden');
+                document.getElementById('snackInput').classList.add('border-red-500');
+                return;
+            }
+
+            errorMsg.classList.add('hidden');
+            document.getElementById('snackInput').classList.remove('border-red-500');
+            
+            // 상태 초기화
+            document.getElementById('mascotImg').src = "https://api.dicebear.com/9.x/bottts/svg?seed=Felix&backgroundColor=6b21a8";
+            pokeCount = 0; 
+            document.getElementById('sirenOverlay').classList.remove('animate-pulse');
+            document.getElementById('sirenOverlay').classList.add('opacity-0');
+
+            resultArea.classList.add('hidden');
+            resultArea.classList.remove('opacity-100');
+            document.getElementById('btnContainer').classList.add('hidden');
+            document.getElementById('btnContainer').classList.remove('flex');
+            loading.classList.remove('hidden');
+            loading.classList.add('flex');
+
+            setTimeout(() => {
+                loading.classList.add('hidden');
+                loading.classList.remove('flex');
+                
+                showResult(foundSnack);
+                
+                resultArea.classList.remove('hidden');
+                setTimeout(() => {
+                    resultArea.classList.add('opacity-100');
+                }, 50);
+
+            }, 1000);
+        }
+
+        function showResult(snack) {
+            // [규칙] 당류 20g↑, 나트륨 400mg↑, 포화지방 3g↑가 각각 1점. 
+            // 0점=높음, 1점=중간, 2점↑=낮음
+            let score = 0;
+            let warnings = [];
+
+            if (snack.sugar >= 20) {
+                score += 1;
+                warnings.push("당류");
+            }
+            if (snack.sodium >= 400) {
+                score += 1;
+                warnings.push("나트륨");
+            }
+            if (snack.satFat >= 3) {
+                score += 1;
+                warnings.push("포화지방");
+            }
+
+            // 간식 이름 및 영양 성분 표시
+            document.getElementById('resultSnackName').innerText = snack.name;
+            document.getElementById('nutriSugar').innerText = snack.sugar + "g";
+            document.getElementById('nutriFat').innerText = snack.satFat + "g";
+            document.getElementById('nutriSodium').innerText = snack.sodium + "mg";
+
+            // 동급 카테고리에서 당류가 더 낮은(또는 같은) 간식 찾기 (자기 자신 제외)
+            let alternatives = snackDB.filter(s => 
+                s.category === snack.category && 
+                s.name !== snack.name && 
+                s.sugar <= snack.sugar
+            );
+            // 당류가 낮은 순으로 정렬
+            alternatives.sort((a, b) => a.sugar - b.sugar);
+
+            let gradeData = {};
+            let recommendationHTML = "";
+            let mbti = "";
+
+            if (snack.category === "찐조합") {
+                // [재미 4] 마라맛 찐조합 (점수 무시하고 무조건 최악으로)
+                gradeData = {
+                    text: '나락',
+                    color: 'text-red-500',
+                    border: 'border-red-500',
+                    shadow: 'shadow-[0_0_40px_rgba(239,68,68,0.8)]',
+                    reportBg: 'bg-red-900/80 border-red-500'
+                };
+                mbti = "🔥 혈관 파괴자 🔥";
+                recommendationHTML = `<b>맛은 극락, 건강은 나락! ☠️</b><br><br>도파민이 폭발하는 완벽한 찐조합이지만, 내일 아침 호빵맨이 되고 싶지 않다면 한 번쯤 참아보는 건 어떨까? 😭`;
+                
+                // [재미 1] 도파민 시각 효과 (지진 & 붉은 사이렌 & 기절 로봇)
+                document.getElementById('mainContainer').classList.add('animate-shake');
+                document.getElementById('sirenOverlay').classList.remove('opacity-0');
+                document.getElementById('sirenOverlay').classList.add('animate-pulse');
+                document.getElementById('mascotImg').src = "https://api.dicebear.com/9.x/bottts/svg?seed=Despair&backgroundColor=ef4444"; 
+
+            } else if (score === 0) {
+                // [추가 1] '높음'이면 초록 배경과 칭찬 문구
+                gradeData = {
+                    text: '높음',
+                    color: 'text-green-400',
+                    border: 'border-green-400',
+                    shadow: 'shadow-[0_0_40px_rgba(74,222,128,0.4)]',
+                    reportBg: 'bg-green-900/50 border-green-500'
+                };
+                mbti = "🌿 클린 식단러";
+                recommendationHTML = `정말 훌륭한 선택이야! 영양 성분이 골고루 잘 잡혀 있는 간식이네. 이대로 맛있게 즐기자! 💚`;
+                
+                // [재미 1] 도파민 시각 효과 (폭죽 & 선글라스 로봇)
+                confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+                document.getElementById('mascotImg').src = "https://api.dicebear.com/9.x/bottts/svg?seed=Cool&backgroundColor=10b981";
+
+            } else if (score === 1) {
+                // [추가 2] '중간'이면 보라 배경, 당류가 더 낮은 간식 1개 추천
+                gradeData = {
+                    text: '중간',
+                    color: 'text-purple-400',
+                    border: 'border-purple-400',
+                    shadow: 'shadow-[0_0_40px_rgba(168,85,247,0.4)]',
+                    reportBg: 'bg-purple-900/50 border-purple-500'
+                };
+                
+                // [재미 5] 성분별 MBTI
+                if(warnings.includes("당류")) mbti = "🍭 슈가 보이/걸";
+                else if(warnings.includes("나트륨")) mbti = "🧂 짠맛 러버";
+                else mbti = "⚖️ 밸런스 줄타기";
+
+                recommendationHTML = `이 간식은 <b>${warnings.join(", ")}</b> 성분이 살짝 높은 편이야. <br><br>`;
+                
+                let recSnacks = alternatives.slice(0, 1);
+                if (recSnacks.length > 0) {
+                    recommendationHTML += `같은 '${snack.category}' 중에 조금 더 가벼운 <b>[${recSnacks[0].name}]</b>(은)는 어때? 추천할게! ✨`;
+                } else {
+                    // 판단을 못 한 경우 추천하지 않음
+                    recommendationHTML += `맛있게 먹고 물을 충분히 마셔주면 더 좋을 것 같아! 😊`;
+                }
+            
+            } else {
+                // [추가 3] '낮음'이면 분홍 배경, 대체 간식 2개 추천
+                gradeData = {
+                    text: '낮음',
+                    color: 'text-pink-400',
+                    border: 'border-pink-400',
+                    shadow: 'shadow-[0_0_40px_rgba(244,114,182,0.4)]',
+                    reportBg: 'bg-pink-900/50 border-pink-500'
+                };
+
+                // [재미 5] 성분별 MBTI
+                if(warnings.length === 3) mbti = "🌪️ 영양소 파괴범";
+                else if(warnings.includes("당류") && warnings.includes("포화지방")) mbti = "🍩 달콤한 함정";
+                else if(warnings.includes("나트륨") && warnings.includes("포화지방")) mbti = "🍕 기름진 짠맛";
+                else mbti = "🚨 요주의 인물";
+
+                recommendationHTML = `<b>${warnings.join(", ")}</b> 수치가 꽤 높은 편이라 조금 주의가 필요해! 조금 더 가벼운 간식을 찾아보는 건 어떨까? <br><br>`;
+                
+                // [재미 1] 도파민 시각 효과 (가벼운 지진 & 땀 흘리는 로봇)
+                document.getElementById('mainContainer').classList.add('animate-shake');
+                document.getElementById('mascotImg').src = "https://api.dicebear.com/9.x/bottts/svg?seed=Sweat&backgroundColor=ec4899";
+
+                let recSnacks = alternatives.slice(0, 2);
+                if (recSnacks.length === 2) {
+                    recommendationHTML += `대안으로 <b>[${recSnacks[0].name}]</b>이나 <b>[${recSnacks[1].name}]</b>(을)를 추천해! 💖`;
+                } else if (recSnacks.length === 1) {
+                    recommendationHTML += `대안으로 <b>[${recSnacks[0].name}]</b>(을)를 추천해! 💖`;
+                } else {
+                    // 판단을 못 한 경우 추천하지 않음
+                    recommendationHTML += `이 간식을 먹을 때는 우유나 신선한 물을 곁들여 마시는 걸 추천할게! 😊`;
+                }
+            }
+
+            // 등급 박스 UI 적용
+            const gradeLetter = document.getElementById('gradeLetter');
+            const gradeBox = document.getElementById('gradeBox');
+            
+            // 기존 클래스 초기화 후 새 클래스 적용
+            gradeBox.className = "w-40 h-40 rounded-3xl flex flex-col items-center justify-center mb-8 border-4 bg-gray-900/90 transform transition-transform duration-500 hover:scale-105 animate-pulse-glow";
+            gradeBox.classList.add(gradeData.border, gradeData.shadow);
+            
+            gradeLetter.innerText = gradeData.text;
+            gradeLetter.className = `text-5xl font-black mb-2 ${gradeData.color}`;
+
+            // [재미 5] MBTI 칭호 텍스트 적용
+            document.querySelector('#mbtiTitle span').innerText = mbti;
+
+            // 리포트 박스 UI & 문구 적용
+            const reportBox = document.getElementById('reportBox');
+            const recommendationText = document.getElementById('recommendationText');
+            
+            // 기본 클래스만 남기고 배경색 교체
+            reportBox.className = "w-full p-6 rounded-3xl border shadow-2xl relative overflow-hidden transition-colors duration-500";
+            reportBox.classList.add(...gradeData.reportBg.split(' '));
+            
+            recommendationText.innerHTML = recommendationHTML;
+        }
+
+        function resetApp() {
+            document.getElementById('snackInput').value = '';
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('resultArea').classList.remove('opacity-100');
+            document.getElementById('btnContainer').classList.remove('hidden');
+            document.getElementById('btnContainer').classList.add('flex');
+            document.getElementById('snackInput').focus();
+            
+            // 상태 초기화
+            document.getElementById('mainContainer').classList.remove('animate-shake');
+            document.getElementById('sirenOverlay').classList.remove('animate-pulse');
+            document.getElementById('sirenOverlay').classList.add('opacity-0');
+            document.getElementById('mascotImg').src = "https://api.dicebear.com/9.x/bottts/svg?seed=Felix&backgroundColor=6b21a8";
+            pokeCount = 0;
+        }
+    </script>
+</body>
+</html>
